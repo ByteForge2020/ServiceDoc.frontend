@@ -57,7 +57,22 @@ const COLUMN_WIDTH = {
 const NUMERIC_HEAD_SX = { textAlign: 'right', pr: '30px' } as const
 // Keeps a unit with its number ("1 221,00 р.") when a line would wrap.
 const NBSP = String.fromCharCode(160)
-const TABLE_MIN_WIDTH = Object.values(COLUMN_WIDTH).reduce((sum, width) => sum + width, 0)
+// Inputs in the table have no border at rest, so the rows read as a table rather than a stack of forms. A light fill on
+// hover and a border on focus show where one can type; an error stays outlined; on touch screens (no hover) a faint
+// border stays, otherwise the fields would pass for plain text.
+const QUIET_INPUTS_SX = {
+  '& .MuiOutlinedInput-root': {
+    bgcolor: 'transparent',
+    '& .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
+    '@media (hover: none)': { '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' } },
+    '&:hover': { bgcolor: 'action.hover' },
+    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
+    '&.Mui-focused': { bgcolor: 'background.paper' },
+    '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'primary.main' },
+    '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: 'error.main' },
+  },
+} as const
+const TABLE_MIN_WIDTH =Object.values(COLUMN_WIDTH).reduce((sum, width) => sum + width, 0)
 
 export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: EstimateTabProps) {
   const { t } = useTranslation()
@@ -85,7 +100,7 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
       {items.length > 0 && (
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '12px' }}>
           {/* Fixed layout: a column keeps its width whatever its inputs hold; a narrow screen scrolls sideways. */}
-          <Table size="small" sx={{ tableLayout: 'fixed', minWidth: TABLE_MIN_WIDTH }}>
+          <Table size="small" sx={{ tableLayout: 'fixed', minWidth: TABLE_MIN_WIDTH, ...QUIET_INPUTS_SX }}>
             <TableHead>
               <TableRow>
                 <TableCell sx={{ width: COLUMN_WIDTH.status }}>{t('estimate.status')}</TableCell>
@@ -205,6 +220,7 @@ function EstimateItemRowView({
           fullWidth
           value={row.name}
           onChange={(event) => onChange({ name: event.target.value })}
+          placeholder={t('estimate.name')}
           slotProps={{ htmlInput: { 'aria-label': t('estimate.name') } }}
         />
       </TableCell>

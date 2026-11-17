@@ -59,7 +59,7 @@ export function ServiceBayFormModal({ open, title, initialName, isSaving, onClos
             />
 
             <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-              <Button variant="text" onClick={onClose}>
+              <Button variant="outlined" onClick={onClose}>
                 {t('common.cancel')}
               </Button>
               <Button type="submit" variant="contained" disabled={!canSave} loading={isSaving}>

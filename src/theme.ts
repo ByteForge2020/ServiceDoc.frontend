@@ -5,18 +5,32 @@ import '@mui/x-date-pickers/themeAugmentation'
 const slate = {
   900: '#0f172a',
   500: '#64748b',
+  // The border of a secondary button: 3:1 against both white and the page (WCAG non-text contrast).
+  450: '#8492a6',
   400: '#94a3b8',
   300: '#cbd5e1',
   200: '#e2e8f0',
+  100: '#f1f5f9',
   50: '#f8fafc',
 }
 
 const blue = {
+  800: '#1e40af',
   700: '#1d4ed8',
   600: '#2563eb',
   500: '#3b82f6',
   400: '#60a5fa',
 }
+
+// Destructive actions: a muted red. 600 is the face and the text colour (white on it, and it on white, both 4.6:1).
+const red = {
+  800: '#a23535',
+  700: '#b93f3f',
+  600: '#cb4848',
+}
+
+// The face of a solid primary button: a softer blue than the brand blue (still 4.5:1 for the white label).
+const solidBlue = { face: '#4472d6', hover: '#3b66c6', press: '#315aaf' }
 
 // Marks appointment entries (work that is only planned until the appointment becomes a work order).
 const violet = {
@@ -25,7 +39,20 @@ const violet = {
   400: '#a78bfa',
 }
 
-const secondaryButtonHover = '#e9edf3'
+// A solid button: a flat face that darkens on hover and press, lifted off the page by one thin soft shadow (it grows a
+// little on hover and goes away when pressed, together with a 2% shrink). Busy keeps the face and shows a white spinner.
+function solidStyle(face: string, hover: string, press: string) {
+  return {
+    color: '#ffffff',
+    backgroundColor: face,
+    boxShadow: `0 1px 2px ${alpha(slate[900], 0.16)}`,
+    '&:hover': { backgroundColor: hover, boxShadow: `0 2px 6px ${alpha(slate[900], 0.2)}` },
+    '&:active': { backgroundColor: press, boxShadow: 'none', transform: 'scale(0.98)' },
+    '&.Mui-disabled': { boxShadow: 'none' },
+    '&.MuiButton-loading': { backgroundColor: face, color: '#ffffff', opacity: 1 },
+    '&.MuiButton-loading .MuiButton-loadingIndicator': { color: '#ffffff' },
+  }
+}
 
 declare module '@mui/material/styles' {
   interface Palette {
@@ -84,43 +111,127 @@ export const theme = createTheme({
     borderRadius: 8,
   },
   components: {
+    // Buttons: functional minimalism. Flat faces, one thin soft shadow, rounded corners; feedback comes from colour and a
+    // small press. Hierarchy: primary = blue (one per decision point), secondary = white with a visible border, tertiary =
+    // plain text, destructive = red (outlined; solid only in the confirmation dialog). Text meets 4.5:1, borders 3:1.
     MuiButton: {
+      defaultProps: { disableElevation: true, loadingPosition: 'start' },
       styleOverrides: {
         root: {
-          borderRadius: 8,
-          padding: '10px 20px',
+          borderRadius: 12,
           fontWeight: 600,
+          fontSize: 13,
           textTransform: 'none',
+          whiteSpace: 'nowrap',
+          transition: 'background-color 120ms, box-shadow 120ms, border-color 120ms, transform 80ms',
+          // A visible, branded focus ring for keyboard users (never removed, never only a colour change).
+          '&:focus-visible': {
+            outline: `2px solid ${blue[600]}`,
+            outlineOffset: 2,
+          },
           '&.Mui-disabled': {
             opacity: 0.5,
+            transform: 'none',
           },
-        },
-        outlined: {
-          backgroundColor: slate[200],
-          color: slate[900],
-          border: `1px solid ${slate[200]}`,
-          '&:hover': {
-            backgroundColor: secondaryButtonHover,
-            border: `1px solid ${slate[200]}`,
+          '@media (prefers-reduced-motion: reduce)': {
+            transition: 'none',
+            '&:active': { transform: 'none' },
           },
         },
         text: {
-          color: blue[500],
+          color: blue[600],
+          fontSize: 14,
           padding: '8px 12px',
           '&:hover': {
-            backgroundColor: alpha(slate[200], 0.4),
+            backgroundColor: alpha(blue[600], 0.08),
           },
         },
       },
       variants: [
+        // Sizes: medium 40px, small 32px, large 48px. On touch screens the target grows to 44px (Apple HIG / WCAG 2.2): the
+        // medium button gets taller, the small one gets an invisible hit area around it. Text buttons (links) stay compact.
+        ...(['contained', 'outlined'] as const).flatMap((variant) => [
+          { props: { variant }, style: { height: 40, padding: '0 18px', '@media (pointer: coarse)': { height: 44 } } },
+          {
+            props: { variant, size: 'small' as const },
+            style: {
+              height: 32,
+              padding: '0 12px',
+              borderRadius: 10,
+              '@media (pointer: coarse)': { height: 32, '&::after': { content: '""', position: 'absolute', inset: '-6px 0' } },
+            },
+          },
+          { props: { variant, size: 'large' as const }, style: { height: 48, padding: '0 24px', fontSize: 15, borderRadius: 14 } },
+        ]),
+
+        // Primary: a solid blue face (white text 5.2:1) that darkens on hover and press.
         {
           props: { variant: 'contained', color: 'primary' },
+          style: solidStyle(solidBlue.face, solidBlue.hover, solidBlue.press),
+        },
+        // Destructive, solid: the final, confirmed step only (the confirmation dialog). Elsewhere use the outlined one.
+        {
+          props: { variant: 'contained', color: 'error' },
+          style: solidStyle(red[600], red[700], red[800]),
+        },
+
+        // Secondary: a white face with a border that stands out from the page (3:1), a dark label and a blue icon.
+        {
+          props: { variant: 'outlined' },
           style: {
-            '&:hover': { backgroundColor: blue[600] },
-            '&:active': { backgroundColor: blue[700] },
+            color: slate[900],
+            backgroundColor: '#ffffff',
+            border: `1px solid ${slate[450]}`,
+            boxShadow: `0 1px 1px ${alpha(slate[900], 0.05)}`,
+            '& .MuiButton-startIcon, & .MuiButton-endIcon': { color: blue[600] },
+            '&:hover': { backgroundColor: slate[100], borderColor: slate[500] },
+            '&:active': { backgroundColor: slate[200], boxShadow: 'none', transform: 'scale(0.98)' },
+            '&.Mui-disabled': { borderColor: slate[300], boxShadow: 'none' },
+            '&.MuiButton-loading': { opacity: 1, color: slate[900] },
+            '&.MuiButton-loading .MuiButton-loadingIndicator': { color: slate[500] },
+          },
+        },
+        // Destructive, quiet: red text and border on a white face. Clearly "danger", yet it can't be hit by mistake as the
+        // main action.
+        {
+          props: { variant: 'outlined', color: 'error' },
+          style: {
+            color: red[600],
+            borderColor: red[600],
+            '& .MuiButton-startIcon, & .MuiButton-endIcon': { color: red[600] },
+            '&:hover': { backgroundColor: alpha(red[600], 0.06), borderColor: red[700] },
+            '&:active': { backgroundColor: alpha(red[600], 0.12) },
+            '&.MuiButton-loading': { color: red[600] },
           },
         },
       ],
+    },
+    // A segmented control is one piece: no shadows or press effect on its buttons.
+    MuiButtonGroup: {
+      styleOverrides: {
+        root: {
+          '& .MuiButton-root, & .MuiButton-root:hover, & .MuiButton-root:active': {
+            boxShadow: 'none',
+            transform: 'none',
+          },
+        },
+      },
+    },
+    // Toggle buttons (segmented choices): the selected one is tinted blue, not a second solid primary.
+    MuiToggleButton: {
+      styleOverrides: {
+        root: {
+          textTransform: 'none',
+          fontWeight: 600,
+          fontSize: 13,
+          color: slate[900],
+          '&.Mui-selected': {
+            color: blue[700],
+            backgroundColor: alpha(blue[600], 0.12),
+            '&:hover': { backgroundColor: alpha(blue[600], 0.18) },
+          },
+        },
+      },
     },
     MuiPaper: {
       styleOverrides: {

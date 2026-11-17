@@ -1,3 +1,4 @@
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import CloseIcon from '@mui/icons-material/Close'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -120,11 +121,12 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 3 }}>
-        <Button variant="text" onClick={onClose}>
+        <Button variant="outlined" onClick={onClose}>
           {t('common.close')}
         </Button>
         {isConverted ? (
-          <Button variant="contained" onClick={handleViewOrder}>
+          // The arrow says the button leaves this dialog for the order's own page.
+          <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={handleViewOrder}>
             {t('appointmentsPage.details.viewOrder')}
           </Button>
         ) : (

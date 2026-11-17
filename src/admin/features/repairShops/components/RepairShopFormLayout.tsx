@@ -114,7 +114,7 @@ export function RepairShopFormLayout({
           </Paper>
 
           <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-            <Button variant="text" onClick={onCancel} disabled={saving}>
+            <Button variant="outlined" onClick={onCancel} disabled={saving}>
               Cancel
             </Button>
             <Button type="submit" variant="contained" loading={saving} disabled={!canSave}>

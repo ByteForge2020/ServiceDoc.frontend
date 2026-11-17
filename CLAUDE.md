@@ -15,7 +15,8 @@ Do not use arbitrary values like `13px`, `18px`, etc.
 
 ## Radii
 - Small elements (badges, tags): `6px`
-- Buttons, inputs: `8px`
+- Inputs: `8px`
+- Buttons: set by size in `theme.ts` (small `10px`, medium `12px`, large `14px`) — see Buttons below
 - Cards, modals: `12px`
 - Large containers: `16px`
 
@@ -37,6 +38,23 @@ Defined in `theme.ts` under `typography`. Use MUI's `variant` prop (`h1`–`h5`,
 | overline | 11px / 600 | 14px |
 
 Font family: `Inter, system-ui, sans-serif`.
+
+## Buttons — functional minimalism (2026 standards)
+The whole look lives in `MuiButton` (and `solidStyle()`) in `theme.ts`; a button in a component is just `<Button variant=... color=...>` with no look of its own. Style: flat faces, rounded corners, one thin soft shadow, feedback from colour and a small press. No gradients, bevels or hard "3D" edges (that is the 2010 skeuomorphic look).
+
+- **Hierarchy** — three tiers plus danger. Keep hierarchy (what the action is) apart from state (what is happening now).
+  - **Primary** — `variant="contained"`: solid blue. **One per decision point** (a page header, a dialog, a form section): the action that completes the task (Save, Create, Convert). A selected segment of a switch is not a button: use `ToggleButtonGroup`, whose selected item is tinted, not solid.
+  - **Secondary** — `variant="outlined"`: white face, a visible border (3:1 against the page), dark label, blue icon. Everything that supports or leaves the task: Cancel, Close, Back, "Add item", "Today". Cancel in a header, dialog or form is always this one.
+  - **Tertiary** — `variant="text"`: plain blue text. Optional/inline actions inside content ("Change", "+ Discount").
+  - **Destructive** — `variant="outlined" color="error"` (red text and border) for the button that starts a delete/discard; `variant="contained" color="error"` only as the final confirm button of the confirmation dialog (`useConfirm`, `destructive: true`). Irreversible actions always go through that confirmation (or offer undo). Name the risk in the label ("Delete order", not "OK").
+- **Look clickable and be readable**: label text ≥ 4.5:1 (the solid faces — `solidBlue` and `red` in `theme.ts` — are muted shades chosen to stay just above that; never white on the brand blue-500, and don't make them lighter without re-checking the contrast), button boundary/fill ≥ 3:1. Dark mode, if added, needs its own button tokens, not inverted ones.
+- **Sizes**: medium 40px (default; as tall as the inputs of a table row), small 32px, large 48px (login only). On touch screens (`pointer: coarse`) the target is 44px: medium grows, small gets an invisible hit area. Font 13px / weight 600 (the one place a size outside the typography variants is allowed). Labels never wrap. Keep 8px or more between neighbouring buttons.
+- **Labels**: say the outcome with a verb and, where it helps, the object ("Save order", "Convert to order"), not "OK", "Submit", "Next". Sentence case.
+- **Icons**: only when they add meaning: a leading icon names the action (`AddIcon`, `LockOutlinedIcon`); a trailing `ArrowForwardIcon` means the button leaves the current screen; a trailing dropdown arrow opens a menu. No decorative icons. Icon-only buttons need an `aria-label` (and a tooltip when the icon is not obvious).
+- **All six states come from the theme**: enabled; hover (face darkens, shadow grows a little); focus (`:focus-visible` 2px blue ring with a gap — never removed, never hidden under a sticky header/bar); pressed (darker face, shadow off, 2% shrink; none with `prefers-reduced-motion`); disabled (native `disabled`, half opacity; when the reason is not obvious, say why in helper text or a tooltip); loading (`loading` prop: the button keeps its colour and its label, a spinner shows at the start — never a bare spinner; a good label is "Saving…" while pending).
+- **Semantics**: `<Button>` for actions on the page; in new code, navigation to another route is a link (`<Button component={RouterLink} to="...">`) rather than a button that calls `navigate` (older screens still use `navigate`). Never a `div`/`Box` made to look like a button.
+- **Do not** restyle a button with `sx` (height, radius, colours, shadows, borders), build a custom-looking button out of `ButtonBase`/`Box`, or mix pill and rectangular buttons. If a new button kind is needed, add a variant to `theme.ts` first.
+- Header buttons of full-page forms go through `FormPageActions` / `FormCancelButton` / `FormSaveButton` (`src/components/form/FormPageHeader.tsx`), which only add spacing and `type="submit"`.
 
 ## Where to look for specifics
 - Colors, palette tokens, component overrides (buttons, inputs, paper, app bar, table cells): `theme.ts`

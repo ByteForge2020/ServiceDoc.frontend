@@ -64,53 +64,21 @@ export function FormPageHeader({ title, onBack, backAriaLabel, actions, children
   )
 }
 
-/** The row of header buttons: one compact size for all of them, 8px apart. */
+/** The row of header buttons, 8px apart. Their look comes from the theme: the same keys as everywhere else. */
 export function FormPageActions({ children }: { children: ReactNode }) {
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      sx={{
-        alignItems: 'center',
-        '& .MuiButton-root': { height: 40, py: 0, px: 2.5, fontSize: 13, borderRadius: '12px' },
-      }}
-    >
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       {children}
     </Stack>
   )
 }
 
-/** A ghost button: a thin border and no fill, so it reads as a button but stays quieter than the main action. */
+/** Leaving the form: a secondary (white) key, clearly a button but quieter than the main action. */
 export function FormCancelButton(props: ButtonProps) {
-  return (
-    <Button
-      variant="outlined"
-      color="inherit"
-      {...props}
-      sx={{
-        bgcolor: 'transparent',
-        color: 'text.secondary',
-        borderColor: 'grey.400',
-        '&:hover': { bgcolor: 'action.hover', borderColor: 'grey.500', color: 'text.primary' },
-      }}
-    />
-  )
+  return <Button variant="outlined" {...props} />
 }
 
-/** The main action: a thin, soft shadow lifts it; on hover it grows a little, on press it settles back. */
+/** The main action: the blue key. */
 export function FormSaveButton(props: ButtonProps) {
-  return (
-    <Button
-      type="submit"
-      variant="contained"
-      {...props}
-      sx={{
-        boxShadow: '0 1px 2px rgba(15,23,42,0.12), 0 1px 3px rgba(59,130,246,0.25)',
-        transition: 'background-color 150ms, box-shadow 150ms',
-        '&:hover': { boxShadow: '0 2px 4px rgba(15,23,42,0.14), 0 4px 10px rgba(59,130,246,0.3)' },
-        '&:active': { boxShadow: '0 1px 2px rgba(15,23,42,0.12)' },
-        '&.Mui-disabled': { boxShadow: 'none' },
-      }}
-    />
-  )
+  return <Button type="submit" variant="contained" {...props} />
 }

@@ -113,13 +113,7 @@ export function WorkOrderFormLayout({
                   {t('workOrderForm.reopenOrder')}
                 </Button>
               ) : (
-                <Button
-                  variant="outlined"
-                  color="inherit"
-                  startIcon={<LockOutlinedIcon />}
-                  onClick={onCloseOrder}
-                  disabled={!canSave || saving}
-                >
+                <Button variant="outlined" startIcon={<LockOutlinedIcon />} onClick={onCloseOrder} disabled={!canSave || saving}>
                   {t('workOrderForm.closeOrder')}
                 </Button>
               )}

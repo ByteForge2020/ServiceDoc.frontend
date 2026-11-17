@@ -182,7 +182,7 @@ export function AppointmentSlotFormModal({
           />
 
           <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end', pt: 1 }}>
-            <Button variant="text" onClick={onClose}>
+            <Button variant="outlined" onClick={onClose}>
               {t('common.cancel')}
             </Button>
             <Button variant="contained" onClick={handleSave} disabled={!canSave} loading={isSaving}>

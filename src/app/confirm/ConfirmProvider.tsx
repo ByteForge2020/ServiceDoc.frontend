@@ -46,7 +46,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 3 }}>
           {!pending?.options.hideCancel && (
-            <Button variant="text" onClick={() => handleResolve(false)}>
+            <Button variant="outlined" onClick={() => handleResolve(false)}>
               {pending?.options.cancelLabel ?? t('common.cancel')}
             </Button>
           )}
