@@ -1,7 +1,7 @@
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import { calculateTax, toNullableNumber, type EstimateItemRow } from '../../workOrderForm'
+import { calculateTax, isCountedItem, toNullableNumber, type EstimateItemRow } from '../../workOrderForm'
 
 interface EstimateSummaryProps {
   items: EstimateItemRow[]
@@ -17,8 +17,9 @@ function sumRows(rows: EstimateItemRow[], amountOf: (total: string) => string): 
   return cents / 100
 }
 
-/** The bottom line of the estimate: every row counts, whatever its approved/rejected state. */
-export function EstimateSummary({ items, taxPercent }: EstimateSummaryProps) {
+/** The bottom line of the estimate: approved and undecided rows count, rejected ones never do (shown or hidden). */
+export function EstimateSummary({ items: allItems, taxPercent }: EstimateSummaryProps) {
+  const items = allItems.filter(isCountedItem)
   const { t, i18n } = useTranslation()
   const formatMoney = (value: number) =>
     `${value.toLocaleString(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${t('estimate.currencyShort')}`

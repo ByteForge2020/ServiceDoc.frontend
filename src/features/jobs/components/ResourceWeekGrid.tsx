@@ -36,10 +36,12 @@ import {
 import { formatWeekRangeLabel, weekDates } from '../../appointments/weekUtils'
 import { useAppointmentSettingsQuery } from '../../settings/appointments/queries'
 import type { CalendarEntry } from '../types'
-import { placeEntriesOnDay, segmentSpan, visiblePart } from '../entrySegments'
+import { compactDrag } from '../compactDrag'
+import { isMultiPiece, placeEntriesOnDay, segmentSpan, visiblePart, type EntrySegment } from '../entrySegments'
+import { ENTRY_CARD_ATTRIBUTE } from '../technicianUtils'
 import { useDragEdgeNavigation } from '../useDragEdgeNavigation'
 import { useEntryPlans } from '../useEntryPlans'
-import { gridTimeRange, isOpenAt, openHoursOf, weekOpenSpan } from '../workingHours'
+import { closedSpansOf, gridTimeRange, isOpenAt, openHoursOf, weekOpenSpan, type TimeRange } from '../workingHours'
 import { AddActionsPopover } from './AddActionsPopover'
 import { CalendarEntryCardPreview, type EntryLabels } from './CalendarEntryCard'
 import { EdgeIndicator } from './EdgeIndicator'
@@ -51,6 +53,8 @@ const PX_PER_MINUTE = HOUR_HEIGHT_PX / 60
 // Coarser than the day view (5 minutes): a minute is about 1px here. The exact time is set in the entry's form.
 const SNAP_MINUTES = 15
 const MINUTES_PER_DAY = 24 * 60
+// An entry that doesn't fit in one day is shown as one cell while dragged: an hour of a day column.
+const COMPACT_DURATION_MINUTES = 60
 // A day column is a droppable identified by its position in the week, so it stays valid when the week changes mid-drag.
 const COLUMN_ID_PREFIX = 'week-column:'
 const COLUMN_ATTRIBUTE = 'data-week-column'
@@ -77,7 +81,8 @@ interface DayColumnProps {
   height: number
   hourStarts: number[]
   scaleStartMinutes: number
-  isOpen: (hourStartMinutes: number) => boolean
+  /** The stretches of the day the shop is closed, to the minute: they are shaded (none while the hours are loading). */
+  closedSpans: TimeRange[]
   isToday: boolean
   canAdd: boolean
   hover: HoverState | null
@@ -93,7 +98,7 @@ function DayColumn({
   height,
   hourStarts,
   scaleStartMinutes,
-  isOpen,
+  closedSpans,
   isToday,
   canAdd,
   hover,
@@ -135,8 +140,23 @@ function DayColumn({
             height: HOUR_HEIGHT_PX,
             borderBottom: '1px solid',
             borderColor: 'divider',
-            // Hours outside the shop's opening hours (or on a closed day) are shaded.
-            bgcolor: isOpen(minutes) ? 'transparent' : 'action.hover',
+          }}
+        />
+      ))}
+
+      {/* The time outside the shop's opening hours (or all of a closed day) is shaded to the minute, not by whole hours. */}
+      {closedSpans.map((span) => (
+        <Box
+          key={span.startMinutes}
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            top: (span.startMinutes - scaleStartMinutes) * PX_PER_MINUTE,
+            left: 0,
+            right: 0,
+            height: (span.endMinutes - span.startMinutes) * PX_PER_MINUTE,
+            bgcolor: 'action.hover',
+            pointerEvents: 'none',
           }}
         />
       ))}
@@ -267,6 +287,8 @@ export function ResourceWeekGrid({
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   const [hover, setHover] = useState<HoverState | null>(null)
   const [addRequest, setAddRequest] = useState<AddRequest | null>(null)
+  // Set while dragging an entry that doesn't fit in one day: it is drawn as one cell (the duration is untouched).
+  const [compact, setCompact] = useState<{ size: number; shift: number } | null>(null)
   const overIdRef = useRef<string | null>(null)
   const translatedTopRef = useRef<number | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -385,6 +407,7 @@ export function ResourceWeekGrid({
     translatedTopRef.current = null
     setDraggedEntry(null)
     setDropTarget(null)
+    setCompact(null)
   }
 
   function handleDragStart({ active, activatorEvent }: DragStartEvent) {
@@ -392,6 +415,20 @@ export function ResourceWeekGrid({
     if (activatorEvent instanceof PointerEvent) {
       pointerXRef.current = activatorEvent.clientX
     }
+
+    // The original card is measured from the DOM (dnd-kit's own rect may not be known yet at this point).
+    const segment = active.data.current?.segment as EntrySegment | undefined
+    const card = activatorEvent.target instanceof Element ? activatorEvent.target.closest(`[${ENTRY_CARD_ATTRIBUTE}]`) : null
+
+    if (segment && isMultiPiece(segment) && card && activatorEvent instanceof PointerEvent) {
+      const cardRect = card.getBoundingClientRect()
+      const shrunk = compactDrag(activatorEvent.clientY - cardRect.top, cardRect.height, HOUR_HEIGHT_PX)
+      // dnd-kit measures the overlay, so the card's top it reports (the start time's source) is the shrunk copy's.
+      setCompact({ size: shrunk.size, shift: shrunk.shift })
+    } else {
+      setCompact(null)
+    }
+
     setDraggedEntry((active.data.current?.entry as CalendarEntry | undefined) ?? null)
     setHover(null)
   }
@@ -413,7 +450,7 @@ export function ResourceWeekGrid({
       return
     }
 
-    // Only an entry drawn in one piece can be dragged, and where it is dropped is where it starts.
+    // Where it is dropped is where it starts; the duration stays as it is (an entry drawn in several pieces moves whole).
     const scheduledTime = localDateAndMinutesToUtcIso(dates[target.columnIndex], target.minutes, zone)
 
     const isUnchanged = DateTime.fromISO(entry.scheduledTime).toMillis() === DateTime.fromISO(scheduledTime).toMillis()
@@ -567,7 +604,6 @@ export function ResourceWeekGrid({
 
             {WEEKDAY_ORDER.map((dayOfWeek, columnIndex) => {
               const dateIso = dates[columnIndex]
-              const daySchedule = scheduleByDay.get(dayOfWeek)
               const dayEntries = entriesByDate.get(dateIso) ?? []
               const dayPlacements = placementsByDate.get(dateIso)
 
@@ -579,11 +615,10 @@ export function ResourceWeekGrid({
                   hourStarts={hourStarts}
                   scaleStartMinutes={scaleStartMinutes}
                   // Without settings (still loading) nothing is shaded.
-                  isOpen={(hourStart) =>
-                    !settings ||
-                    (!!daySchedule?.isEnabled &&
-                      hourStart + 60 > daySchedule.openingTimeMinutes &&
-                      hourStart < daySchedule.closingTimeMinutes)
+                  closedSpans={
+                    settings
+                      ? closedSpansOf(openByDate.get(dateIso) ?? null, { startMinutes: scaleStartMinutes, endMinutes: scaleEndMinutes })
+                      : []
                   }
                   isToday={dateIso === todayIso}
                   canAdd={canAdd}
@@ -593,11 +628,16 @@ export function ResourceWeekGrid({
                       ? {
                           minutes: dropTarget.minutes,
                           // Dropped where it doesn't fit before closing, it goes on the next working day: only what
-                          // fits is shown.
-                          durationMinutes: Math.min(
-                            draggedEntry.scheduledDurationMinutes,
-                            Math.max((openByDate.get(dateIso)?.endMinutes ?? scaleEndMinutes) - dropTarget.minutes, SNAP_MINUTES),
-                          ),
+                          // fits is shown. An entry that doesn't fit in one day is shown as one cell.
+                          durationMinutes: compact
+                            ? COMPACT_DURATION_MINUTES
+                            : Math.min(
+                                draggedEntry.scheduledDurationMinutes,
+                                Math.max(
+                                  (openByDate.get(dateIso)?.endMinutes ?? scaleEndMinutes) - dropTarget.minutes,
+                                  SNAP_MINUTES,
+                                ),
+                              ),
                         }
                       : null
                   }
@@ -637,6 +677,7 @@ export function ResourceWeekGrid({
                         height={height}
                         column={placement?.column ?? 0}
                         columnCount={placement?.columnCount ?? 1}
+                        entryDragged={draggedEntry?.id === entry.id}
                         onEdit={onEdit}
                         onDelete={onDelete}
                       />
@@ -657,7 +698,12 @@ export function ResourceWeekGrid({
 
         {/* Portaled and raised, like the day view's overlay. */}
         {createPortal(
-          <DragOverlay dropAnimation={null} zIndex={theme.zIndex.modal + 100}>
+          <DragOverlay
+            dropAnimation={null}
+            zIndex={theme.zIndex.modal + 100}
+            // Shrunk to one cell, kept under the pointer by moving its top edge along with the lower height.
+            style={compact ? { height: compact.size, marginTop: compact.shift } : undefined}
+          >
             {draggedEntry && (
               <CalendarEntryCardPreview entry={draggedEntry} rangeLabel={plans.get(draggedEntry.id)?.rangeLabel ?? ''} />
             )}

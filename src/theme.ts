@@ -5,7 +5,7 @@ import '@mui/x-date-pickers/themeAugmentation'
 const slate = {
   900: '#0f172a',
   500: '#64748b',
-  // The border of a secondary button: 3:1 against both white and the page (WCAG non-text contrast).
+  // The track of an "off" switch: 3:1 against white and the page (WCAG non-text contrast).
   450: '#8492a6',
   400: '#94a3b8',
   300: '#cbd5e1',
@@ -21,6 +21,10 @@ const blue = {
   500: '#3b82f6',
   400: '#60a5fa',
 }
+
+// The border of a secondary button: a soft grey. It is deliberately lighter than 3:1; the button is still read as one
+// thanks to its white face, the thin shadow, the dark label and the blue icon.
+const buttonBorder = '#d0d5dd'
 
 // Destructive actions: a muted red. 600 is the face and the text colour (white on it, and it on white, both 4.6:1).
 const red = {
@@ -138,13 +142,17 @@ export const theme = createTheme({
             '&:active': { transform: 'none' },
           },
         },
+        // Tertiary (links in a table, "Change", "Add executor"): the same muted blue as the solid button, so it doesn't shout
+        // among the fields. 4.55:1 on white.
         text: {
-          color: blue[600],
+          color: solidBlue.face,
           fontSize: 14,
           padding: '8px 12px',
           '&:hover': {
-            backgroundColor: alpha(blue[600], 0.08),
+            color: solidBlue.hover,
+            backgroundColor: alpha(solidBlue.face, 0.08),
           },
+          '&:active': { color: solidBlue.press, backgroundColor: alpha(solidBlue.face, 0.14) },
         },
       },
       variants: [
@@ -175,18 +183,18 @@ export const theme = createTheme({
           style: solidStyle(red[600], red[700], red[800]),
         },
 
-        // Secondary: a white face with a border that stands out from the page (3:1), a dark label and a blue icon.
+        // Secondary: a white face with a soft grey border, a dark label and a blue icon.
         {
           props: { variant: 'outlined' },
           style: {
             color: slate[900],
             backgroundColor: '#ffffff',
-            border: `1px solid ${slate[450]}`,
+            border: `1px solid ${buttonBorder}`,
             boxShadow: `0 1px 1px ${alpha(slate[900], 0.05)}`,
-            '& .MuiButton-startIcon, & .MuiButton-endIcon': { color: blue[600] },
-            '&:hover': { backgroundColor: slate[100], borderColor: slate[500] },
+            '& .MuiButton-startIcon, & .MuiButton-endIcon': { color: solidBlue.face },
+            '&:hover': { backgroundColor: slate[100], borderColor: slate[400] },
             '&:active': { backgroundColor: slate[200], boxShadow: 'none', transform: 'scale(0.98)' },
-            '&.Mui-disabled': { borderColor: slate[300], boxShadow: 'none' },
+            '&.Mui-disabled': { borderColor: slate[200], boxShadow: 'none' },
             '&.MuiButton-loading': { opacity: 1, color: slate[900] },
             '&.MuiButton-loading .MuiButton-loadingIndicator': { color: slate[500] },
           },
@@ -218,6 +226,52 @@ export const theme = createTheme({
       },
     },
     // Toggle buttons (segmented choices): the selected one is tinted blue, not a second solid primary.
+    // Switch (an on/off setting or a view option that applies at once): a 36x20 pill. Off: a mid-grey track (3:1 against the
+    // page) and a white thumb; on: the blue of the primary button. Always used through `ToggleSwitch`, with a visible label.
+    MuiSwitch: {
+      styleOverrides: {
+        root: {
+          width: 36,
+          height: 20,
+          padding: 0,
+          overflow: 'visible',
+          '&:has(.Mui-focusVisible)': {
+            outline: `2px solid ${blue[600]}`,
+            outlineOffset: 2,
+            borderRadius: 10,
+          },
+        },
+        switchBase: {
+          padding: 2,
+          transitionDuration: '150ms',
+          '&.Mui-checked': {
+            transform: 'translateX(16px)',
+            color: '#ffffff',
+            '& + .MuiSwitch-track': { backgroundColor: solidBlue.face, opacity: 1 },
+            '&:hover + .MuiSwitch-track': { backgroundColor: solidBlue.hover },
+          },
+          '&:hover + .MuiSwitch-track': { backgroundColor: slate[500] },
+          '&.Mui-disabled, &.Mui-checked.Mui-disabled': {
+            color: '#ffffff',
+            '& + .MuiSwitch-track': { backgroundColor: slate[300], opacity: 1 },
+          },
+          '&.Mui-checked.Mui-disabled + .MuiSwitch-track': { backgroundColor: alpha(solidBlue.face, 0.45), opacity: 1 },
+          '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0ms' },
+        },
+        thumb: {
+          width: 16,
+          height: 16,
+          boxShadow: `0 1px 2px ${alpha(slate[900], 0.3)}`,
+        },
+        track: {
+          borderRadius: 10,
+          backgroundColor: slate[450],
+          opacity: 1,
+          transition: 'background-color 150ms',
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        },
+      },
+    },
     MuiToggleButton: {
       styleOverrides: {
         root: {

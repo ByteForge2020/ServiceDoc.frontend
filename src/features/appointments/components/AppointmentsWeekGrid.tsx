@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
+import { alpha } from '@mui/material/styles'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import type { AppointmentSettings } from '../../../api/appointmentSettingsApi'
@@ -79,6 +80,7 @@ export function AppointmentsWeekGrid({
   )
 
   const dates = useMemo(() => weekDates(weekStart), [weekStart])
+  const todayIso = DateTime.now().setZone(zone).toISODate()
 
   const appointmentsByDate = useMemo(() => {
     const map = new Map<string, Appointment[]>()
@@ -151,6 +153,7 @@ export function AppointmentsWeekGrid({
 
         {WEEKDAY_ORDER.map((dayOfWeek, columnIndex) => {
           const date = DateTime.fromISO(dates[columnIndex])
+          const isToday = dates[columnIndex] === todayIso
           return (
             <Box
               key={dayOfWeek}
@@ -165,12 +168,15 @@ export function AppointmentsWeekGrid({
                 borderBottom: '1px solid',
                 borderLeft: columnIndex > 0 ? '1px solid' : 'none',
                 borderColor: 'divider',
+                color: isToday ? 'primary.main' : 'text.primary',
               }}
             >
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'inherit' }}>
                 {t(DAY_LABEL_KEYS[dayOfWeek])}
               </Typography>
-              <Typography variant="caption">{date.toFormat('d')}</Typography>
+              <Typography variant="caption" sx={{ color: 'inherit', fontWeight: isToday ? 700 : 400 }}>
+                {date.toFormat('d')}
+              </Typography>
             </Box>
           )
         })}
@@ -219,6 +225,7 @@ export function AppointmentsWeekGrid({
                 position: 'relative',
                 borderLeft: columnIndex > 0 ? '1px solid' : 'none',
                 borderColor: 'divider',
+                bgcolor: (theme) => (dateIso === todayIso ? alpha(theme.palette.primary.main, 0.04) : 'transparent'),
               }}
             >
               {slotStarts.map((minutes, rowIndex) => {

@@ -15,8 +15,8 @@ import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import { CARD_GAP, SLOT_GUTTER_WIDTH } from '../../appointments/gridConstants'
-import { isMultiPiece, type EntrySegment } from '../entrySegments'
-import { entryPalette } from '../technicianUtils'
+import type { EntrySegment } from '../entrySegments'
+import { ENTRY_CARD_ATTRIBUTE, entryPalette } from '../technicianUtils'
 import type { CalendarEntry } from '../types'
 import type { EntryLabels } from './CalendarEntryCard'
 
@@ -38,6 +38,8 @@ interface WeekEntryCardProps {
   /** The card's column among the entries that overlap it in time, and how many columns they share. */
   column: number
   columnCount: number
+  /** The entry is being dragged, by this card or by one of its cards on another day: all of them are shown faded. */
+  entryDragged: boolean
   onEdit: (entry: CalendarEntry) => void
   onDelete: (entry: CalendarEntry) => void
 }
@@ -80,21 +82,19 @@ export function WeekEntryCard({
   height,
   column,
   columnCount,
+  entryDragged,
   onEdit,
   onDelete,
 }: WeekEntryCardProps) {
-  const { t } = useTranslation()
   const parentLabel = useParentLabel(entry)
-  const dragLocked = isMultiPiece(segment)
   const [hovered, setHovered] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const menuOpen = !!menuAnchor
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `${entry.id}:${dateIso}`,
+    // An entry drawn in several pieces (one card per day) is dragged by any of them: the calendar shows it as one cell.
     data: { entry, segment, dateIso },
-    // An entry drawn in several pieces can't be dragged: its time is changed in its form.
-    disabled: dragLocked,
   })
 
   const palette = entryPalette(entry)
@@ -130,14 +130,13 @@ export function WeekEntryCard({
       </Typography>
       <Typography variant="caption">{parentLabel}</Typography>
       {descriptions && <Typography variant="caption">{descriptions}</Typography>}
-      {dragLocked && <Typography variant="caption">{t('jobs.entry.multiDayHint')}</Typography>}
     </Stack>
   )
 
   return (
     // No tooltip while the entry is being dragged: the overlay shows it instead.
     <Tooltip
-      title={isDragging || menuOpen ? '' : tooltip}
+      title={entryDragged || isDragging || menuOpen ? '' : tooltip}
       enterDelay={500}
       // Above the card, so it doesn't cover the neighbouring entries that share the column.
       placement="top-start"
@@ -160,6 +159,7 @@ export function WeekEntryCard({
     >
       <Box
         ref={setNodeRef}
+        {...{ [ENTRY_CARD_ATTRIBUTE]: '' }}
         {...attributes}
         {...listeners}
         onMouseEnter={() => setHovered(true)}
@@ -187,10 +187,10 @@ export function WeekEntryCard({
           overflow: 'hidden',
           px: 1,
           py: '2px',
-          cursor: dragLocked ? 'default' : 'grab',
-          touchAction: dragLocked ? 'auto' : 'none',
-          // The DragOverlay shows the moving copy; the original stays in place, faded, until the drop.
-          opacity: isDragging ? 0.35 : 1,
+          cursor: 'grab',
+          touchAction: 'none',
+          // The DragOverlay shows the moving copy; the original (every card of it, on every day) stays in place, faded, until the drop.
+          opacity: entryDragged || isDragging ? 0.35 : 1,
           '&:hover': { zIndex: 2, boxShadow: 3 },
         }}
       >

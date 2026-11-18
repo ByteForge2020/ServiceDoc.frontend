@@ -15,9 +15,10 @@ import { useTheme } from '@mui/material/styles'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
-import { MINUTES_PER_DAY, PX_PER_MINUTE, SNAP_MINUTES } from '../gridConstants'
+import { compactDrag } from '../compactDrag'
+import { MINUTES_PER_DAY, PX_PER_MINUTE, SLOT_MINUTES, SNAP_MINUTES } from '../gridConstants'
 import { ENTRY_CARD_ATTRIBUTE, TIMELINE_ATTRIBUTE } from '../technicianUtils'
-import { placeEntriesOnDay } from '../entrySegments'
+import { isMultiPiece, placeEntriesOnDay, type EntrySegment } from '../entrySegments'
 import { useDayTimeRange } from '../useDayTimeRange'
 import { useDragEdgeNavigation } from '../useDragEdgeNavigation'
 import { useEntryPlans } from '../useEntryPlans'
@@ -76,6 +77,8 @@ export function ResourceCalendar({
   const theme = useTheme()
   const [draggedEntry, setDraggedEntry] = useState<CalendarEntry | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
+  // Set while dragging an entry that doesn't fit in one day: it is drawn as one cell (the duration is untouched).
+  const [compact, setCompact] = useState<{ size: number; shift: number } | null>(null)
   const grabOffsetXRef = useRef(0)
   const overIdRef = useRef<string | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -138,6 +141,7 @@ export function ResourceCalendar({
     overIdRef.current = null
     setDraggedEntry(null)
     setDropTarget(null)
+    setCompact(null)
   }
 
   function handleDragStart({ active, activatorEvent }: DragStartEvent) {
@@ -149,7 +153,21 @@ export function ResourceCalendar({
     const card = activatorEvent.target instanceof Element ? activatorEvent.target.closest(`[${ENTRY_CARD_ATTRIBUTE}]`) : null
     const cardLeft = card?.getBoundingClientRect().left ?? active.rect.current.initial?.left ?? startPointerX
     pointerXRef.current = startPointerX
-    grabOffsetXRef.current = startPointerX - cardLeft
+
+    const grabOffset = startPointerX - cardLeft
+    const segment = active.data.current?.segment as EntrySegment | undefined
+
+    if (segment && isMultiPiece(segment)) {
+      const cardWidth = card?.getBoundingClientRect().width ?? active.rect.current.initial?.width ?? 0
+      const shrunk = compactDrag(grabOffset, cardWidth, SLOT_MINUTES * PX_PER_MINUTE)
+      // The shrunk copy is what the pointer holds, so its left edge is what decides the start time.
+      grabOffsetXRef.current = shrunk.offset
+      setCompact({ size: shrunk.size, shift: shrunk.shift })
+    } else {
+      grabOffsetXRef.current = grabOffset
+      setCompact(null)
+    }
+
     setDraggedEntry(entry)
   }
 
@@ -168,7 +186,7 @@ export function ResourceCalendar({
       return
     }
 
-    // Only an entry drawn in one piece can be dragged, and where it is dropped is where it starts.
+    // Where it is dropped is where it starts; the duration stays as it is (an entry drawn in several pieces moves whole).
     const scheduledTime = localDateAndMinutesToUtcIso(selectedDate, target.minutes, zone)
 
     const isUnchanged =
@@ -200,13 +218,16 @@ export function ResourceCalendar({
           openHours={openHours}
           dropPlaceholder={
             // Dropped where it doesn't fit before closing, it goes on the next working day: only what fits is shown.
+            // An entry that doesn't fit in one day is shown as one cell.
             draggedEntry && dropTarget && openHours
               ? {
                   ...dropTarget,
-                  durationMinutes: Math.min(
-                    draggedEntry.scheduledDurationMinutes,
-                    Math.max(openHours.endMinutes - dropTarget.minutes, SNAP_MINUTES),
-                  ),
+                  durationMinutes: compact
+                    ? SLOT_MINUTES
+                    : Math.min(
+                        draggedEntry.scheduledDurationMinutes,
+                        Math.max(openHours.endMinutes - dropTarget.minutes, SNAP_MINUTES),
+                      ),
                 }
               : null
           }
@@ -223,7 +244,12 @@ export function ResourceCalendar({
 
         {/* Portaled and raised so it also shows above a dialog when the calendar is opened in one. */}
         {createPortal(
-          <DragOverlay dropAnimation={null} zIndex={theme.zIndex.modal + 100}>
+          <DragOverlay
+            dropAnimation={null}
+            zIndex={theme.zIndex.modal + 100}
+            // Shrunk to one cell, kept under the pointer by moving its left edge along with the narrower width.
+            style={compact ? { width: compact.size, marginLeft: compact.shift } : undefined}
+          >
             {draggedEntry && (
               <CalendarEntryCardPreview entry={draggedEntry} rangeLabel={plans.get(draggedEntry.id)?.rangeLabel ?? ''} />
             )}

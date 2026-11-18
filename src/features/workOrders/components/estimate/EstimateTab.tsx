@@ -13,8 +13,11 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CellNumberStepper } from '../../../../components/form/CellNumberStepper'
+import { ToggleSwitch } from '../../../../components/form/ToggleSwitch'
+import { useToasters } from '../../../../app/toasters/useToasters'
 import { useConfirm } from '../../../../app/confirm/useConfirm'
 import type { DiscountType } from '../../../../app/shop/shopApi'
 import { formatFixedDecimal } from '../../../../utils/decimalInput'
@@ -23,6 +26,7 @@ import {
   calculateDiscountAmount,
   calculateTax,
   createEstimateItemRow,
+  isCountedItem,
   resolveItemPatch,
   type EstimateItemRow,
 } from '../../workOrderForm'
@@ -77,6 +81,12 @@ const TABLE_MIN_WIDTH =Object.values(COLUMN_WIDTH).reduce((sum, width) => sum + 
 export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: EstimateTabProps) {
   const { t } = useTranslation()
   const confirm = useConfirm()
+  const toasters = useToasters()
+  // Rejected rows are hidden by default (they take part in nothing); the switch brings them back, struck through.
+  const [showRejected, setShowRejected] = useState(false)
+  const rejectedCount = items.filter((item) => !isCountedItem(item)).length
+  // With nothing rejected there is nothing to show, whatever the switch was left at.
+  const visibleItems = showRejected ? items : items.filter(isCountedItem)
 
   // Removing a row throws away its amounts and executors, so it is confirmed first.
   function confirmRemove(name: string): Promise<boolean> {
@@ -98,48 +108,69 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
     // The gap under the table is the card's own bottom padding (32px), so the button sits evenly between them.
     <Stack spacing={4}>
       {items.length > 0 && (
-        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '12px' }}>
-          {/* Fixed layout: a column keeps its width whatever its inputs hold; a narrow screen scrolls sideways. */}
-          <Table size="small" sx={{ tableLayout: 'fixed', minWidth: TABLE_MIN_WIDTH, ...QUIET_INPUTS_SX }}>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ width: COLUMN_WIDTH.status }}>{t('estimate.status')}</TableCell>
-                <TableCell sx={{ width: COLUMN_WIDTH.name }}>{t('estimate.name')}</TableCell>
-                <TableCell sx={{ width: COLUMN_WIDTH.executors }}>{t('estimate.executors.title')}</TableCell>
-                <TableCell sx={{ width: COLUMN_WIDTH.cost }}>
-                  {/* "Type" over the toggle at the left, "Cost" over the amount at the right (its text ends where the input's does). */}
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>{t('estimate.costType')}</span>
-                    <Box component="span" sx={{ pr: '14px' }}>
-                      {t('estimate.cost')}
-                    </Box>
-                  </Box>
-                </TableCell>
-                <TableCell sx={{ width: COLUMN_WIDTH.quantity, ...NUMERIC_HEAD_SX }}>{t('estimate.quantity')}</TableCell>
-                <TableCell sx={{ width: COLUMN_WIDTH.discount, ...NUMERIC_HEAD_SX }}>{t('estimate.discount')}</TableCell>
-                <TableCell sx={{ width: COLUMN_WIDTH.total, textAlign: 'right' }}>{t('estimate.total')}</TableCell>
-                <TableCell sx={{ width: COLUMN_WIDTH.actions }} />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {items.map((item) => (
-                <EstimateItemRowView
-                  key={item.key}
-                  row={item}
-                  discountType={discountType}
-                  taxPercent={taxPercent}
-                  onStatusChange={(status) => updateItem(item.key, { status })}
-                  onChange={(patch) => updateItem(item.key, patch)}
-                  onRemove={async () => {
-                    if (await confirmRemove(item.name)) {
-                      onItemsChange(items.filter((other) => other.key !== item.key))
-                    }
-                  }}
-                />
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <Stack spacing={1.5}>
+          {/* A view option for the table below, so it sits right above it, at its right edge. It is always there (disabled
+              at zero) so the table does not jump when the first row is rejected. */}
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <ToggleSwitch
+              checked={showRejected && rejectedCount > 0}
+              onChange={setShowRejected}
+              disabled={rejectedCount === 0}
+              label={t('estimate.showRejected', { count: rejectedCount })}
+            />
+          </Box>
+
+          {visibleItems.length > 0 && (
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '12px' }}>
+              {/* Fixed layout: a column keeps its width whatever its inputs hold; a narrow screen scrolls sideways. */}
+              <Table size="small" sx={{ tableLayout: 'fixed', minWidth: TABLE_MIN_WIDTH, ...QUIET_INPUTS_SX }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ width: COLUMN_WIDTH.status }}>{t('estimate.status')}</TableCell>
+                    <TableCell sx={{ width: COLUMN_WIDTH.name }}>{t('estimate.name')}</TableCell>
+                    <TableCell sx={{ width: COLUMN_WIDTH.executors }}>{t('estimate.executors.title')}</TableCell>
+                    <TableCell sx={{ width: COLUMN_WIDTH.cost }}>
+                      {/* "Type" over the toggle at the left, "Cost" over the amount at the right (its text ends where the input's does). */}
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span>{t('estimate.costType')}</span>
+                        <Box component="span" sx={{ pr: '14px' }}>
+                          {t('estimate.cost')}
+                        </Box>
+                      </Box>
+                    </TableCell>
+                    <TableCell sx={{ width: COLUMN_WIDTH.quantity, ...NUMERIC_HEAD_SX }}>{t('estimate.quantity')}</TableCell>
+                    <TableCell sx={{ width: COLUMN_WIDTH.discount, ...NUMERIC_HEAD_SX }}>{t('estimate.discount')}</TableCell>
+                    <TableCell sx={{ width: COLUMN_WIDTH.total, textAlign: 'right' }}>{t('estimate.total')}</TableCell>
+                    <TableCell sx={{ width: COLUMN_WIDTH.actions }} />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {visibleItems.map((item) => (
+                    <EstimateItemRowView
+                      key={item.key}
+                      row={item}
+                      discountType={discountType}
+                      taxPercent={taxPercent}
+                      onStatusChange={(status) => {
+                        updateItem(item.key, { status })
+                        // The row leaves the list at once: say where it went.
+                        if (status === 'Rejected' && !showRejected) {
+                          toasters.info(t('estimate.rejectedHidden'))
+                        }
+                      }}
+                      onChange={(patch) => updateItem(item.key, patch)}
+                      onRemove={async () => {
+                        if (await confirmRemove(item.name)) {
+                          onItemsChange(items.filter((other) => other.key !== item.key))
+                        }
+                      }}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Stack>
       )}
 
       {/* The button and the sums share one line, centred on it, so they read as one footer. */}
@@ -174,6 +205,8 @@ function EstimateItemRowView({
   onStatusChange,
 }: EstimateItemRowViewProps) {
   const status = row.status
+  // A rejected row is counted nowhere, so its figures are struck through, "0,00 р." included.
+  const strike = status === 'Rejected' ? 'line-through' : 'none'
   const { t, i18n } = useTranslation()
   // "1 221,00 р.": one format for every amount in the column; a non-breaking space keeps the unit with its number.
   const formatAmount = (value: string) => {
@@ -265,13 +298,18 @@ function EstimateItemRowView({
             variant="h5"
             component="div"
             aria-label={t('estimate.total')}
-            sx={{ fontWeight: 600, lineHeight: '22px', color: filledTotalText === null ? 'text.disabled' : 'text.primary' }}
+            sx={{
+              fontWeight: 600,
+              lineHeight: '22px',
+              textDecoration: strike,
+              color: filledTotalText === null || status === 'Rejected' ? 'text.disabled' : 'text.primary',
+            }}
           >
             {totalText}
           </Typography>
           {/* The row's own tax, under the amount; none (no rate, or the total is empty) leaves no line at all. */}
           {filledTotalText && taxText && (
-            <Typography variant="caption" component="div" sx={{ color: 'text.disabled', fontSize: '11px', lineHeight: '14px' }}>
+            <Typography variant="caption" component="div" sx={{ color: 'text.disabled', fontSize: '11px', lineHeight: '14px', textDecoration: strike }}>
               {taxText}
             </Typography>
           )}

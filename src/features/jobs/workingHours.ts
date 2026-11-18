@@ -38,6 +38,18 @@ export function weekOpenSpan(schedule: DaySchedule[]): TimeRange {
   }
 }
 
+/** The parts of `range` that lie outside the open hours, to the minute (all of `range` on a day off). */
+export function closedSpansOf(open: TimeRange | null, range: TimeRange): TimeRange[] {
+  if (!open) {
+    return [range]
+  }
+
+  return [
+    { startMinutes: range.startMinutes, endMinutes: Math.min(open.startMinutes, range.endMinutes) },
+    { startMinutes: Math.max(open.endMinutes, range.startMinutes), endMinutes: range.endMinutes },
+  ].filter((span) => span.endMinutes > span.startMinutes)
+}
+
 /** Whether `minutes` falls within the open hours (null: closed all day). */
 export function isOpenAt(open: TimeRange | null, minutes: number): boolean {
   return open !== null && minutes >= open.startMinutes && minutes < open.endMinutes

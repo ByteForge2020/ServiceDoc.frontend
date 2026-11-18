@@ -134,6 +134,8 @@
     "noResults": "No items found",
     "name": "Name",
     "type": "Type",
+    "showRejected": "Show rejected ({{count}})",
+    "rejectedHidden": "Item rejected and hidden from the list. Bring it back with the \"Show rejected\" switch.",
     "costType": "Cost type",
     "typeFixed": "Fixed",
     "typeHourly": "Hourly",
@@ -454,8 +456,7 @@
       "entryNotFound": "This can no longer be shown in the calendar. It may have been deleted, or its technician or service bay is no longer listed."
     },
     "entry": {
-      "appointmentTitle": "Appointment {{number}}",
-      "multiDayHint": "This work spans several days: change its time in the edit window."
+      "appointmentTitle": "Appointment {{number}}"
     },
     "legend": {
       "order": "Work order",

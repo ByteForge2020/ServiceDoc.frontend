@@ -13,7 +13,7 @@ import { alpha, keyframes } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import type { CalendarEntry } from '../types'
 import { ENTRY_CARD_ATTRIBUTE, ENTRY_ID_ATTRIBUTE, entryPalette } from '../technicianUtils'
-import { isMultiPiece, visiblePart, type EntrySegment } from '../entrySegments'
+import { visiblePart, type EntrySegment } from '../entrySegments'
 import { PX_PER_MINUTE } from '../gridConstants'
 import type { TimeRange } from '../workingHours'
 
@@ -100,18 +100,15 @@ export function CalendarEntryCard({
   disabled = false,
   highlighted = false,
 }: CalendarEntryCardProps) {
-  const { t } = useTranslation()
   const [hovered, setHovered] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const menuOpen = !!menuAnchor
 
-  // An entry drawn in several pieces can't be dragged: its time is changed in its form.
-  const dragLocked = isMultiPiece(segment)
-
+  // An entry drawn in several pieces is dragged too: the calendar shows it as one cell while it moves.
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: entry.id,
     data: { entry, segment },
-    disabled: disabled || dragLocked,
+    disabled,
   })
 
   const part = visiblePart(segment, range, openHours)
@@ -158,7 +155,6 @@ export function CalendarEntryCard({
       onMouseLeave={() => setHovered(false)}
       onMouseMove={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
-      title={dragLocked ? t('jobs.entry.multiDayHint') : undefined}
       sx={{
         position: 'absolute',
         top: 0,
@@ -178,8 +174,8 @@ export function CalendarEntryCard({
         // Room for the arrows that show the entry goes on.
         ...(part.cutBefore && { pl: '20px' }),
         ...(part.cutAfter && { pr: '20px' }),
-        cursor: disabled || dragLocked ? 'default' : 'grab',
-        touchAction: disabled || dragLocked ? 'auto' : 'none',
+        cursor: disabled ? 'default' : 'grab',
+        touchAction: disabled ? 'auto' : 'none',
         // The DragOverlay shows the moving copy; the original stays in place, faded, until the drop.
         opacity: isDragging ? 0.35 : disabled ? 0.5 : 1,
         '--pulse-color': (theme) => alpha(theme.palette[palette].main, 0.6),

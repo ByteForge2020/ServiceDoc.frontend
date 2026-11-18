@@ -164,7 +164,7 @@ export function placeEntriesOnDay(
   })
 }
 
-/** Whether the entry is drawn in more than one piece. Such an entry can't be dragged: its time is set in its form. */
+/** Whether the entry is drawn in more than one piece, i.e. it doesn't fit in one day. While dragged it is shown as one cell (see compactDrag). */
 export function isMultiPiece(segment: EntrySegment): boolean {
   return segment.continuesBefore || segment.continuesAfter
 }

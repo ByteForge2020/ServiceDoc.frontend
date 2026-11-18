@@ -116,7 +116,7 @@ export function buildVehiclePayload(vehicle: VehicleFormState): VehiclePayload |
 export interface EstimateItemRow {
   key: string
   id: string | null
-  /** Whether the customer approved or rejected the item; rejected ones don't count in the PDF's total. */
+  /** Whether the customer approved, rejected or has not yet decided on the item. A rejected item is counted nowhere (see `isCountedItem`). */
   status: EstimateStatus
   name: string
   type: EstimateType
@@ -250,6 +250,14 @@ export function resolveAmountPatch<T extends EstimateAmountFields>(row: T, patch
   const price = row.type === 'Hourly' && 'type' in patch ? (row.fixedPrice ?? row.price) : next.price
 
   return { ...patch, price, fixedPrice: price } as Partial<T>
+}
+
+/**
+ * Whether an estimate item takes part in any calculation (the sum, the tax, the PDF): everything except a rejected item.
+ * Every sum over estimate items must go through this, so a rejected item is never counted anywhere.
+ */
+export function isCountedItem(item: Pick<EstimateItemRow, 'status'>): boolean {
+  return item.status !== 'Rejected'
 }
 
 /**
