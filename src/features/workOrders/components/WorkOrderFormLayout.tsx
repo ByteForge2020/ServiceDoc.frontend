@@ -1,7 +1,10 @@
 import type { FormEvent } from 'react'
 import { useState } from 'react'
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined'
+import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined'
 import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
+import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
 import PrintIcon from '@mui/icons-material/Print'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -16,6 +19,7 @@ import Tooltip from '@mui/material/Tooltip'
 import { useTranslation } from 'react-i18next'
 import type { DiscountType } from '../../../app/shop/shopApi'
 import { FormCancelButton, FormPageActions, FormPageHeader, FormSaveButton } from '../../../components/form/FormPageHeader'
+import { FormSection } from '../../../components/form/FormSection'
 import { ReadOnlyScope } from '../../../components/ReadOnlyScope'
 import type { EstimateItemRow, SparePartRow } from '../workOrderForm'
 import { CustomerInformationCard, type CustomerFormState } from './CustomerInformationCard'
@@ -152,17 +156,37 @@ export function WorkOrderFormLayout({
           {/* The tabs stay clickable on a closed order; only what is inside them is locked. */}
           <ReadOnlyScope active={readOnly}>
             {tab === 0 && (
-              <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 340px' },
+                  gap: 3,
+                  alignItems: 'start',
+                }}
+              >
+                {/* Customer and vehicle side by side while each card keeps a comfortable width, stacked below that. */}
                 <Box
                   sx={{
                     display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-                    alignItems: 'start',
-                    gap: 4,
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))',
+                    gap: 3,
                   }}
                 >
-                  <CustomerInformationCard value={customer} onChange={onCustomerChange} />
-                  <VehicleInformationCard value={vehicle} onChange={onVehicleChange} customerId={customer.customerId} />
+                  <FormSection icon={<PersonOutlinedIcon />} title={t('customerInformation.title')}>
+                    <CustomerInformationCard value={customer} onChange={onCustomerChange} compact />
+                  </FormSection>
+
+                  <FormSection icon={<DirectionsCarOutlinedIcon />} title={t('vehicleInformation.title')}>
+                    <VehicleInformationCard
+                      value={vehicle}
+                      onChange={onVehicleChange}
+                      customerId={customer.customerId}
+                      compact
+                    />
+                  </FormSection>
+                </Box>
+
+                <FormSection icon={<AssignmentOutlinedIcon />} title={t('orderInformation.title')}>
                   <OrderInformationCard
                     orderNumberPreview={orderNumberPreview}
                     phaseId={phaseId}
@@ -171,9 +195,10 @@ export function WorkOrderFormLayout({
                     onRequestClose={onCloseOrder}
                     notes={notes}
                     onNotesChange={onNotesChange}
+                    compact
                   />
-                </Box>
-              </Paper>
+                </FormSection>
+              </Box>
             )}
 
             {tab === 1 && (

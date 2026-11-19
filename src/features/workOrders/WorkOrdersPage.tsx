@@ -42,10 +42,8 @@ export function WorkOrdersPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h2" component="h1">
-          {t('workOrders.title')}
-        </Typography>
+      {/* The page is named by the app bar, so the actions sit alone at the right. */}
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <IconButton onClick={() => refetch()} disabled={isFetching} aria-label={t('workOrders.refreshAria')}>
             <RefreshIcon />

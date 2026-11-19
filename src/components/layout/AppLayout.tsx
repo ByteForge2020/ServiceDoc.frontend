@@ -9,10 +9,11 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import { signOut } from '../../features/auth/authSlice'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { findNavItem } from './navItems'
 import { Sidebar } from './Sidebar'
 
 export function AppLayout() {
@@ -20,6 +21,12 @@ export function AppLayout() {
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.auth.user)
   const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+
+  // The app bar names the section of the side menu the page belongs to (never the product name).
+  const section = findNavItem(pathname)
+  // A section's own page has no heading of its own (the bar is it); a page below it (new / edit) brings its own.
+  const isSectionRoot = section?.path === pathname
 
   return (
     <Box sx={{ display: 'flex' }}>
@@ -38,8 +45,8 @@ export function AppLayout() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography variant="h4" component="div" sx={{ flexGrow: 1 }}>
-            {t('common.appName')}
+          <Typography variant="h4" component={isSectionRoot ? 'h1' : 'div'} sx={{ flexGrow: 1 }}>
+            {section ? t(section.labelKey) : ''}
           </Typography>
           {user && (
             <Typography variant="body2" sx={{ color: 'text.secondary', mr: 2 }}>

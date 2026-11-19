@@ -25,6 +25,8 @@ interface OrderInformationCardProps {
   onRequestClose: () => void
   notes: string
   onNotesChange: (value: string) => void
+  /** The surrounding section carries the heading, so none is drawn here. */
+  compact?: boolean
 }
 
 export function OrderInformationCard({
@@ -35,6 +37,7 @@ export function OrderInformationCard({
   onRequestClose,
   notes,
   onNotesChange,
+  compact,
 }: OrderInformationCardProps) {
   const { t } = useTranslation()
   const { data: phases = [] } = usePhasesQuery()
@@ -49,9 +52,11 @@ export function OrderInformationCard({
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h4" component="h2">
-        {t('orderInformation.title')}
-      </Typography>
+      {!compact && (
+        <Typography variant="h4" component="h2">
+          {t('orderInformation.title')}
+        </Typography>
+      )}
 
       {orderNumberPreview !== undefined && (
         <AutoNumberField
@@ -74,7 +79,7 @@ export function OrderInformationCard({
         value={notes}
         onChange={(event) => onNotesChange(event.target.value)}
         multiline
-        minRows={3}
+        minRows={compact ? 5 : 3}
       />
     </Stack>
   )

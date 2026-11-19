@@ -93,10 +93,8 @@ export function AppointmentsPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h2" component="h1">
-          {t('appointmentsPage.title')}
-        </Typography>
+      {/* The page is named by the app bar, so the action sits alone at the right. */}
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/appointments/new')}>
           {t('appointmentsPage.newAppointment')}
         </Button>
