@@ -41,7 +41,11 @@ export const appointmentsApi = {
     return apiClient.delete<void>(`${BASE_PATH}/${id}`).then((res) => res.data)
   },
 
-  convertToWorkOrder(id: string) {
-    return apiClient.post<Appointment>(`${BASE_PATH}/${id}/convert`).then((res) => res.data)
+  /**
+   * The work order is numbered by the shop's work order numbering, never by the appointment's number: `orderNumber` is the
+   * typed number while automatic work order numbering is off, and null while it is on.
+   */
+  convertToWorkOrder(id: string, orderNumber: string | null) {
+    return apiClient.post<Appointment>(`${BASE_PATH}/${id}/convert`, { orderNumber }).then((res) => res.data)
   },
 }

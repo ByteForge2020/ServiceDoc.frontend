@@ -56,20 +56,19 @@
   },
   "workOrderForm": {
     "newTitle": "Новый заказ-наряд",
-    "editTitle": "Редактирование заказ-наряда",
+    "detailsTitle": "Детали заказ-наряда № {{number}}",
     "backAria": "Назад к заказ-нарядам",
     "generalInformation": "Общая информация",
     "estimate": "Смета",
     "products": "Товары",
     "createLabel": "Создать заказ-наряд",
     "saveLabel": "Сохранить",
-    "createSuccess": "Заказ-наряд создан.",
+    "createSuccess": "Заказ-наряд № {{number}} создан.",
     "createError": "Не удалось создать заказ-наряд.",
     "updateSuccess": "Заказ-наряд обновлён.",
     "updateError": "Не удалось обновить заказ-наряд.",
     "printPdf": "Печать PDF",
     "printPdfError": "Не удалось скачать PDF.",
-    "orderNumberConflict": "Заказ-наряд с таким номером уже существует.",
     "closeOrder": "Закрыть заказ",
     "closeConfirmTitle": "Закрыть заказ?",
     "closeConfirmMessage": "Дальнейшее редактирование будет недоступно.",
@@ -121,11 +120,44 @@
   "orderInformation": {
     "title": "Информация о заказе",
     "orderNumber": "Номер заказа",
-    "orderNumberPlaceholder": "Введите номер заказа",
-    "orderNumberInUse": "Этот номер заказа уже используется.",
+    "orderNumberAutoHint": "Предварительный номер. Окончательный присваивается при сохранении.",
     "notes": "Примечания",
     "phase": "Статус",
     "notesPlaceholder": "Введите примечания"
+  },
+  "newWorkOrderDialog": {
+    "title": "Новый заказ-наряд",
+    "create": "Создать заказ-наряд"
+  },
+  "orderNumberDialog": {
+    "orderNumber": "Номер заказа",
+    "orderNumberPlaceholder": "Введите номер заказа",
+    "orderNumberInUse": "Этот номер заказа уже используется."
+  },
+  "numbering": {
+    "prefixType": "Тип префикса",
+    "prefixTypeCustom": "Пользовательский",
+    "prefixTypeCurrentYear": "Текущий год",
+    "prefixTypeCurrentMonthYear": "Текущий месяц/год",
+    "prefix": "Префикс",
+    "startFrom": "Начинать номер с",
+    "startFromHint": "Число от 1 до {{max}}, без ведущих нулей. Номера могут расти и дальше этого значения.",
+    "startFromRequired": "Укажите число от 1 до 999 999 999.",
+    "startFromTooLow": "В магазине уже есть номер не меньше указанного. Укажите число не меньше {{min}}.",
+    "order": {
+      "title": "Номер заказ-наряда",
+      "autoNumbering": "Автоматически присваивать номер заказ-наряда",
+      "prefixPlaceholder": "Например, ЗН-",
+      "example": "Следующий заказ-наряд получит номер: {{number}}",
+      "manualHint": "Номер заказ-наряда вводится вручную при его создании (не более {{max}} символов)."
+    },
+    "appointment": {
+      "title": "Номер записи",
+      "autoNumbering": "Автоматически присваивать номер записи",
+      "prefixPlaceholder": "Например, ЗП-",
+      "example": "Следующая запись получит номер: {{number}}",
+      "manualHint": "Номер записи вводится вручную при её создании (не более {{max}} символов)."
+    }
   },
   "estimate": {
     "status": "Одобрено",
@@ -517,6 +549,7 @@
       "noVehicle": "Без автомобиля",
       "reason": "Причина визита",
       "convertToOrder": "Конвертировать в заказ-наряд",
+      "orderNumberDialogTitle": "Номер заказ-наряда",
       "viewOrder": "Открыть заказ-наряд",
       "convertedBadge": "Конвертировано в заказ-наряд №{{number}}",
       "convertSuccess": "Запись конвертирована в заказ-наряд.",
@@ -532,7 +565,7 @@
   },
   "appointmentForm": {
     "newTitle": "Новая запись",
-    "editTitle": "Редактировать запись",
+    "detailsTitle": "Детали записи № {{number}}",
     "backAria": "Назад к записям",
     "reasonTitle": "Причина визита",
     "reasonLabel": "Причина",
@@ -548,11 +581,12 @@
     "numberTitle": "Номер записи",
     "numberLabel": "Номер записи",
     "numberPlaceholder": "Введите номер записи",
+    "numberAutoHint": "Предварительный номер. Окончательный присваивается при сохранении.",
     "numberInUse": "Этот номер записи уже используется.",
     "numberConflict": "Этот номер записи уже используется.",
     "createLabel": "Создать",
     "saveLabel": "Сохранить",
-    "createSuccess": "Запись создана.",
+    "createSuccess": "Запись № {{number}} создана.",
     "createError": "Не удалось создать запись.",
     "updateSuccess": "Запись обновлена.",
     "updateError": "Не удалось обновить запись."

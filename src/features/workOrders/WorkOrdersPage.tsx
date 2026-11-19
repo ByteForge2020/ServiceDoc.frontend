@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import Box from '@mui/material/Box'
@@ -15,6 +16,8 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { useShopSettingsQuery } from '../../app/shop/queries'
+import { NewWorkOrderDialog } from './components/NewWorkOrderDialog'
 import { WorkOrderRow } from './components/WorkOrderRow'
 import { useWorkOrdersQuery } from './queries'
 
@@ -22,6 +25,20 @@ export function WorkOrdersPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data: workOrders, isPending, refetch, isFetching } = useWorkOrdersQuery()
+  const { data: shopSettings, refetch: refetchShopSettings } = useShopSettingsQuery()
+  const [numberDialogOpen, setNumberDialogOpen] = useState(false)
+
+  // Automatic numbering on: straight to the order form, which shows the number to come. Off: the number is asked for first.
+  // The setting is read afresh, since someone else may have switched it since this page loaded.
+  async function handleNewWorkOrder() {
+    const fresh = (await refetchShopSettings()).data ?? shopSettings
+
+    if (fresh?.orderNumbering.enabled) {
+      navigate('/orders/new')
+    } else {
+      setNumberDialogOpen(true)
+    }
+  }
 
   return (
     <Stack spacing={3}>
@@ -33,11 +50,13 @@ export function WorkOrdersPage() {
           <IconButton onClick={() => refetch()} disabled={isFetching} aria-label={t('workOrders.refreshAria')}>
             <RefreshIcon />
           </IconButton>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/orders/new')}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={handleNewWorkOrder} disabled={!shopSettings}>
             {t('workOrders.newWorkOrder')}
           </Button>
         </Stack>
       </Stack>
+
+      {numberDialogOpen && <NewWorkOrderDialog onClose={() => setNumberDialogOpen(false)} />}
 
       {isPending && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>

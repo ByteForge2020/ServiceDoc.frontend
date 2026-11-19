@@ -52,9 +52,11 @@ export function CreateAppointmentPage() {
   const customerPayload = buildCustomerPayload(customer)
   const vehiclePayload = buildVehiclePayload(vehicle)
   const defaultDurationMinutes = settings.defaultAppointmentDurationMinutes
+  const autoNumbering = settings.numbering.enabled
 
+  // Under automatic numbering the server assigns the number on save; otherwise it is typed here and required.
   const canSave =
-    number.trim().length > 0 &&
+    (autoNumbering || number.trim().length > 0) &&
     !!customerPayload &&
     !!vehiclePayload &&
     reasons.length > 0 &&
@@ -74,7 +76,7 @@ export function CreateAppointmentPage() {
 
     mutation.mutate(
       {
-        number: number.trim(),
+        number: autoNumbering ? null : number.trim(),
         customer: customerPayload,
         vehicle: vehiclePayload,
         estimateMasterListIds: reasons.map((reason) => reason.id),
@@ -82,8 +84,9 @@ export function CreateAppointmentPage() {
         durationMinutes: defaultDurationMinutes,
       },
       {
-        onSuccess: () => {
-          toasters.success(t('appointmentForm.createSuccess'))
+        onSuccess: (appointment) => {
+          // The server picks the number on save, so it can differ from the preview if someone saved in between.
+          toasters.success(t('appointmentForm.createSuccess', { number: appointment.number }))
           navigate('/appointments', { replace: true })
         },
         onError: (error) => {
@@ -114,12 +117,19 @@ export function CreateAppointmentPage() {
       minutes={minutes}
       onMinutesChange={setMinutes}
       settings={settings}
-      number={number}
-      onNumberChange={(value) => {
-        setNumber(value)
-        setNumberConflict(false)
-      }}
-      numberError={numberConflict}
+      numberField={
+        autoNumbering
+          ? { kind: 'preview', value: settings.numbering.nextFullNumber }
+          : {
+              kind: 'input',
+              value: number,
+              onChange: (value) => {
+                setNumber(value)
+                setNumberConflict(false)
+              },
+              error: numberConflict,
+            }
+      }
       onSubmit={handleSubmit}
       saving={mutation.isPending}
       saveLabel={t('appointmentForm.createLabel')}

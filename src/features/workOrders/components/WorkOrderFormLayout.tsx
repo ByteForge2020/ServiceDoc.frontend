@@ -31,9 +31,8 @@ interface WorkOrderFormLayoutProps {
   onCustomerChange: (value: CustomerFormState) => void
   vehicle: VehicleFormState
   onVehicleChange: (value: VehicleFormState) => void
-  orderNumber: string
-  onOrderNumberChange: (value: string) => void
-  orderNumberError: boolean
+  /** Create screen under automatic numbering only: the number the order would get now (see `OrderInformationCard`). */
+  orderNumberPreview?: string
   phaseId: string
   onPhaseChange: (value: string) => void
   savedPhase?: { id: string; name: string }
@@ -69,9 +68,7 @@ export function WorkOrderFormLayout({
   onCustomerChange,
   vehicle,
   onVehicleChange,
-  orderNumber,
-  onOrderNumberChange,
-  orderNumberError,
+  orderNumberPreview,
   phaseId,
   onPhaseChange,
   savedPhase,
@@ -167,9 +164,7 @@ export function WorkOrderFormLayout({
                   <CustomerInformationCard value={customer} onChange={onCustomerChange} />
                   <VehicleInformationCard value={vehicle} onChange={onVehicleChange} customerId={customer.customerId} />
                   <OrderInformationCard
-                    orderNumber={orderNumber}
-                    onOrderNumberChange={onOrderNumberChange}
-                    orderNumberError={orderNumberError}
+                    orderNumberPreview={orderNumberPreview}
                     phaseId={phaseId}
                     onPhaseChange={onPhaseChange}
                     savedPhase={savedPhase}

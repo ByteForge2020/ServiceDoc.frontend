@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
-import { AxiosError } from 'axios'
+import { Navigate, useNavigate } from 'react-router-dom'
+import Box from '@mui/material/Box'
+import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
 import { useShopSettingsQuery } from '../../app/shop/queries'
@@ -32,8 +33,8 @@ export function CreateWorkOrderPage() {
   // The order takes the shop's discount type as it is when the order is created.
   const { data: shopSettings } = useShopSettingsQuery()
 
-  const [orderNumber, setOrderNumber] = useState('')
-  const [orderNumberConflict, setOrderNumberConflict] = useState(false)
+  // The number is never typed on this screen: with automatic numbering the server assigns it on save, without it the number
+  // is asked for before the screen opens (the "New work order" dialog), which creates the order and opens it as a saved one.
   const [notes, setNotes] = useState('')
   const [phaseId, setPhaseId] = useState('')
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
@@ -41,16 +42,13 @@ export function CreateWorkOrderPage() {
   const [estimateItems, setEstimateItems] = useState<EstimateItemRow[]>([])
   const [spareParts, setSpareParts] = useState<SparePartRow[]>([])
 
-  const canSave =
-    orderNumber.trim().length > 0 && !spareParts.some(isSparePartRowMissingName) && !mutation.isPending
+  const canSave = !spareParts.some(isSparePartRowMissingName) && !mutation.isPending
 
   // `closePhaseId`: create the order straight into "Closed Order", i.e. save and close it in one go.
   function submit(closePhaseId?: string) {
-    setOrderNumberConflict(false)
-
     mutation.mutate(
       {
-        orderNumber: orderNumber.trim(),
+        orderNumber: null,
         phaseId: closePhaseId ?? (phaseId || null),
         notes: notes.trim() ? notes.trim() : null,
         customer: buildCustomerPayload(customer),
@@ -59,16 +57,16 @@ export function CreateWorkOrderPage() {
         spareParts: buildSparePartsPayload(spareParts),
       },
       {
-        onSuccess: () => {
-          toasters.success(t(closePhaseId ? 'workOrderForm.closeSuccess' : 'workOrderForm.createSuccess'))
+        onSuccess: (workOrder) => {
+          // The server picks the number on save, so it can differ from the preview if someone saved in between.
+          toasters.success(
+            closePhaseId
+              ? t('workOrderForm.closeSuccess')
+              : t('workOrderForm.createSuccess', { number: workOrder.orderNumber }),
+          )
           navigate('/orders', { replace: true })
         },
         onError: (error) => {
-          if (error instanceof AxiosError && error.response?.status === 409) {
-            setOrderNumberConflict(true)
-            toasters.error(t('workOrderForm.orderNumberConflict'))
-            return
-          }
           toasters.error(extractErrorMessage(error, t(closePhaseId ? 'workOrderForm.closeError' : 'workOrderForm.createError')))
         },
       },
@@ -78,7 +76,7 @@ export function CreateWorkOrderPage() {
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
 
-    if (!orderNumber.trim()) {
+    if (!canSave) {
       return
     }
 
@@ -108,6 +106,19 @@ export function CreateWorkOrderPage() {
     }
   }
 
+  if (!shopSettings) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+        <CircularProgress />
+      </Box>
+    )
+  }
+
+  // Without automatic numbering an order starts from the number dialog on the orders list, not from this screen.
+  if (!shopSettings.orderNumbering.enabled) {
+    return <Navigate to="/orders" replace />
+  }
+
   return (
     <WorkOrderFormLayout
       title={t('workOrderForm.newTitle')}
@@ -117,20 +128,15 @@ export function CreateWorkOrderPage() {
       onCustomerChange={setCustomer}
       vehicle={vehicle}
       onVehicleChange={setVehicle}
-      orderNumber={orderNumber}
-      onOrderNumberChange={(value) => {
-        setOrderNumber(value)
-        setOrderNumberConflict(false)
-      }}
-      orderNumberError={orderNumberConflict}
+      orderNumberPreview={shopSettings.orderNumbering.nextFullNumber}
       phaseId={phaseId}
       onPhaseChange={setPhaseId}
       notes={notes}
       onNotesChange={setNotes}
       estimateItems={estimateItems}
       onEstimateItemsChange={setEstimateItems}
-      discountType={shopSettings?.discountType ?? 'Percent'}
-      taxPercent={shopSettings?.priceIncludesTax ? (shopSettings.taxPercent ?? null) : null}
+      discountType={shopSettings.discountType}
+      taxPercent={shopSettings.priceIncludesTax ? (shopSettings.taxPercent ?? null) : null}
       spareParts={spareParts}
       onSparePartsChange={setSpareParts}
       onSubmit={handleSubmit}

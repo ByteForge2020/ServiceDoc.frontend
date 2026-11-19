@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { workOrdersApi } from '../../api/workOrdersApi'
+import { shopSettingsKey } from '../../app/shop/queries'
 import type { UpdateWorkOrderRequest } from './types'
 
 export const workOrderKeys = {
@@ -31,6 +32,8 @@ export function useCreateWorkOrderMutation() {
     mutationFn: workOrdersApi.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
+      // The shop's next order number moved on.
+      queryClient.invalidateQueries({ queryKey: shopSettingsKey })
     },
   })
 }

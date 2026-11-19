@@ -1,14 +1,18 @@
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { AutoNumberField } from '../../../components/form/AutoNumberField'
 import { FormSelect, type FormSelectOption } from '../../../components/form/FormSelect'
 import { FormTextField } from '../../../components/form/FormTextField'
 import { usePhasesQuery } from '../../settings/phases/queries'
 
 interface OrderInformationCardProps {
-  orderNumber: string
-  onOrderNumberChange: (value: string) => void
-  orderNumberError: boolean
+  /**
+   * While an order is being created under automatic numbering: the number it would get now. It is shown in a locked field,
+   * since the server assigns the real one on save. Absent otherwise: a saved order's number is in the page header and
+   * is never edited.
+   */
+  orderNumberPreview?: string
   /** Selected phase id; empty means "not chosen yet", which shows (and saves) the shop's "No phase". */
   phaseId: string
   onPhaseChange: (value: string) => void
@@ -24,9 +28,7 @@ interface OrderInformationCardProps {
 }
 
 export function OrderInformationCard({
-  orderNumber,
-  onOrderNumberChange,
-  orderNumberError,
+  orderNumberPreview,
   phaseId,
   onPhaseChange,
   savedPhase,
@@ -51,15 +53,13 @@ export function OrderInformationCard({
         {t('orderInformation.title')}
       </Typography>
 
-      <FormTextField
-        label={t('orderInformation.orderNumber')}
-        placeholder={t('orderInformation.orderNumberPlaceholder')}
-        value={orderNumber}
-        onChange={(event) => onOrderNumberChange(event.target.value)}
-        error={orderNumberError}
-        helperText={orderNumberError ? t('orderInformation.orderNumberInUse') : undefined}
-        required
-      />
+      {orderNumberPreview !== undefined && (
+        <AutoNumberField
+          label={t('orderInformation.orderNumber')}
+          value={orderNumberPreview}
+          hint={t('orderInformation.orderNumberAutoHint')}
+        />
+      )}
 
       <FormSelect
         label={t('orderInformation.phase')}

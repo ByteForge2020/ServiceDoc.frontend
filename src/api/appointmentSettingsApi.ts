@@ -1,3 +1,4 @@
+import type { NumberingSettings, NumberingUpdate } from '../app/shop/shopApi'
 import { apiClient } from './apiClient'
 
 const BASE_PATH = '/api/v1/general/shop/appointment-settings'
@@ -10,10 +11,20 @@ export interface DaySchedule {
   closingTimeMinutes: number
 }
 
-/** What the calendars schedule by: the default appointment length and the shop's working hours. */
+/**
+ * What the calendars schedule by (the default appointment length and the shop's working hours) and how appointments are
+ * numbered.
+ */
 export interface AppointmentSettings {
   defaultAppointmentDurationMinutes: number
   schedule: DaySchedule[]
+  numbering: NumberingSettings
+}
+
+/** What the appointment settings tab saves; the working hours are saved with `updateWorkSchedule`. */
+export interface AppointmentSettingsUpdate {
+  defaultAppointmentDurationMinutes: number
+  numbering: NumberingUpdate
 }
 
 export const appointmentSettingsApi = {
@@ -21,11 +32,8 @@ export const appointmentSettingsApi = {
     return apiClient.get<AppointmentSettings>(BASE_PATH).then((res) => res.data)
   },
 
-  /** Changes the default appointment length only; the working hours are saved with `updateWorkSchedule`. */
-  updateSettings(defaultAppointmentDurationMinutes: number) {
-    return apiClient
-      .put<AppointmentSettings>(BASE_PATH, { defaultAppointmentDurationMinutes })
-      .then((res) => res.data)
+  updateSettings(settings: AppointmentSettingsUpdate) {
+    return apiClient.put<AppointmentSettings>(BASE_PATH, settings).then((res) => res.data)
   },
 
   updateWorkSchedule(schedule: DaySchedule[]) {

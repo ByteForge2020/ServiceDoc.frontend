@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { shopApi, type TaxSettings, type WorkOrderSettings } from './shopApi'
 
-const shopSettingsKey = ['shopSettings'] as const
+export const shopSettingsKey = ['shopSettings'] as const
 
 export function useShopSettingsQuery() {
   return useQuery({
@@ -28,5 +28,7 @@ export function useUpdateWorkOrderSettingsMutation() {
     mutationFn: (settings: WorkOrderSettings) => shopApi.updateWorkOrderSettings(settings),
     meta: { skipErrorToast: true },
     onSuccess: (data) => queryClient.setQueryData(shopSettingsKey, data),
+    // A refused start number (orders with higher numbers exist): reload, so the screen knows the number to ask for.
+    onError: () => queryClient.invalidateQueries({ queryKey: shopSettingsKey }),
   })
 }

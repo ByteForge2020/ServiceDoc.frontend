@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
-import { AxiosError } from 'axios'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -32,8 +31,6 @@ export function EditAppointmentPage() {
   const { data: settings, isPending: isSettingsPending } = useAppointmentSettingsQuery()
   const mutation = useUpdateAppointmentMutation(id ?? '')
 
-  const [number, setNumber] = useState('')
-  const [numberConflict, setNumberConflict] = useState(false)
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
   const [vehicle, setVehicle] = useState(EMPTY_VEHICLE)
   const [reasons, setReasons] = useState<AppointmentReason[]>([])
@@ -46,7 +43,6 @@ export function EditAppointmentPage() {
   // guidance: setting state during render (guarded by the id check) avoids an extra effect pass.
   if (appointment && !initialized) {
     setInitializedId(appointment.id)
-    setNumber(appointment.number)
     setCustomer(customerToFormState(appointment.customer))
     setVehicle(vehicleToFormState(appointment.vehicle))
     setReasons(appointment.reasons)
@@ -66,7 +62,6 @@ export function EditAppointmentPage() {
   const vehiclePayload = buildVehiclePayload(vehicle)
 
   const canSave =
-    number.trim().length > 0 &&
     !!customerPayload &&
     !!vehiclePayload &&
     reasons.length > 0 &&
@@ -82,11 +77,8 @@ export function EditAppointmentPage() {
       return
     }
 
-    setNumberConflict(false)
-
     mutation.mutate(
       {
-        number: number.trim(),
         status: appointment.status,
         customer: customerPayload,
         vehicle: vehiclePayload,
@@ -100,11 +92,6 @@ export function EditAppointmentPage() {
           navigate('/appointments', { replace: true })
         },
         onError: (error) => {
-          if (error instanceof AxiosError && error.response?.status === 409) {
-            setNumberConflict(true)
-            toasters.error(t('appointmentForm.numberConflict'))
-            return
-          }
           toasters.error(extractErrorMessage(error, t('appointmentForm.updateError')))
         },
       },
@@ -113,7 +100,7 @@ export function EditAppointmentPage() {
 
   return (
     <AppointmentFormLayout
-      title={t('appointmentForm.editTitle')}
+      title={t('appointmentForm.detailsTitle', { number: appointment?.number ?? '' })}
       onBack={() => navigate('/appointments')}
       onCancel={() => navigate('/appointments')}
       customer={customer}
@@ -127,12 +114,6 @@ export function EditAppointmentPage() {
       minutes={minutes}
       onMinutesChange={setMinutes}
       settings={settings}
-      number={number}
-      onNumberChange={(value) => {
-        setNumber(value)
-        setNumberConflict(false)
-      }}
-      numberError={numberConflict}
       onSubmit={handleSubmit}
       saving={mutation.isPending}
       saveLabel={t('appointmentForm.saveLabel')}

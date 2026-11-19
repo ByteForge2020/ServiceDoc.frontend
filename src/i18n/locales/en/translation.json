@@ -56,20 +56,19 @@
   },
   "workOrderForm": {
     "newTitle": "New work order",
-    "editTitle": "Edit work order",
+    "detailsTitle": "Work order details № {{number}}",
     "backAria": "Back to work orders",
     "generalInformation": "General Information",
     "estimate": "Estimate",
     "products": "Products",
     "createLabel": "Create work order",
     "saveLabel": "Save",
-    "createSuccess": "Work order created.",
+    "createSuccess": "Work order № {{number}} created.",
     "createError": "Failed to create work order.",
     "updateSuccess": "Work order updated.",
     "updateError": "Failed to update work order.",
     "printPdf": "Print PDF",
     "printPdfError": "Failed to download the PDF.",
-    "orderNumberConflict": "An order with this number already exists.",
     "closeOrder": "Close order",
     "closeConfirmTitle": "Close the order?",
     "closeConfirmMessage": "It will no longer be possible to edit it.",
@@ -121,11 +120,44 @@
   "orderInformation": {
     "title": "Order Information",
     "orderNumber": "Order number",
-    "orderNumberPlaceholder": "Enter order number",
-    "orderNumberInUse": "This order number is already in use.",
+    "orderNumberAutoHint": "A provisional number. The final one is assigned when you save.",
     "notes": "Notes",
     "phase": "Phase",
     "notesPlaceholder": "Enter notes"
+  },
+  "newWorkOrderDialog": {
+    "title": "New work order",
+    "create": "Create work order"
+  },
+  "orderNumberDialog": {
+    "orderNumber": "Order number",
+    "orderNumberPlaceholder": "Enter order number",
+    "orderNumberInUse": "This order number is already in use."
+  },
+  "numbering": {
+    "prefixType": "Prefix type",
+    "prefixTypeCustom": "Custom",
+    "prefixTypeCurrentYear": "Current year",
+    "prefixTypeCurrentMonthYear": "Current month/year",
+    "prefix": "Prefix",
+    "startFrom": "Start numbering from",
+    "startFromHint": "A number from 1 to {{max}}, no leading zeros. Numbers keep growing past that value.",
+    "startFromRequired": "Enter a number from 1 to 999 999 999.",
+    "startFromTooLow": "The shop already has a number at or above this. Enter a number of at least {{min}}.",
+    "order": {
+      "title": "Work order number",
+      "autoNumbering": "Assign the work order number automatically",
+      "prefixPlaceholder": "E.g. WO-",
+      "example": "The next work order will be numbered: {{number}}",
+      "manualHint": "The work order number is typed when the order is created (up to {{max}} characters)."
+    },
+    "appointment": {
+      "title": "Appointment number",
+      "autoNumbering": "Assign the appointment number automatically",
+      "prefixPlaceholder": "E.g. AP-",
+      "example": "The next appointment will be numbered: {{number}}",
+      "manualHint": "The appointment number is typed when the appointment is created (up to {{max}} characters)."
+    }
   },
   "estimate": {
     "status": "Approved",
@@ -515,6 +547,7 @@
       "noVehicle": "No vehicle",
       "reason": "Reason for visit",
       "convertToOrder": "Convert to order",
+      "orderNumberDialogTitle": "Work order number",
       "viewOrder": "View order",
       "convertedBadge": "Converted to order #{{number}}",
       "convertSuccess": "Appointment converted to a work order.",
@@ -530,7 +563,7 @@
   },
   "appointmentForm": {
     "newTitle": "New appointment",
-    "editTitle": "Edit appointment",
+    "detailsTitle": "Appointment details № {{number}}",
     "backAria": "Back to appointments",
     "reasonTitle": "Reason for visit",
     "reasonLabel": "Reason",
@@ -546,11 +579,12 @@
     "numberTitle": "Appointment number",
     "numberLabel": "Appointment number",
     "numberPlaceholder": "Enter appointment number",
+    "numberAutoHint": "A provisional number. The final one is assigned when you save.",
     "numberInUse": "This appointment number is already in use.",
     "numberConflict": "This appointment number is already in use.",
     "createLabel": "Create",
     "saveLabel": "Save",
-    "createSuccess": "Appointment created.",
+    "createSuccess": "Appointment № {{number}} created.",
     "createError": "Failed to create appointment.",
     "updateSuccess": "Appointment updated.",
     "updateError": "Failed to update appointment."

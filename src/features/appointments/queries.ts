@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { appointmentsApi } from '../../api/appointmentsApi'
+import { shopSettingsKey } from '../../app/shop/queries'
+import { appointmentSettingsKey } from '../settings/appointments/queries'
 import { appointmentBookingKeys, appointmentJobKeys } from '../appointmentSlots/keys'
 import { jobsKeys } from '../jobs/queries'
 import { serviceBayBookingKeys } from '../serviceBayBookings/queries'
@@ -70,6 +72,8 @@ export function useCreateAppointmentMutation() {
     mutationFn: (request: CreateAppointmentRequest) => appointmentsApi.create(request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
+      // The shop's next appointment number moved on.
+      queryClient.invalidateQueries({ queryKey: appointmentSettingsKey })
     },
   })
 }
@@ -101,9 +105,14 @@ export function useConvertAppointmentMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => appointmentsApi.convertToWorkOrder(id),
+    mutationFn: ({ id, orderNumber }: { id: string; orderNumber: string | null }) =>
+      appointmentsApi.convertToWorkOrder(id, orderNumber),
+    // A taken typed order number is handled by the screen that asked for it, not as a toast.
+    meta: { skipErrorToast: true },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
+      // The new work order used a number of the shop's work order numbering.
+      queryClient.invalidateQueries({ queryKey: shopSettingsKey })
       invalidateSlotData(queryClient)
       queryClient.invalidateQueries({ queryKey: jobsKeys.all })
       queryClient.invalidateQueries({ queryKey: serviceBayBookingKeys.all })

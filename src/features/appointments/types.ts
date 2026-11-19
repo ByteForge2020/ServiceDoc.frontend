@@ -61,7 +61,8 @@ export interface AppointmentSummary {
 }
 
 export interface CreateAppointmentRequest {
-  number: string
+  /** Typed (up to 15 characters) while automatic appointment numbering is off; null with it on, the server numbers it. */
+  number: string | null
   customer: CustomerPayload | null
   vehicle: VehiclePayload | null
   estimateMasterListIds: string[]
@@ -69,8 +70,8 @@ export interface CreateAppointmentRequest {
   durationMinutes: number
 }
 
+/** The appointment number is not part of it: a saved appointment's number can't be changed. */
 export interface UpdateAppointmentRequest {
-  number: string
   status: AppointmentStatus
   customer: CustomerPayload | null
   vehicle: VehiclePayload | null

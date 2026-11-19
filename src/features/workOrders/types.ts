@@ -69,7 +69,8 @@ export interface SparePart extends SparePartPayload {
 }
 
 export interface CreateWorkOrderRequest {
-  orderNumber: string
+  /** Typed (up to 15 characters) while the shop's automatic numbering is off; null with it on, the server numbers the order. */
+  orderNumber: string | null
   phaseId: string | null
   notes: string | null
   customer: CustomerPayload | null
@@ -78,8 +79,8 @@ export interface CreateWorkOrderRequest {
   spareParts: SparePartPayload[]
 }
 
+/** The order number is not part of it: a saved work order's number can't be changed. */
 export interface UpdateWorkOrderRequest {
-  orderNumber: string
   phaseId: string | null
   notes: string | null
   customer: CustomerPayload | null

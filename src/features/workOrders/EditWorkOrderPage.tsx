@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
-import { AxiosError } from 'axios'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../api/errorMessage'
@@ -49,8 +48,6 @@ export function EditWorkOrderPage() {
   const closedPhaseId = phases.find((phase) => phase.systemType === 'Closed')?.id
   const closedInfoShownFor = useRef<string | null>(null)
 
-  const [orderNumber, setOrderNumber] = useState('')
-  const [orderNumberConflict, setOrderNumberConflict] = useState(false)
   const [notes, setNotes] = useState('')
   const [phaseId, setPhaseId] = useState('')
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
@@ -66,7 +63,6 @@ export function EditWorkOrderPage() {
   // guidance: setting state during render (guarded by the key check) avoids an extra effect pass.
   if (workOrder && !initialized) {
     setInitializedKey(initKey)
-    setOrderNumber(workOrder.orderNumber)
     setNotes(workOrder.notes ?? '')
     setPhaseId(workOrder.phaseId)
     setCustomer(customerToFormState(workOrder.customer))
@@ -75,8 +71,7 @@ export function EditWorkOrderPage() {
     setSpareParts(sparePartsToFormState(workOrder.spareParts))
   }
 
-  const canSave =
-    orderNumber.trim().length > 0 && !spareParts.some(isSparePartRowMissingName) && !mutation.isPending
+  const canSave = !spareParts.some(isSparePartRowMissingName) && !mutation.isPending
 
   // A closed order is read-only, so say so (and who closed it) when it is opened.
   useEffect(() => {
@@ -100,11 +95,8 @@ export function EditWorkOrderPage() {
 
   // `closePhaseId`: save the edits and close the order in the same request.
   function submit(closePhaseId?: string) {
-    setOrderNumberConflict(false)
-
     mutation.mutate(
       {
-        orderNumber: orderNumber.trim(),
         phaseId: closePhaseId ?? (phaseId || null),
         notes: notes.trim() ? notes.trim() : null,
         customer: buildCustomerPayload(customer),
@@ -118,11 +110,6 @@ export function EditWorkOrderPage() {
           navigate('/orders', { replace: true })
         },
         onError: (error) => {
-          if (error instanceof AxiosError && error.response?.status === 409) {
-            setOrderNumberConflict(true)
-            toasters.error(t('workOrderForm.orderNumberConflict'))
-            return
-          }
           toasters.error(extractErrorMessage(error, t(closePhaseId ? 'workOrderForm.closeError' : 'workOrderForm.updateError')))
         },
       },
@@ -132,7 +119,7 @@ export function EditWorkOrderPage() {
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
 
-    if (!orderNumber.trim() || !workOrder) {
+    if (!workOrder) {
       return
     }
 
@@ -192,19 +179,13 @@ export function EditWorkOrderPage() {
 
   return (
     <WorkOrderFormLayout
-      title={t('workOrderForm.editTitle')}
+      title={t('workOrderForm.detailsTitle', { number: workOrder.orderNumber })}
       onBack={() => navigate('/orders')}
       onCancel={() => navigate('/orders')}
       customer={customer}
       onCustomerChange={setCustomer}
       vehicle={vehicle}
       onVehicleChange={setVehicle}
-      orderNumber={orderNumber}
-      onOrderNumberChange={(value) => {
-        setOrderNumber(value)
-        setOrderNumberConflict(false)
-      }}
-      orderNumberError={orderNumberConflict}
       phaseId={phaseId}
       onPhaseChange={setPhaseId}
       savedPhase={{ id: workOrder.phaseId, name: workOrder.phaseName }}
