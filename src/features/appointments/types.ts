@@ -2,7 +2,7 @@ import type { Customer } from '../customers/types'
 import type { Vehicle } from '../vehicles/types'
 import type { CustomerPayload, VehiclePayload } from '../workOrders/types'
 
-export type AppointmentStatus = 'Scheduled' | 'Arrived' | 'NoShow'
+export type AppointmentStatus = 'Unconfirmed' | 'Confirmed' | 'Arrived' | 'DidNotArrive'
 
 export interface AppointmentReason {
   id: string

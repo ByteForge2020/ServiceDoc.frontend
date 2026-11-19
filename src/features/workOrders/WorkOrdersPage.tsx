@@ -19,14 +19,22 @@ import { useNavigate } from 'react-router-dom'
 import { useShopSettingsQuery } from '../../app/shop/queries'
 import { NewWorkOrderDialog } from './components/NewWorkOrderDialog'
 import { WorkOrderRow } from './components/WorkOrderRow'
-import { useWorkOrdersQuery } from './queries'
+import { Pagination } from '../../components/Pagination'
+import { useWorkOrdersPageQuery } from './queries'
+
+const PAGE_SIZE = 9
 
 export function WorkOrdersPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { data: workOrders, isPending, refetch, isFetching } = useWorkOrdersQuery()
+  const [requestedPage, setRequestedPage] = useState(1)
+  const { data, isPending, refetch, isFetching } = useWorkOrdersPageQuery(requestedPage, PAGE_SIZE)
   const { data: shopSettings, refetch: refetchShopSettings } = useShopSettingsQuery()
   const [numberDialogOpen, setNumberDialogOpen] = useState(false)
+  const workOrders = data?.items
+  // The server returns the last page when asked for one past the end (e.g. after the last order of it was deleted),
+  // so the page shown comes from the response, not from the request.
+  const currentPage = data?.page ?? requestedPage
 
   // Automatic numbering on: straight to the order form, which shows the number to come. Off: the number is asked for first.
   // The setting is read afresh, since someone else may have switched it since this page loaded.
@@ -93,6 +101,10 @@ export function WorkOrdersPage() {
             </TableBody>
           </Table>
         </TableContainer>
+      )}
+
+      {data && (
+        <Pagination page={currentPage} totalCount={data.totalCount} pageSize={PAGE_SIZE} onChange={setRequestedPage} />
       )}
     </Stack>
   )

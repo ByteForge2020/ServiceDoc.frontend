@@ -6,7 +6,7 @@ import { appointmentBookingKeys, appointmentJobKeys } from '../appointmentSlots/
 import { jobsKeys } from '../jobs/queries'
 import { serviceBayBookingKeys } from '../serviceBayBookings/queries'
 import { workOrderKeys } from '../workOrders/queries'
-import type { CreateAppointmentRequest, UpdateAppointmentRequest } from './types'
+import type { AppointmentStatus, CreateAppointmentRequest, UpdateAppointmentRequest } from './types'
 
 export const appointmentKeys = {
   all: ['appointments'] as const,
@@ -83,6 +83,17 @@ export function useUpdateAppointmentMutation(id: string) {
 
   return useMutation({
     mutationFn: (request: UpdateAppointmentRequest) => appointmentsApi.update(id, request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
+    },
+  })
+}
+
+export function useChangeAppointmentStatusMutation(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (status: AppointmentStatus) => appointmentsApi.changeStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
     },

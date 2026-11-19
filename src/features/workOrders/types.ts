@@ -140,6 +140,14 @@ export interface WorkOrder {
   serviceBayBookings: ServiceBayBookingSummary[]
 }
 
+export interface WorkOrderPage {
+  items: WorkOrder[]
+  totalCount: number
+  /** The page actually returned (1-based); the server moves a request past the last page back to the last page. */
+  page: number
+  pageSize: number
+}
+
 export interface WorkOrderSummary {
   id: string
   orderNumber: string

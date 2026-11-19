@@ -1,19 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { workOrdersApi } from '../../api/workOrdersApi'
 import { shopSettingsKey } from '../../app/shop/queries'
 import type { UpdateWorkOrderRequest } from './types'
 
 export const workOrderKeys = {
   all: ['workOrders'] as const,
+  page: (page: number, pageSize: number) => ['workOrders', 'page', page, pageSize] as const,
   detail: (id: string) => ['workOrders', id] as const,
   recent: (take: number) => ['workOrders', 'recent', take] as const,
   search: (query: string) => ['workOrders', 'search', query] as const,
 }
 
-export function useWorkOrdersQuery() {
+export function useWorkOrdersPageQuery(page: number, pageSize: number) {
   return useQuery({
-    queryKey: workOrderKeys.all,
-    queryFn: workOrdersApi.getAll,
+    queryKey: workOrderKeys.page(page, pageSize),
+    queryFn: () => workOrdersApi.getPage(page, pageSize),
+    // Keep showing the current rows while the next page loads.
+    placeholderData: keepPreviousData,
   })
 }
 

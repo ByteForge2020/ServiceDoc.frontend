@@ -30,6 +30,13 @@
     "sessionExpired": "Сессия истекла.",
     "noRefreshToken": "Токен обновления недоступен."
   },
+  "pagination": {
+    "label": "Постраничная навигация",
+    "previous": "Предыдущая страница",
+    "next": "Следующая страница",
+    "page": "Страница {{page}}",
+    "currentPage": "Страница {{page}}, текущая"
+  },
   "workOrders": {
     "title": "Заказ-наряды",
     "newWorkOrder": "Новый заказ-наряд",
@@ -312,8 +319,6 @@
     "clearSearch": "Очистить поиск",
     "noResults": "Ничего не найдено",
     "createWithName": "Создать работу с таким названием",
-    "rowsPerPage": "Строк на странице",
-    "displayedRows": "{{from}}–{{to}} из {{total}}",
     "edit": "Редактировать",
     "delete": "Удалить",
     "save": "Сохранить",
@@ -531,9 +536,12 @@
     "nextWeekAria": "Следующая неделя",
     "scheduleAppointment": "Записать клиента",
     "status": {
-      "scheduled": "Ожидается",
+      "unconfirmed": "Не подтверждён",
+      "confirmed": "Подтверждён",
       "arrived": "Прибыл",
-      "noShow": "Не пришёл"
+      "didNotArrive": "Не пришёл",
+      "changeAria": "Статус: {{status}}. Изменить статус",
+      "changeError": "Не удалось изменить статус."
     },
     "card": {
       "noCustomer": "Без клиента",

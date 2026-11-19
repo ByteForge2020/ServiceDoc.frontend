@@ -17,7 +17,6 @@ import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
 import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
-import TablePagination from '@mui/material/TablePagination'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import type { Theme } from '@mui/material/styles'
@@ -31,6 +30,7 @@ import { useToasters } from '../../../app/toasters/useToasters'
 import { CellField } from '../../../components/form/CellField'
 import { CellSelect } from '../../../components/form/CellSelect'
 import { HighlightedText } from '../../../components/HighlightedText'
+import { Pagination } from '../../../components/Pagination'
 import {
   useCreateEstimateMasterListItemMutation,
   useDeleteEstimateMasterListItemMutation,
@@ -46,7 +46,7 @@ import { resolveAmountPatch, toNullableNumber, type EstimateAmountFields } from 
 const MAX_NAME_LENGTH = 200
 const SEARCH_DEBOUNCE_MS = 250
 const SEARCH_WIDTH = 300
-const PAGE_SIZE_OPTIONS = [10, 25, 50]
+const PAGE_SIZE = 10
 
 const COLUMN_WIDTHS = { name: '31%', type: '15%', amount: '13%', actions: '15%' }
 const COLUMN_COUNT = 6
@@ -154,8 +154,7 @@ export function WorkCatalogTab() {
   const [nameConflict, setNameConflict] = useState(false)
 
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(0)
-  const [rowsPerPage, setRowsPerPage] = useState(PAGE_SIZE_OPTIONS[0])
+  const [page, setPage] = useState(1)
   const searchRef = useRef<HTMLInputElement>(null)
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS)
 
@@ -176,12 +175,12 @@ export function WorkCatalogTab() {
   // (e.g. after deleting the last row of the last page), so the page shown comes from the response, not from `page`.
   const { data, isPending, isPlaceholderData } = useEstimateMasterListPageQuery({
     search: debouncedSearch,
-    page: page + 1,
-    pageSize: rowsPerPage,
+    page,
+    pageSize: PAGE_SIZE,
   })
   const pageItems = data?.items ?? []
   const totalCount = data?.totalCount ?? 0
-  const currentPage = (data?.page ?? 1) - 1
+  const currentPage = data?.page ?? page
 
   const nameTooLong = draft.name.length > MAX_NAME_LENGTH
   const saveDisabled =
@@ -220,7 +219,7 @@ export function WorkCatalogTab() {
   function handleSearchChange(value: string) {
     discardHiddenEdit()
     setSearch(value)
-    setPage(0)
+    setPage(1)
   }
 
   function clearSearch() {
@@ -231,12 +230,6 @@ export function WorkCatalogTab() {
   function handlePageChange(newPage: number) {
     discardHiddenEdit()
     setPage(newPage)
-  }
-
-  function handleRowsPerPageChange(value: number) {
-    discardHiddenEdit()
-    setRowsPerPage(value)
-    setPage(0)
   }
 
   function startEditing(item: EstimateMasterListItem) {
@@ -524,20 +517,9 @@ export function WorkCatalogTab() {
           </TableBody>
         </Table>
 
-        {totalCount > PAGE_SIZE_OPTIONS[0] && (
-          <TablePagination
-            component="div"
-            count={totalCount}
-            page={currentPage}
-            rowsPerPage={rowsPerPage}
-            rowsPerPageOptions={PAGE_SIZE_OPTIONS}
-            onPageChange={(_event, newPage) => handlePageChange(newPage)}
-            onRowsPerPageChange={(event) => handleRowsPerPageChange(Number(event.target.value))}
-            labelRowsPerPage={t('workCatalog.rowsPerPage')}
-            labelDisplayedRows={({ from, to, count }) => t('workCatalog.displayedRows', { from, to, total: count })}
-          />
-        )}
       </TableContainer>
+
+      <Pagination page={currentPage} totalCount={totalCount} pageSize={PAGE_SIZE} onChange={handlePageChange} />
     </Stack>
   )
 }

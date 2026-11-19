@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient'
 import type {
   Appointment,
+  AppointmentStatus,
   AppointmentSummary,
   CreateAppointmentRequest,
   UpdateAppointmentRequest,
@@ -35,6 +36,10 @@ export const appointmentsApi = {
 
   update(id: string, request: UpdateAppointmentRequest) {
     return apiClient.put<Appointment>(`${BASE_PATH}/${id}`, request).then((res) => res.data)
+  },
+
+  changeStatus(id: string, status: AppointmentStatus) {
+    return apiClient.put<Appointment>(`${BASE_PATH}/${id}/status`, { status }).then((res) => res.data)
   },
 
   delete(id: string) {

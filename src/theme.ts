@@ -61,9 +61,22 @@ function solidStyle(face: string, hover: string, press: string) {
 declare module '@mui/material/styles' {
   interface Palette {
     appointment: Palette['primary']
+    /** "Nothing decided yet": the grey of an unconfirmed appointment. */
+    neutral: Palette['primary']
+    /** The blue of a confirmed appointment (the face of a solid button, so white text on it stays readable). */
+    confirmed: Palette['primary']
   }
   interface PaletteOptions {
     appointment?: PaletteOptions['primary']
+    neutral?: PaletteOptions['primary']
+    confirmed?: PaletteOptions['primary']
+  }
+}
+
+declare module '@mui/material/Chip' {
+  interface ChipPropsColorOverrides {
+    neutral: true
+    confirmed: true
   }
 }
 
@@ -95,6 +108,18 @@ export const theme = createTheme({
       main: violet[500],
       light: violet[400],
       dark: violet[600],
+      contrastText: '#ffffff',
+    },
+    neutral: {
+      main: slate[500],
+      light: slate[400],
+      dark: slate[900],
+      contrastText: '#ffffff',
+    },
+    confirmed: {
+      main: solidBlue.face,
+      light: blue[400],
+      dark: solidBlue.press,
       contrastText: '#ffffff',
     },
   },
@@ -285,6 +310,31 @@ export const theme = createTheme({
             '&:hover': { backgroundColor: alpha(blue[600], 0.18) },
           },
         },
+      },
+    },
+    // Page numbers: plain round items, the current one a solid blue disc (the face of the primary button). Always used
+    // through `Pagination` (src/components/Pagination.tsx), never `TablePagination`.
+    MuiPaginationItem: {
+      styleOverrides: {
+        root: {
+          width: 32,
+          height: 32,
+          margin: 0,
+          fontSize: 13,
+          fontWeight: 500,
+          color: slate[900],
+          '&:hover': { backgroundColor: slate[100] },
+          '&:focus-visible': { outline: `2px solid ${blue[500]}`, outlineOffset: 2 },
+          '&.Mui-selected': {
+            color: '#ffffff',
+            backgroundColor: solidBlue.face,
+            fontWeight: 600,
+            '&:hover': { backgroundColor: solidBlue.hover },
+          },
+          '&.Mui-disabled': { opacity: 1, color: slate[400] },
+        },
+        ellipsis: { color: slate[500], height: 32 },
+        icon: { color: 'inherit' },
       },
     },
     MuiPaper: {

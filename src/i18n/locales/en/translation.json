@@ -30,6 +30,13 @@
     "sessionExpired": "Session expired.",
     "noRefreshToken": "No refresh token available."
   },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}}",
+    "currentPage": "Page {{page}}, current page"
+  },
   "workOrders": {
     "title": "Work orders",
     "newWorkOrder": "New work order",
@@ -310,8 +317,6 @@
     "clearSearch": "Clear search",
     "noResults": "No results found",
     "createWithName": "Create work with this name",
-    "rowsPerPage": "Rows per page",
-    "displayedRows": "{{from}}–{{to}} of {{total}}",
     "edit": "Edit",
     "delete": "Delete",
     "save": "Save",
@@ -529,9 +534,12 @@
     "nextWeekAria": "Next week",
     "scheduleAppointment": "Schedule appointment",
     "status": {
-      "scheduled": "Expected",
+      "unconfirmed": "Unconfirmed",
+      "confirmed": "Confirmed",
       "arrived": "Arrived",
-      "noShow": "Didn't show up"
+      "didNotArrive": "Did not arrive",
+      "changeAria": "Status: {{status}}. Change status",
+      "changeError": "Failed to change the status."
     },
     "card": {
       "noCustomer": "No client",

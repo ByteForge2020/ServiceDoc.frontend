@@ -73,6 +73,12 @@ The app bar (`src/components/layout/AppLayout.tsx`) must **not** show the produc
 - Placement: a switch that filters a table or list goes in a row right above that table, at its right edge, quiet (body2). Keep it in place when it has nothing to do (disabled) rather than hiding it: controls that appear and disappear move the content below. A setting inside a form goes with its field, label on the right of the switch.
 - When the switch hides something the user just did (a row that was rejected disappears), say where it went (a toast).
 
+## Pagination — one style only
+- Page every long list or table with `Pagination` (`src/components/Pagination.tsx`) and nothing else: `‹ 1 2 3 4 5 … 1271 ›` — round items, the current page a solid blue disc, grey arrows. Never MUI `TablePagination`, "rows per page" selectors, "1–10 of 50" labels, "Load more" buttons or a hand-made pager. The look lives in `MuiPaginationItem` in `theme.ts`.
+- Placement: **below** the table, **outside** its frame (not inside `TableContainer`), **centred**, with the page's normal `Stack` spacing. It renders nothing when everything fits on one page.
+- Paging is on the server: the endpoint takes `page` (1-based) and `pageSize` and returns `{ items, totalCount, page, pageSize }`; the server moves a page past the end back to the last page, so show `data.page`, not the requested one. Keep the previous rows while the next page loads (`placeholderData: keepPreviousData`). Reset to page 1 when a search or filter changes.
+- Page sizes are fixed per screen, not chosen by the user: work orders `9`, work catalog `10`.
+
 ## Where to look for specifics
 - Colors, palette tokens, component overrides (buttons, inputs, paper, app bar, table cells): `theme.ts`
 - Anything not yet covered in `theme.ts` (new component type, new state): add it there first, following the existing slate/blue palette, then use it.

@@ -3,14 +3,15 @@ import type {
   CreateWorkOrderRequest,
   UpdateWorkOrderRequest,
   WorkOrder,
+  WorkOrderPage,
   WorkOrderSummary,
 } from '../features/workOrders/types'
 
 const BASE_PATH = '/api/v1/general/workorders'
 
 export const workOrdersApi = {
-  getAll() {
-    return apiClient.get<WorkOrder[]>(BASE_PATH).then((res) => res.data)
+  getPage(page: number, pageSize: number) {
+    return apiClient.get<WorkOrderPage>(BASE_PATH, { params: { page, pageSize } }).then((res) => res.data)
   },
 
   getRecent(take = 6) {

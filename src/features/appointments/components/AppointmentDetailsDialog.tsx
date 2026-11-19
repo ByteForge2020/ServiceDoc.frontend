@@ -19,10 +19,10 @@ import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { formatScheduledRange } from '../../../utils/timeGrid'
 import { OrderNumberDialog } from '../../workOrders/components/OrderNumberDialog'
-import { APPOINTMENT_STATUS_COLOR, APPOINTMENT_STATUS_LABEL_KEY } from '../appointmentStatus'
 import { useConvertAppointmentMutation } from '../queries'
 import type { Appointment } from '../types'
 import { AppointmentPlannedWork } from './AppointmentPlannedWork'
+import { AppointmentStatusSelect } from './AppointmentStatusSelect'
 
 interface AppointmentDetailsDialogProps {
   appointment: Appointment
@@ -110,11 +110,8 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-              <Chip
-                size="small"
-                color={APPOINTMENT_STATUS_COLOR[appointment.status]}
-                label={t(APPOINTMENT_STATUS_LABEL_KEY[appointment.status])}
-              />
+              {/* Once the appointment is a work order, the order's phase is what matters: no status is shown. */}
+              {!isConverted && <AppointmentStatusSelect appointmentId={appointment.id} status={appointment.status} />}
               {isConverted && (
                 <Chip
                   size="small"
