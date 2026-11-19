@@ -1,12 +1,16 @@
 import { useMemo, useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
+import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import Autocomplete from '@mui/material/Autocomplete'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
+import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
+import { alpha } from '@mui/material/styles'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
@@ -90,20 +94,93 @@ export function AppointmentReasonsField({ reasons, onChange }: AppointmentReason
   }
 
   return (
-    <Stack spacing={1.5}>
-      <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-        {t('appointmentForm.reasonLabel')}
-        <Box component="span" sx={{ color: 'error.main' }}>
-          {' *'}
-        </Box>
-      </Typography>
+    // A list of rows rather than loose tags: a reason is a line of work, so it reads as an itemised list that is easy to scan.
+    // The same 24px gap as between the section heading and the list, so the list sits midway between heading and button.
+    <Stack spacing={3} sx={{ maxWidth: 720 }}>
+      {reasons.length > 0 ? (
+        <Box
+          component="ul"
+          sx={{
+            listStyle: 'none',
+            m: 0,
+            p: 0,
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: '12px',
+            overflow: 'hidden',
+          }}
+        >
+          {reasons.map((reason, index) => (
+            <Box
+              key={reason.id}
+              component="li"
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                minHeight: 56,
+                pl: 2,
+                pr: 1,
+                py: 1,
+                borderTop: index > 0 ? '1px solid' : 'none',
+                borderColor: 'divider',
+                bgcolor: 'background.paper',
+                transition: 'background-color 120ms',
+                '&:hover': { bgcolor: 'background.default' },
+              }}
+            >
+              <Box
+                aria-hidden
+                sx={{
+                  display: 'grid',
+                  placeItems: 'center',
+                  flexShrink: 0,
+                  width: 28,
+                  height: 28,
+                  borderRadius: '8px',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: 'primary.dark',
+                  bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
+                }}
+              >
+                {index + 1}
+              </Box>
 
-      {reasons.length > 0 && (
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-          {reasons.map((reason) => (
-            <Chip key={reason.id} label={reason.name} onDelete={() => removeReason(reason.id)} />
+              <Typography variant="body1" sx={{ flex: 1, minWidth: 0, fontWeight: 500, overflowWrap: 'anywhere' }}>
+                {reason.name}
+              </Typography>
+
+              <Tooltip title={t('common.delete')}>
+                <IconButton
+                  size="small"
+                  onClick={() => removeReason(reason.id)}
+                  aria-label={t('appointmentForm.removeReason', { name: reason.name })}
+                  sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                >
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Box>
           ))}
-        </Stack>
+        </Box>
+      ) : (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            px: 2,
+            py: 2,
+            border: '1px dashed',
+            borderColor: 'text.disabled',
+            borderRadius: '12px',
+            color: 'text.secondary',
+          }}
+        >
+          <BuildOutlinedIcon fontSize="small" aria-hidden />
+          <Typography variant="body2">{t('appointmentForm.reasonHint')}</Typography>
+        </Box>
       )}
 
       {active ? (
@@ -157,6 +234,7 @@ export function AppointmentReasonsField({ reasons, onChange }: AppointmentReason
               placeholder={t('appointmentForm.reasonSearchPlaceholder')}
               slotProps={{
                 ...params.slotProps,
+                htmlInput: { ...params.slotProps.htmlInput, 'aria-label': t('appointmentForm.reasonLabel') },
                 input: {
                   ...params.slotProps.input,
                   endAdornment: (

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Autocomplete from '@mui/material/Autocomplete'
+import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +14,7 @@ import { useBrandsQuery, useCreateBrandMutation } from '../../brands/queries'
 import { useCustomerVehiclesQuery } from '../../vehicles/queries'
 import type { Vehicle } from '../../vehicles/types'
 import { useCreateVehicleModelMutation, useModelsByBrandQuery } from '../../vehicleModels/queries'
+import { fieldsLayout, FULL_ROW } from './fieldsLayout'
 
 export interface VehicleFormState {
   vehicleId: string | null
@@ -30,12 +32,14 @@ interface VehicleInformationCardProps {
   value: VehicleFormState
   onChange: (value: VehicleFormState) => void
   customerId: string | null
+  /** The surrounding section carries the heading, and the short fields sit two to a row (the appointment form). */
+  compact?: boolean
 }
 
 const CURRENT_YEAR = new Date().getFullYear()
 const YEARS = Array.from({ length: CURRENT_YEAR + 1 - 1950 + 1 }, (_, i) => CURRENT_YEAR + 1 - i)
 
-export function VehicleInformationCard({ value, onChange, customerId }: VehicleInformationCardProps) {
+export function VehicleInformationCard({ value, onChange, customerId, compact }: VehicleInformationCardProps) {
   const { t } = useTranslation()
   const toasters = useToasters()
   const [isSearching, setIsSearching] = useState(false)
@@ -45,6 +49,7 @@ export function VehicleInformationCard({ value, onChange, customerId }: VehicleI
   const createBrandMutation = useCreateBrandMutation()
   const createModelMutation = useCreateVehicleModelMutation()
   const showSearch = isSearching || !value.vehicleId
+  const fullRow = compact ? FULL_ROW : undefined
 
   function handleSelectVehicle(vehicle: Vehicle | null) {
     if (!vehicle) {
@@ -110,88 +115,98 @@ export function VehicleInformationCard({ value, onChange, customerId }: VehicleI
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h4" component="h2">
-        {t('vehicleInformation.title')}
-      </Typography>
-
-      {showSearch ? (
-        <Autocomplete<Vehicle, false, false, false>
-          options={vehicles ?? []}
-          disabled={!customerId}
-          onChange={(_event, newValue) => handleSelectVehicle(newValue)}
-          getOptionLabel={(option) =>
-            [option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')
-          }
-          isOptionEqualToValue={(option, val) => option.id === val.id}
-          fullWidth
-          sx={{ flex: 1, minWidth: 0 }}
-          renderInput={(params) => (
-            <FormTextField
-              {...params}
-              label={t('vehicleInformation.searchVehicle')}
-              placeholder={customerId ? t('vehicleInformation.startTyping') : t('vehicleInformation.selectCustomerFirst')}
-            />
-          )}
-        />
-      ) : (
-        <SelectedEntityField
-          label={t('vehicleInformation.searchVehicle')}
-          displayText={[value.brandName, value.modelName, value.licensePlate].filter(Boolean).join(' ')}
-          onChange={() => setIsSearching(true)}
-        />
+      {!compact && (
+        <Typography variant="h4" component="h2">
+          {t('vehicleInformation.title')}
+        </Typography>
       )}
 
-      <FormCreatableAutocomplete
-        label={t('vehicleInformation.brand')}
-        placeholder={t('vehicleInformation.selectBrand')}
-        value={value.brandId ? { id: value.brandId, label: value.brandName } : null}
-        options={(brands ?? []).map((brand) => ({ id: brand.id, label: brand.name }))}
-        loading={brandsLoading}
-        creating={createBrandMutation.isPending}
-        onChange={handleBrandChange}
-        onCreate={handleCreateBrand}
-      />
+      <Box sx={fieldsLayout(compact)}>
+        <Box sx={fullRow}>
+          {showSearch ? (
+            <Autocomplete<Vehicle, false, false, false>
+              options={vehicles ?? []}
+              disabled={!customerId}
+              onChange={(_event, newValue) => handleSelectVehicle(newValue)}
+              getOptionLabel={(option) =>
+                [option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')
+              }
+              isOptionEqualToValue={(option, val) => option.id === val.id}
+              fullWidth
+              sx={{ flex: 1, minWidth: 0 }}
+              renderInput={(params) => (
+                <FormTextField
+                  {...params}
+                  label={t('vehicleInformation.searchVehicle')}
+                  placeholder={customerId ? t('vehicleInformation.startTyping') : t('vehicleInformation.selectCustomerFirst')}
+                />
+              )}
+            />
+          ) : (
+            <SelectedEntityField
+              label={t('vehicleInformation.searchVehicle')}
+              displayText={[value.brandName, value.modelName, value.licensePlate].filter(Boolean).join(' ')}
+              onChange={() => setIsSearching(true)}
+            />
+          )}
+        </Box>
 
-      <FormCreatableAutocomplete
-        label={t('vehicleInformation.model')}
-        placeholder={t('vehicleInformation.selectModel')}
-        value={value.modelId ? { id: value.modelId, label: value.modelName } : null}
-        options={(models ?? []).map((model) => ({ id: model.id, label: model.name }))}
-        loading={modelsLoading}
-        creating={createModelMutation.isPending}
-        disabled={!value.brandId}
-        onChange={handleModelChange}
-        onCreate={handleCreateModel}
-      />
+        <FormCreatableAutocomplete
+          label={t('vehicleInformation.brand')}
+          placeholder={t('vehicleInformation.selectBrand')}
+          value={value.brandId ? { id: value.brandId, label: value.brandName } : null}
+          options={(brands ?? []).map((brand) => ({ id: brand.id, label: brand.name }))}
+          loading={brandsLoading}
+          creating={createBrandMutation.isPending}
+          onChange={handleBrandChange}
+          onCreate={handleCreateBrand}
+        />
 
-      <FormSelect<number>
-        label={t('vehicleInformation.year')}
-        placeholder={t('vehicleInformation.selectYear')}
-        value={value.year ?? ''}
-        onChange={(year) => onChange({ ...value, year: year === '' ? null : Number(year) })}
-        options={YEARS.map((year) => ({ value: year, label: String(year) }))}
-      />
+        <FormCreatableAutocomplete
+          label={t('vehicleInformation.model')}
+          placeholder={t('vehicleInformation.selectModel')}
+          value={value.modelId ? { id: value.modelId, label: value.modelName } : null}
+          options={(models ?? []).map((model) => ({ id: model.id, label: model.name }))}
+          loading={modelsLoading}
+          creating={createModelMutation.isPending}
+          disabled={!value.brandId}
+          onChange={handleModelChange}
+          onCreate={handleCreateModel}
+        />
 
-      <FormTextField
-        label={t('vehicleInformation.plates')}
-        placeholder={t('vehicleInformation.platesPlaceholder')}
-        value={value.licensePlate}
-        onChange={(event) => onChange({ ...value, licensePlate: event.target.value })}
-      />
+        <FormSelect<number>
+          label={t('vehicleInformation.year')}
+          placeholder={t('vehicleInformation.selectYear')}
+          value={value.year ?? ''}
+          onChange={(year) => onChange({ ...value, year: year === '' ? null : Number(year) })}
+          options={YEARS.map((year) => ({ value: year, label: String(year) }))}
+        />
 
-      <FormTextField
-        label={t('vehicleInformation.vin')}
-        placeholder={t('vehicleInformation.vinPlaceholder')}
-        value={value.vin}
-        onChange={(event) => onChange({ ...value, vin: event.target.value })}
-      />
+        <FormTextField
+          label={t('vehicleInformation.plates')}
+          placeholder={t('vehicleInformation.platesPlaceholder')}
+          value={value.licensePlate}
+          onChange={(event) => onChange({ ...value, licensePlate: event.target.value })}
+        />
 
-      <FormTextField
-        label={t('vehicleInformation.mileage')}
-        placeholder={t('vehicleInformation.mileagePlaceholder')}
-        value={value.mileage}
-        onChange={(event) => onChange({ ...value, mileage: event.target.value.replace(/[^0-9]/g, '') })}
-      />
+        <Box sx={fullRow}>
+          <FormTextField
+            label={t('vehicleInformation.vin')}
+            placeholder={t('vehicleInformation.vinPlaceholder')}
+            value={value.vin}
+            onChange={(event) => onChange({ ...value, vin: event.target.value })}
+          />
+        </Box>
+
+        <Box sx={fullRow}>
+          <FormTextField
+            label={t('vehicleInformation.mileage')}
+            placeholder={t('vehicleInformation.mileagePlaceholder')}
+            value={value.mileage}
+            onChange={(event) => onChange({ ...value, mileage: event.target.value.replace(/[^0-9]/g, '') })}
+          />
+        </Box>
+      </Box>
     </Stack>
   )
 }

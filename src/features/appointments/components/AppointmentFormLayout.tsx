@@ -1,29 +1,23 @@
 import type { FormEvent } from 'react'
+import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined'
+import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined'
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined'
+import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
 import Box from '@mui/material/Box'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import type { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import type { AppointmentSettings } from '../../../api/appointmentSettingsApi'
-import { AutoNumberField } from '../../../components/form/AutoNumberField'
 import { FormCancelButton, FormPageActions, FormPageHeader, FormSaveButton } from '../../../components/form/FormPageHeader'
-import { FormTextField } from '../../../components/form/FormTextField'
-import { MANUAL_NUMBER_MAX_LENGTH } from '../../../utils/numbering'
+import { FormSection } from '../../../components/form/FormSection'
 import { CustomerInformationCard, type CustomerFormState } from '../../workOrders/components/CustomerInformationCard'
 import { VehicleInformationCard, type VehicleFormState } from '../../workOrders/components/VehicleInformationCard'
 import type { AppointmentReason } from '../types'
 import { AppointmentReasonsField } from './AppointmentReasonsField'
+import { AppointmentSummaryCard, type AppointmentNumberField } from './AppointmentSummaryCard'
 import { AppointmentTimeSection } from './AppointmentTimeSection'
 
-/** How the appointment's number is shown in the card on the right. */
-export type AppointmentNumberField =
-  // A saved appointment: its number, locked (a saved number is final).
-  | { kind: 'fixed'; value: string }
-  // Creating, automatic numbering is on: the number it would get now, locked (the server assigns the real one on save).
-  | { kind: 'preview'; value: string }
-  // Creating, automatic numbering is off: typed here, up to 15 characters.
-  | { kind: 'input'; value: string; onChange: (value: string) => void; error: boolean }
+export type { AppointmentNumberField }
 
 interface AppointmentFormLayoutProps {
   title: string
@@ -90,81 +84,62 @@ export function AppointmentFormLayout({
           }
         />
 
-        <Stack spacing={3}>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: '3fr 1fr' },
-              gap: 3,
-              alignItems: 'start',
-            }}
-          >
-            <Stack spacing={3}>
-              <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
-                    alignItems: 'start',
-                    gap: 4,
-                  }}
-                >
-                  <CustomerInformationCard value={customer} onChange={onCustomerChange} />
-                  <VehicleInformationCard value={vehicle} onChange={onVehicleChange} customerId={customer.customerId} />
-                </Box>
-              </Paper>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 340px' },
+            gap: 3,
+            alignItems: 'start',
+          }}
+        >
+          <Stack spacing={3}>
+            {/* Side by side while each card keeps a comfortable width, stacked below that. */}
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))',
+                gap: 3,
+              }}
+            >
+              <FormSection icon={<PersonOutlinedIcon />} title={t('customerInformation.title')}>
+                <CustomerInformationCard value={customer} onChange={onCustomerChange} compact />
+              </FormSection>
 
-              <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-                <Stack spacing={3}>
-                  <Typography variant="h4" component="h2">
-                    {t('appointmentForm.reasonTitle')}
-                  </Typography>
-                  <AppointmentReasonsField reasons={reasons} onChange={onReasonsChange} />
-                </Stack>
-              </Paper>
-
-              <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-                <AppointmentTimeSection
-                  date={date}
-                  onDateChange={onDateChange}
-                  minutes={minutes}
-                  onMinutesChange={onMinutesChange}
-                  settings={settings}
+              <FormSection icon={<DirectionsCarOutlinedIcon />} title={t('vehicleInformation.title')}>
+                <VehicleInformationCard
+                  value={vehicle}
+                  onChange={onVehicleChange}
+                  customerId={customer.customerId}
+                  compact
                 />
-              </Paper>
-            </Stack>
+              </FormSection>
+            </Box>
 
-            <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-              <Stack spacing={3}>
-                <Typography variant="h4" component="h2">
-                  {t('appointmentForm.numberTitle')}
-                </Typography>
-                {numberField.kind === 'fixed' && (
-                  <FormTextField label={t('appointmentForm.numberLabel')} value={numberField.value} disabled />
-                )}
-                {numberField.kind === 'preview' && (
-                  <AutoNumberField
-                    label={t('appointmentForm.numberLabel')}
-                    value={numberField.value}
-                    hint={t('appointmentForm.numberAutoHint')}
-                  />
-                )}
-                {numberField.kind === 'input' && (
-                  <FormTextField
-                    label={t('appointmentForm.numberLabel')}
-                    placeholder={t('appointmentForm.numberPlaceholder')}
-                    value={numberField.value}
-                    onChange={(event) => numberField.onChange(event.target.value)}
-                    error={numberField.error}
-                    helperText={numberField.error ? t('appointmentForm.numberInUse') : undefined}
-                    slotProps={{ htmlInput: { maxLength: MANUAL_NUMBER_MAX_LENGTH } }}
-                    required
-                  />
-                )}
-              </Stack>
-            </Paper>
-          </Box>
-        </Stack>
+            <FormSection icon={<BuildOutlinedIcon />} title={t('appointmentForm.reasonTitle')} required>
+              <AppointmentReasonsField reasons={reasons} onChange={onReasonsChange} />
+            </FormSection>
+
+            <FormSection icon={<EventOutlinedIcon />} title={t('appointmentForm.timeTitle')} required>
+              <AppointmentTimeSection
+                date={date}
+                onDateChange={onDateChange}
+                minutes={minutes}
+                onMinutesChange={onMinutesChange}
+                settings={settings}
+              />
+            </FormSection>
+          </Stack>
+
+          <AppointmentSummaryCard
+            numberField={numberField}
+            customer={customer}
+            vehicle={vehicle}
+            reasons={reasons}
+            date={date}
+            minutes={minutes}
+            durationMinutes={settings.defaultAppointmentDurationMinutes}
+          />
+        </Box>
       </Stack>
     </Box>
   )
