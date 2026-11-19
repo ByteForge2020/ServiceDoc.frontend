@@ -85,17 +85,20 @@ function AppointmentSettingsForm({ settings }: { settings: AppointmentSettings }
     <Box component="form" onSubmit={handleSubmit} noValidate>
       <Stack spacing={3}>
         <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-          <Stack spacing={3} sx={{ maxWidth: 320 }}>
+          <Stack spacing={3}>
             <Typography variant="h3" component="h2">
               {t('appointments.defaultDurationTitle')}
             </Typography>
-            <FormSelect
-              label={t('appointments.defaultDurationLabel')}
-              value={duration}
-              onChange={(minutes) => setDuration((previous) => (minutes !== '' ? minutes : previous))}
-              options={durationOptions}
-              required
-            />
+            {/* The width limit is the select's, not the card's: on the whole card it wrapped the title onto two lines. */}
+            <Box sx={{ maxWidth: 320 }}>
+              <FormSelect
+                label={t('appointments.defaultDurationLabel')}
+                value={duration}
+                onChange={(minutes) => setDuration((previous) => (minutes !== '' ? minutes : previous))}
+                options={durationOptions}
+                required
+              />
+            </Box>
           </Stack>
         </Paper>
 

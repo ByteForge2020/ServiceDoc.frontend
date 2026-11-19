@@ -140,23 +140,25 @@
     "prefixTypeCurrentYear": "Current year",
     "prefixTypeCurrentMonthYear": "Current month/year",
     "prefix": "Prefix",
-    "startFrom": "Start numbering from",
-    "startFromHint": "A number from 1 to {{max}}, no leading zeros. Numbers keep growing past that value.",
+    "startFrom": "Next number",
+    "startFromHint": "From 1 to {{max}}",
     "startFromRequired": "Enter a number from 1 to 999 999 999.",
     "startFromTooLow": "The shop already has a number at or above this. Enter a number of at least {{min}}.",
     "order": {
       "title": "Work order number",
       "autoNumbering": "Assign the work order number automatically",
       "prefixPlaceholder": "E.g. WO-",
-      "example": "The next work order will be numbered: {{number}}",
-      "manualHint": "The work order number is typed when the order is created (up to {{max}} characters)."
+      "example": "The next work order will be numbered:",
+      "appliesToNew": "Applies to new work orders. Numbers already assigned do not change.",
+      "manualHint": "The work order number is typed when the order is created."
     },
     "appointment": {
       "title": "Appointment number",
       "autoNumbering": "Assign the appointment number automatically",
       "prefixPlaceholder": "E.g. AP-",
-      "example": "The next appointment will be numbered: {{number}}",
-      "manualHint": "The appointment number is typed when the appointment is created (up to {{max}} characters)."
+      "example": "The next appointment will be numbered:",
+      "appliesToNew": "Applies to new appointments. Numbers already assigned do not change.",
+      "manualHint": "The appointment number is typed when the appointment is created."
     }
   },
   "estimate": {
