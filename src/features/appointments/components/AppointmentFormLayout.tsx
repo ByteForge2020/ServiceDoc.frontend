@@ -16,11 +16,13 @@ import type { AppointmentReason } from '../types'
 import { AppointmentReasonsField } from './AppointmentReasonsField'
 import { AppointmentTimeSection } from './AppointmentTimeSection'
 
-/** How the number is shown while an appointment is created. */
+/** How the appointment's number is shown in the card on the right. */
 export type AppointmentNumberField =
-  // Automatic numbering is on: the number it would get now, locked (the server assigns the real one on save).
+  // A saved appointment: its number, locked (a saved number is final).
+  | { kind: 'fixed'; value: string }
+  // Creating, automatic numbering is on: the number it would get now, locked (the server assigns the real one on save).
   | { kind: 'preview'; value: string }
-  // Automatic numbering is off: typed here, up to 15 characters.
+  // Creating, automatic numbering is off: typed here, up to 15 characters.
   | { kind: 'input'; value: string; onChange: (value: string) => void; error: boolean }
 
 interface AppointmentFormLayoutProps {
@@ -37,8 +39,7 @@ interface AppointmentFormLayoutProps {
   minutes: number | null
   onMinutesChange: (value: number) => void
   settings: AppointmentSettings
-  /** The appointment number card; absent on a saved appointment, whose number (in the page header) is final. */
-  numberField?: AppointmentNumberField
+  numberField: AppointmentNumberField
   onSubmit: (event: FormEvent) => void
   onCancel: () => void
   saving: boolean
@@ -93,7 +94,7 @@ export function AppointmentFormLayout({
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: numberField ? '3fr 1fr' : '1fr' },
+              gridTemplateColumns: { xs: '1fr', md: '3fr 1fr' },
               gap: 3,
               alignItems: 'start',
             }}
@@ -133,33 +134,35 @@ export function AppointmentFormLayout({
               </Paper>
             </Stack>
 
-            {numberField && (
-              <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-                <Stack spacing={3}>
-                  <Typography variant="h4" component="h2">
-                    {t('appointmentForm.numberTitle')}
-                  </Typography>
-                  {numberField.kind === 'preview' ? (
-                    <AutoNumberField
-                      label={t('appointmentForm.numberLabel')}
-                      value={numberField.value}
-                      hint={t('appointmentForm.numberAutoHint')}
-                    />
-                  ) : (
-                    <FormTextField
-                      label={t('appointmentForm.numberLabel')}
-                      placeholder={t('appointmentForm.numberPlaceholder')}
-                      value={numberField.value}
-                      onChange={(event) => numberField.onChange(event.target.value)}
-                      error={numberField.error}
-                      helperText={numberField.error ? t('appointmentForm.numberInUse') : undefined}
-                      slotProps={{ htmlInput: { maxLength: MANUAL_NUMBER_MAX_LENGTH } }}
-                      required
-                    />
-                  )}
-                </Stack>
-              </Paper>
-            )}
+            <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
+              <Stack spacing={3}>
+                <Typography variant="h4" component="h2">
+                  {t('appointmentForm.numberTitle')}
+                </Typography>
+                {numberField.kind === 'fixed' && (
+                  <FormTextField label={t('appointmentForm.numberLabel')} value={numberField.value} disabled />
+                )}
+                {numberField.kind === 'preview' && (
+                  <AutoNumberField
+                    label={t('appointmentForm.numberLabel')}
+                    value={numberField.value}
+                    hint={t('appointmentForm.numberAutoHint')}
+                  />
+                )}
+                {numberField.kind === 'input' && (
+                  <FormTextField
+                    label={t('appointmentForm.numberLabel')}
+                    placeholder={t('appointmentForm.numberPlaceholder')}
+                    value={numberField.value}
+                    onChange={(event) => numberField.onChange(event.target.value)}
+                    error={numberField.error}
+                    helperText={numberField.error ? t('appointmentForm.numberInUse') : undefined}
+                    slotProps={{ htmlInput: { maxLength: MANUAL_NUMBER_MAX_LENGTH } }}
+                    required
+                  />
+                )}
+              </Stack>
+            </Paper>
           </Box>
         </Stack>
       </Stack>

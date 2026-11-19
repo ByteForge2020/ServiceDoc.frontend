@@ -567,7 +567,7 @@
   },
   "appointmentForm": {
     "newTitle": "Новая запись",
-    "detailsTitle": "Детали записи № {{number}}",
+    "editTitle": "Редактировать запись",
     "backAria": "Назад к записям",
     "reasonTitle": "Причина визита",
     "reasonLabel": "Причина",

@@ -565,7 +565,7 @@
   },
   "appointmentForm": {
     "newTitle": "New appointment",
-    "detailsTitle": "Appointment details № {{number}}",
+    "editTitle": "Edit appointment",
     "backAria": "Back to appointments",
     "reasonTitle": "Reason for visit",
     "reasonLabel": "Reason",

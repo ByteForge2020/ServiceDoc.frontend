@@ -100,7 +100,8 @@ export function EditAppointmentPage() {
 
   return (
     <AppointmentFormLayout
-      title={t('appointmentForm.detailsTitle', { number: appointment?.number ?? '' })}
+      title={t('appointmentForm.editTitle')}
+      numberField={{ kind: 'fixed', value: appointment?.number ?? '' }}
       onBack={() => navigate('/appointments')}
       onCancel={() => navigate('/appointments')}
       customer={customer}
