@@ -12,6 +12,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert'
 import { alpha, keyframes } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import type { CalendarEntry } from '../types'
+import { entryFaceSx, entrySecondaryColor } from '../entryAppearance'
 import { ENTRY_CARD_ATTRIBUTE, ENTRY_ID_ATTRIBUTE, entryPalette } from '../technicianUtils'
 import { visiblePart, type EntrySegment } from '../entrySegments'
 import { PX_PER_MINUTE } from '../gridConstants'
@@ -55,8 +56,8 @@ export function EntryTitle({ entry }: { entry: CalendarEntry }) {
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
-      {entry.kind === 'appointment' && <CalendarMonthIcon sx={{ fontSize: 14, color: `${palette}.dark`, flexShrink: 0 }} />}
-      <Typography variant="body2" noWrap sx={{ fontWeight: 600, color: `${palette}.dark` }}>
+      {entry.kind === 'appointment' && <CalendarMonthIcon sx={{ fontSize: 16, color: `${palette}.dark`, flexShrink: 0 }} />}
+      <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
         {entry.kind === 'appointment' ? t('jobs.entry.appointmentTitle', { number: entry.parentNumber }) : `#${entry.parentNumber}`}
       </Typography>
     </Box>
@@ -155,7 +156,7 @@ export function CalendarEntryCard({
       onMouseLeave={() => setHovered(false)}
       onMouseMove={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
-      sx={{
+      sx={(theme) => ({
         position: 'absolute',
         top: 0,
         bottom: 0,
@@ -164,23 +165,24 @@ export function CalendarEntryCard({
         borderRadius: '6px',
         ...(part.cutBefore && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
         ...(part.cutAfter && { borderTopRightRadius: 0, borderBottomRightRadius: 0 }),
-        bgcolor: (theme) => alpha(theme.palette[palette].main, entry.kind === 'appointment' ? 0.08 : 0.12),
-        borderWidth: '1px',
-        borderStyle: entry.kind === 'appointment' ? 'dashed' : 'solid',
-        borderColor: `${palette}.light`,
+        ...entryFaceSx(theme, entry.kind),
         overflow: 'hidden',
         px: 1,
-        py: '2px',
+        py: '4px',
         // Room for the arrows that show the entry goes on.
         ...(part.cutBefore && { pl: '20px' }),
         ...(part.cutAfter && { pr: '20px' }),
         cursor: disabled ? 'default' : 'grab',
         touchAction: disabled ? 'auto' : 'none',
+        transition: 'box-shadow 120ms',
         // The DragOverlay shows the moving copy; the original stays in place, faded, until the drop.
         opacity: isDragging ? 0.35 : disabled ? 0.5 : 1,
-        '--pulse-color': (theme) => alpha(theme.palette[palette].main, 0.6),
+        '&:hover': disabled ? undefined : { zIndex: 1, boxShadow: 2 },
+        '&:focus-visible': { zIndex: 1, outline: `2px solid ${theme.palette.primary.dark}`, outlineOffset: 1 },
+        '--pulse-color': alpha(theme.palette[palette].main, 0.6),
         animation: highlighted ? `${pulse} 900ms ease-out 3` : 'none',
-      }}
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none', animation: 'none' },
+      })}
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '2px' }}>
         <EntryTitle entry={entry} />
@@ -189,14 +191,20 @@ export function CalendarEntryCard({
             size="small"
             aria-label={labels.menuAria}
             onClick={handleMenuOpen}
-            sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0 }}
+            sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0, '&:focus-visible': { opacity: 1 } }}
           >
             <MoreVertIcon fontSize="inherit" />
           </IconButton>
         )}
       </Box>
-      <Typography variant="caption" noWrap component="div" title={text ?? undefined}>
-        {text ?? segment.rangeLabel}
+      {/* The work, when it is named, and always when it runs: the bar's edges can't be read to the minute. */}
+      {text && (
+        <Typography variant="caption" noWrap component="div" title={text} sx={(theme) => ({ color: entrySecondaryColor(theme) })}>
+          {text}
+        </Typography>
+      )}
+      <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme), fontVariantNumeric: 'tabular-nums' })}>
+        {segment.rangeLabel}
       </Typography>
 
       {part.cutBefore && <ContinuationArrow side="left" palette={palette} />}
@@ -216,26 +224,22 @@ export function CalendarEntryCard({
 /** The copy of an entry card that follows the pointer while dragging; sized by DragOverlay to match the original. */
 export function CalendarEntryCardPreview({ entry, rangeLabel }: { entry: CalendarEntry; rangeLabel: string }) {
   const text = descriptionsText(entry)
-  const palette = entryPalette(entry)
 
   return (
     <Box
-      sx={{
+      sx={(theme) => ({
         height: '100%',
         borderRadius: '6px',
-        bgcolor: (theme) => alpha(theme.palette[palette].main, 0.3),
-        borderWidth: '1px',
-        borderStyle: entry.kind === 'appointment' ? 'dashed' : 'solid',
-        borderColor: `${palette}.main`,
+        ...entryFaceSx(theme, entry.kind, { dragging: true }),
         boxShadow: 4,
         overflow: 'hidden',
         px: 1,
-        py: '2px',
+        py: '4px',
         cursor: 'grabbing',
-      }}
+      })}
     >
       <EntryTitle entry={entry} />
-      <Typography variant="caption" noWrap component="div">
+      <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme) })}>
         {text ?? rangeLabel}
       </Typography>
     </Box>

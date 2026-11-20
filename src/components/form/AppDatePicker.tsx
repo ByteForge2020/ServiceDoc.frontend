@@ -42,6 +42,9 @@ export function AppDatePicker({ label, value, onChange, required, disabled, id }
             fullWidth: true,
             required,
           },
+          // The same small, quiet icon as the clock of `AppTimeField` beside it.
+          openPickerButton: { size: 'small' },
+          openPickerIcon: { fontSize: 'small' },
         }}
       />
     </Stack>

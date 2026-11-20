@@ -1,4 +1,4 @@
-import { DateTime } from 'luxon'
+import { DateTime, Settings } from 'luxon'
 
 export function mondayOfWeek(date: DateTime): DateTime {
   return date.minus({ days: date.weekday - 1 }).startOf('day')
@@ -9,15 +9,13 @@ export function weekDates(weekStartIso: string): string[] {
   return Array.from({ length: 7 }, (_, i) => start.plus({ days: i }).toISODate()!)
 }
 
+/** The week as a range in the active language, with the year: "16 – 22 ноября 2026 г.", "November 16 – 22, 2026". */
 export function formatWeekRangeLabel(weekStartIso: string): string {
   const start = DateTime.fromISO(weekStartIso)
   const end = start.plus({ days: 6 })
 
-  if (start.year !== end.year) {
-    return `${start.toFormat('LLL d, yyyy')} - ${end.toFormat('LLL d, yyyy')}`
-  }
-  if (start.month !== end.month) {
-    return `${start.toFormat('LLL d')} - ${end.toFormat('LLL d')}`
-  }
-  return `${start.toFormat('LLL d')} - ${end.toFormat('d')}`
+  return new Intl.DateTimeFormat(Settings.defaultLocale, { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(
+    start.toJSDate(),
+    end.toJSDate(),
+  )
 }

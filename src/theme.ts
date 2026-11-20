@@ -43,6 +43,10 @@ const violet = {
   400: '#a78bfa',
 }
 
+// Marks "now" on the occupancy calendar (the line and its dot): an orange that stands apart from the blue entries and
+// the blue "today" disc without the alarm of a red.
+const orange = { 500: '#F76B15', 400: '#FB923C', 600: '#D95A0B' }
+
 // A solid button: a flat face that darkens on hover and press, lifted off the page by one thin soft shadow (it grows a
 // little on hover and goes away when pressed, together with a 2% shrink). Busy keeps the face and shows a white spinner.
 function solidStyle(face: string, hover: string, press: string) {
@@ -65,11 +69,14 @@ declare module '@mui/material/styles' {
     neutral: Palette['primary']
     /** The blue of a confirmed appointment (the face of a solid button, so white text on it stays readable). */
     confirmed: Palette['primary']
+    /** The current moment on a calendar: the "now" line. */
+    now: Palette['primary']
   }
   interface PaletteOptions {
     appointment?: PaletteOptions['primary']
     neutral?: PaletteOptions['primary']
     confirmed?: PaletteOptions['primary']
+    now?: PaletteOptions['primary']
   }
 }
 
@@ -120,6 +127,12 @@ export const theme = createTheme({
       main: solidBlue.face,
       light: blue[400],
       dark: solidBlue.press,
+      contrastText: '#ffffff',
+    },
+    now: {
+      main: orange[500],
+      light: orange[400],
+      dark: orange[600],
       contrastText: '#ffffff',
     },
   },
@@ -375,6 +388,32 @@ export const theme = createTheme({
             color: slate[400],
             opacity: 1,
           },
+        },
+      },
+    },
+    // The date field of the pickers (`AppDatePicker`): the same box as `AppTimeField` beside it in the forms — 42px high,
+    // a slate border, 8px corners, a blue ring when focused — instead of the picker's own 53px tall box with a dark border.
+    MuiPickersOutlinedInput: {
+      styleOverrides: {
+        root: {
+          height: 42,
+          borderRadius: 8,
+          backgroundColor: '#ffffff',
+          '& .MuiPickersOutlinedInput-notchedOutline': {
+            borderColor: slate[200],
+          },
+          '&:hover .MuiPickersOutlinedInput-notchedOutline': {
+            borderColor: slate[400],
+          },
+          '&.Mui-focused .MuiPickersOutlinedInput-notchedOutline': {
+            borderColor: blue[500],
+            borderWidth: 1,
+            boxShadow: `0 0 0 3px ${alpha(blue[500], 0.15)}`,
+          },
+        },
+        sectionsContainer: {
+          paddingTop: 0,
+          paddingBottom: 0,
         },
       },
     },

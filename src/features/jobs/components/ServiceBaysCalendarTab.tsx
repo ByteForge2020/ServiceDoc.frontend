@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
-import Stack from '@mui/material/Stack'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useConfirm } from '../../../app/confirm/useConfirm'
 import { useToasters } from '../../../app/toasters/useToasters'
@@ -32,7 +32,7 @@ import { useFocusedEntryCheck } from '../useFocusedEntryCheck'
 import { FREE_MODE, type CalendarEntry, type CalendarTabProps } from '../types'
 import { ResourceCalendar } from './ResourceCalendar'
 import type { CalendarAddAction } from './ResourceGrid'
-import { ResourceFilter } from './ResourceFilter'
+import { MultiSelectFilter } from '../../../components/MultiSelectFilter'
 import { ResourceWeekGrid } from './ResourceWeekGrid'
 
 interface AddBookingRequest {
@@ -47,6 +47,7 @@ export function ServiceBaysCalendarTab({
   selectedDate,
   view = 'day',
   onShiftDate,
+  filterSlot,
   mode = FREE_MODE,
   maxHeight,
   onCreated,
@@ -98,6 +99,12 @@ export function ServiceBaysCalendarTab({
   const visibleEntries = useMemo(
     () => (filterIds.length === 0 ? entries : entries.filter((entry) => filterIds.includes(entry.rowId))),
     [entries, filterIds],
+  )
+  // The day view draws only the picked rows (all of them when none is picked); the entries of the others stay in
+  // `entries`, so the stretch of the day it draws doesn't change with the filter.
+  const visibleRows = useMemo(
+    () => (filterIds.length === 0 ? rows : rows.filter((row) => filterIds.includes(row.id))),
+    [rows, filterIds],
   )
 
   const isPending = isServiceBaysPending || isBookingsPending || isAppointmentBookingsPending
@@ -204,32 +211,37 @@ export function ServiceBaysCalendarTab({
 
   return (
     <>
-      {view === 'week' ? (
-        <Stack spacing={2}>
-          <ResourceFilter
-            placeholder={t('jobs.filter.serviceBays')}
+      {/* The filter belongs to the calendar's top bar, beside the period; this tab owns what it holds and does. */}
+      {filterSlot &&
+        createPortal(
+          <MultiSelectFilter
+            ariaLabel={t('jobs.filter.serviceBays')}
+            allLabel={t('jobs.filter.allServiceBays')}
             options={rows}
             selectedIds={filterIds}
             onChange={setFilterIds}
-          />
-          <ResourceWeekGrid
-            weekStart={weekStart}
-            resourceKind="serviceBay"
-            allEntries={entries}
-            entries={visibleEntries}
-            defaultRowId={filterIds.length === 1 ? filterIds[0] : null}
-            maxHeight={maxHeight}
-            addActions={addActions}
-            entryLabels={entryLabels}
-            onShiftWeek={onShiftDate}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onMove={handleMove}
-          />
-        </Stack>
+          />,
+          filterSlot,
+        )}
+      {view === 'week' ? (
+        <ResourceWeekGrid
+          weekStart={weekStart}
+          resourceKind="serviceBay"
+          allEntries={entries}
+          entries={visibleEntries}
+          defaultRowId={filterIds.length === 1 ? filterIds[0] : null}
+          maxHeight={maxHeight}
+          addActions={addActions}
+          entryLabels={entryLabels}
+          onShiftWeek={onShiftDate}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          onMove={handleMove}
+        />
       ) : (
         <ResourceCalendar
-          rows={rows}
+          rows={visibleRows}
+          resourceKind="serviceBay"
           entries={entries}
           selectedDate={selectedDate}
           onShiftDate={onShiftDate}

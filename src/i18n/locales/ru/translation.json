@@ -11,7 +11,14 @@
     "createOption": "Создать «{{name}}»",
     "areYouSure": "Вы уверены?",
     "confirm": "Подтвердить",
-    "ok": "ОК"
+    "ok": "ОК",
+    "timeField": {
+      "hours": "Часы",
+      "minutes": "Минуты",
+      "duration": "Длительность",
+      "hoursUnit": "ч",
+      "minutesUnit": "мин"
+    }
   },
   "nav": {
     "workOrders": "Заказ-наряды",
@@ -333,6 +340,7 @@
     "bookBayTitle": "Забронировать пост",
     "parentLabel": "Заказ-наряд или запись",
     "searchPlaceholder": "Поиск: номер, клиент или госномер",
+    "noDetails": "Клиент и автомобиль не указаны",
     "keepTyping": "Продолжайте вводить для поиска…",
     "noResults": "Ничего не найдено",
     "recentOrders": "Последние заказ-наряды",
@@ -426,6 +434,8 @@
       "label": "Вид",
       "day": "День",
       "week": "Неделя",
+      "today": "Сегодня",
+      "pickDateAria": "Выбрать дату",
       "prevDayAria": "Предыдущий день",
       "nextDayAria": "Следующий день",
       "prevWeekAria": "Предыдущая неделя",
@@ -433,7 +443,9 @@
     },
     "filter": {
       "technicians": "Выберите техников",
-      "serviceBays": "Выберите посты обслуживания"
+      "serviceBays": "Выберите посты обслуживания",
+      "allTechnicians": "Все техники",
+      "allServiceBays": "Все посты обслуживания"
     },
     "resource": {
       "technician": "Сотрудник",
@@ -463,6 +475,7 @@
       "startDate": "Дата начала",
       "startHour": "Время начала",
       "scheduledDuration": "Плановая длительность",
+      "endsAt": "Окончание",
       "selectOrderFirst": "Сначала выберите заказ",
       "jobDescriptions": "Описания работ",
       "addDescriptionLabel": "Добавить описание",
@@ -532,6 +545,10 @@
     "title": "Записи",
     "newAppointment": "Новая запись",
     "today": "Сегодня",
+    "filter": {
+      "statusAria": "Фильтр по статусу записи",
+      "allStatuses": "Все статусы"
+    },
     "prevWeekAria": "Предыдущая неделя",
     "nextWeekAria": "Следующая неделя",
     "scheduleAppointment": "Записать клиента",

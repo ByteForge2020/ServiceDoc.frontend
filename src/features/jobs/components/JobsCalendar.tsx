@@ -1,20 +1,24 @@
 import { useState, type ReactNode } from 'react'
+import CarRepairIcon from '@mui/icons-material/CarRepair'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
+import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
-import MenuItem from '@mui/material/MenuItem'
-import Select from '@mui/material/Select'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
+import ToggleButton from '@mui/material/ToggleButton'
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { alpha } from '@mui/material/styles'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
-import { AppDatePicker } from '../../../components/form/AppDatePicker'
+import { DateNavButton } from '../../../components/DateNavButton'
 import { formatWeekRangeLabel, mondayOfWeek } from '../../appointments/weekUtils'
-import type { CalendarTabKey, CalendarTabProps, CalendarView } from '../types'
+import { entryFaceSx } from '../entryAppearance'
+import { useShopNow } from '../useShopNow'
+import { FREE_MODE, type CalendarTabKey, type CalendarTabProps, type CalendarView } from '../types'
 import { ServiceBaysCalendarTab } from './ServiceBaysCalendarTab'
 import { TechniciansTab } from './TechniciansTab'
 
@@ -25,27 +29,14 @@ function CalendarLegend() {
   const { t } = useTranslation()
 
   return (
-    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', pb: 1, flexShrink: 0 }}>
-      {(['order', 'appointment'] as const).map((kind) => {
-        const palette = kind === 'appointment' ? 'appointment' : 'primary'
-
-        return (
-          <Stack key={kind} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Box
-              sx={{
-                width: 16,
-                height: 12,
-                borderRadius: '4px',
-                borderWidth: '1px',
-                borderStyle: kind === 'appointment' ? 'dashed' : 'solid',
-                borderColor: `${palette}.light`,
-                bgcolor: (theme) => alpha(theme.palette[palette].main, kind === 'appointment' ? 0.08 : 0.12),
-              }}
-            />
-            <Typography variant="caption">{t(`jobs.legend.${kind}`)}</Typography>
-          </Stack>
-        )
-      })}
+    <Stack direction="row" spacing={3} sx={{ alignItems: 'center', flexShrink: 0 }}>
+      {(['order', 'appointment'] as const).map((kind) => (
+        <Stack key={kind} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          {/* A miniature of the cards themselves, so the legend can't drift from what it explains. */}
+          <Box aria-hidden sx={(theme) => ({ width: 24, height: 16, borderRadius: '6px', ...entryFaceSx(theme, kind) })} />
+          <Typography variant="caption">{t(`jobs.legend.${kind}`)}</Typography>
+        </Stack>
+      ))}
     </Stack>
   )
 }
@@ -76,10 +67,18 @@ export function JobsCalendar({
   ...tabProps
 }: JobsCalendarProps) {
   const { t } = useTranslation()
+  const now = useShopNow()
+  // The tabs draw their filter into this row under the tab headers (they own the filter's data and choice).
+  const [filterSlot, setFilterSlot] = useState<HTMLElement | null>(null)
   const [localTab, setLocalTab] = useState<CalendarTabKey>(lockedTab ?? 'technicians')
   const tab = lockedTab ?? controlledTab ?? localTab
   const setTab = onTabChange ?? setLocalTab
   const isWeek = view === 'week'
+  // The filter is the Jobs screen's own (free mode): in the dialogs opened from an order or an appointment it stays out,
+  // so a choice remembered from the screen can't hide the row that work is being booked on.
+  const hasFilter = (tabProps.mode ?? FREE_MODE).kind === 'free'
+
+  const todayIso = now.toISODate()!
 
   // The arrows step by what the view shows: a day, or a week.
   function handleStep(direction: -1 | 1) {
@@ -89,64 +88,80 @@ export function JobsCalendar({
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: heading ? 'space-between' : 'flex-end' }}>
-        {heading}
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          {onViewChange && (
-            <Select<CalendarView>
-              size="small"
-              value={view}
-              onChange={(event) => onViewChange(event.target.value)}
-              inputProps={{ 'aria-label': t('jobs.view.label') }}
-              sx={{ width: 140 }}
+      {/* The same bar as the appointments week: steps, "Today" and the period; the view choice sits apart, at the right. */}
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 2 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
+          {heading}
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <IconButton
+              onClick={() => handleStep(-1)}
+              aria-label={t(isWeek ? 'jobs.view.prevWeekAria' : 'jobs.view.prevDayAria')}
             >
-              {CALENDAR_VIEWS.map((option) => (
-                <MenuItem key={option} value={option}>
-                  {t(`jobs.view.${option}`)}
-                </MenuItem>
-              ))}
-            </Select>
+              <ChevronLeftIcon />
+            </IconButton>
+            <IconButton
+              onClick={() => handleStep(1)}
+              aria-label={t(isWeek ? 'jobs.view.nextWeekAria' : 'jobs.view.nextDayAria')}
+            >
+              <ChevronRightIcon />
+            </IconButton>
+          </Stack>
+          <Button variant="outlined" onClick={() => onSelectedDateChange(todayIso)}>
+            {t('jobs.view.today')}
+          </Button>
+          {/* The week is stepped with the arrows, so its range stands where the date button is in the day view. */}
+          {isWeek ? (
+            <Typography variant="h5" component="span">
+              {formatWeekRangeLabel(mondayOfWeek(DateTime.fromISO(selectedDate)).toISODate()!)}
+            </Typography>
+          ) : (
+            <DateNavButton
+              value={DateTime.fromISO(selectedDate, { zone: 'utc' })}
+              onChange={(value) => onSelectedDateChange(value.toISODate()!)}
+              ariaLabel={t('jobs.view.pickDateAria')}
+            />
           )}
-          <IconButton
-            onClick={() => handleStep(-1)}
-            aria-label={t(isWeek ? 'jobs.view.prevWeekAria' : 'jobs.view.prevDayAria')}
-          >
-            <ChevronLeftIcon />
-          </IconButton>
-          <IconButton
-            onClick={() => handleStep(1)}
-            aria-label={t(isWeek ? 'jobs.view.nextWeekAria' : 'jobs.view.nextDayAria')}
-          >
-            <ChevronRightIcon />
-          </IconButton>
-          {/* The week is stepped with the arrows, so its range stands where the date picker is in the day view. */}
-          <Box sx={{ width: 200 }}>
-            {isWeek ? (
-              <Typography variant="body1" component="span" sx={{ display: 'block', fontWeight: 600, textAlign: 'center' }}>
-                {formatWeekRangeLabel(mondayOfWeek(DateTime.fromISO(selectedDate)).toISODate()!)}
-              </Typography>
-            ) : (
-              <AppDatePicker
-                value={DateTime.fromISO(selectedDate, { zone: 'utc' })}
-                onChange={(value) => {
-                  if (value?.isValid) {
-                    onSelectedDateChange(value.toISODate()!)
-                  }
-                }}
-              />
-            )}
-          </Box>
         </Stack>
+
+        {onViewChange && (
+          // A segmented choice between two views, not two actions: the chosen one is tinted.
+          <ToggleButtonGroup
+            exclusive
+            value={view}
+            // Clicking the chosen view reports null: it stays as it is.
+            onChange={(_event, value: CalendarView | null) => {
+              if (value) {
+                onViewChange(value)
+              }
+            }}
+            aria-label={t('jobs.view.label')}
+          >
+            {CALENDAR_VIEWS.map((option) => (
+              <ToggleButton key={option} value={option} sx={{ height: 40, px: 2 }}>
+                {t(`jobs.view.${option}`)}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        )}
       </Stack>
 
-      <Stack direction="row" sx={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <Tabs value={tab} onChange={(_event, value: CalendarTabKey) => setTab(value)}>
+      {/* The underline runs the whole width of the bar, with the legend at its end. */}
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ alignItems: 'center', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider' }}
+      >
+        <Tabs value={tab} onChange={(_event, value: CalendarTabKey) => setTab(value)} sx={{ borderBottom: 'none', mb: '-1px' }}>
           <Tab
+            icon={<PersonOutlinedIcon fontSize="small" />}
+            iconPosition="start"
             label={t('jobs.tabs.technicians')}
             value="technicians"
             disabled={lockedTab !== undefined && lockedTab !== 'technicians'}
           />
           <Tab
+            icon={<CarRepairIcon fontSize="small" />}
+            iconPosition="start"
             label={t('jobs.tabs.serviceBays')}
             value="serviceBays"
             disabled={lockedTab !== undefined && lockedTab !== 'serviceBays'}
@@ -155,8 +170,20 @@ export function JobsCalendar({
         <CalendarLegend />
       </Stack>
 
-      {tab === 'technicians' && <TechniciansTab selectedDate={selectedDate} view={view} {...tabProps} />}
-      {tab === 'serviceBays' && <ServiceBaysCalendarTab selectedDate={selectedDate} view={view} {...tabProps} />}
+      {/* The filter of technicians / bays sits under the tabs it belongs to, above the grid; the tab draws it here. */}
+      {hasFilter && <Box ref={setFilterSlot} sx={{ display: 'flex', mb: -1 }} />}
+
+      {tab === 'technicians' && (
+        <TechniciansTab selectedDate={selectedDate} view={view} filterSlot={hasFilter ? filterSlot : null} {...tabProps} />
+      )}
+      {tab === 'serviceBays' && (
+        <ServiceBaysCalendarTab
+          selectedDate={selectedDate}
+          view={view}
+          filterSlot={hasFilter ? filterSlot : null}
+          {...tabProps}
+        />
+      )}
     </Stack>
   )
 }

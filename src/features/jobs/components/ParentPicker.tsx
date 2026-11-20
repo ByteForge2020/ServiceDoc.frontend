@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined'
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
 import Autocomplete from '@mui/material/Autocomplete'
 import Box from '@mui/material/Box'
@@ -7,6 +8,7 @@ import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { alpha, type Theme } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
@@ -14,13 +16,15 @@ import { useAppointmentsSearchQuery, useRecentAppointmentsQuery } from '../../ap
 import { useAppointmentDetails } from '../../appointmentSlots/useAppointmentDetails'
 import { useDebouncedValue } from '../../workOrders/components/useDebouncedValue'
 import { useRecentWorkOrdersQuery, useWorkOrdersSearchQuery } from '../../workOrders/queries'
+import type { WorkOrderSummary } from '../../workOrders/types'
 import { appointmentParent, orderParent, type SlotParent, type SlotParentKind } from '../slotParent'
 
-const CHIPS_PER_KIND = 4
+// Three in a row: with a fourth the chips wrap into a second row, which looks untidy.
+const CHIPS_PER_KIND = 3
 
 interface PickerOption {
   parent: SlotParent
-  /** The second line: who it is for and when (appointments only). */
+  /** The second line: who it is for and what car, and for an appointment when. */
   details: string | null
 }
 
@@ -46,9 +50,28 @@ export function ParentBadge({ kind }: { kind: SlotParentKind }) {
       size="small"
       variant="outlined"
       label={t(kind === 'appointment' ? 'slotForm.appointmentBadge' : 'slotForm.orderBadge')}
-      icon={kind === 'appointment' ? <CalendarMonthIcon /> : undefined}
+      icon={kind === 'appointment' ? <CalendarMonthIcon /> : <AssignmentOutlinedIcon />}
       sx={{ ...kindSx(kind), fontWeight: 600 }}
     />
+  )
+}
+
+/** Who the work order is for and what car, for its second line or tooltip. */
+function orderDetails(order: WorkOrderSummary): string | null {
+  return [order.customerName, order.vehicleDescription].filter((part): part is string => !!part).join(' · ') || null
+}
+
+/** What a chip's tooltip says: its whole number (the chip cuts a long one short) and the details, if there are any. */
+function chipTooltip(number: string, details: string): ReactNode {
+  return (
+    <Stack spacing={0.25}>
+      <Typography variant="caption" sx={{ color: 'inherit', fontWeight: 600 }}>
+        {number}
+      </Typography>
+      <Typography variant="caption" sx={{ color: 'inherit' }}>
+        {details}
+      </Typography>
+    </Stack>
   )
 }
 
@@ -85,7 +108,7 @@ export function ParentPicker({ selectedParent, locked = false, onSelect, onChang
   // Grouped by kind, so the work orders come first and the appointments after them.
   const options = useMemo<PickerOption[]>(
     () => [
-      ...(orderResults ?? []).map((order) => ({ parent: orderParent(order), details: null })),
+      ...(orderResults ?? []).map((order) => ({ parent: orderParent(order), details: orderDetails(order) })),
       ...(appointmentResults ?? []).map((appointment) => ({
         parent: appointmentParent(appointment),
         details: appointmentDetails(appointment),
@@ -136,16 +159,18 @@ export function ParentPicker({ selectedParent, locked = false, onSelect, onChang
       {(recentOrders?.length ?? 0) > 0 && (
         <Stack spacing={0.5}>
           <Typography variant="caption">{t('slotForm.recentOrders')}</Typography>
-          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+          <Stack direction="row" spacing={1} sx={{ minWidth: 0 }}>
             {(recentOrders ?? []).slice(0, CHIPS_PER_KIND).map((order) => (
-              <Chip
-                key={order.id}
-                label={`#${order.orderNumber}`}
-                variant="outlined"
-                clickable
-                onClick={() => onSelect(orderParent(order))}
-                sx={{ ...kindSx('order'), maxWidth: 160 }}
-              />
+              <Tooltip key={order.id} title={chipTooltip(`#${order.orderNumber}`, orderDetails(order) ?? t('slotForm.noDetails'))} placement="top" arrow>
+                <Chip
+                  icon={<AssignmentOutlinedIcon />}
+                  label={`#${order.orderNumber}`}
+                  variant="outlined"
+                  clickable
+                  onClick={() => onSelect(orderParent(order))}
+                  sx={{ ...kindSx('order'), maxWidth: 160, minWidth: 0 }}
+                />
+              </Tooltip>
             ))}
           </Stack>
         </Stack>
@@ -154,17 +179,23 @@ export function ParentPicker({ selectedParent, locked = false, onSelect, onChang
       {(recentAppointments?.length ?? 0) > 0 && (
         <Stack spacing={0.5}>
           <Typography variant="caption">{t('slotForm.recentAppointments')}</Typography>
-          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+          <Stack direction="row" spacing={1} sx={{ minWidth: 0 }}>
             {(recentAppointments ?? []).slice(0, CHIPS_PER_KIND).map((appointment) => (
-              <Chip
+              <Tooltip
                 key={appointment.id}
-                icon={<CalendarMonthIcon />}
-                label={`№${appointment.number}${appointment.customerName ? ` · ${appointment.customerName}` : ''}`}
-                variant="outlined"
-                clickable
-                onClick={() => onSelect(appointmentParent(appointment))}
-                sx={{ ...kindSx('appointment'), maxWidth: 220 }}
-              />
+                title={chipTooltip(`№${appointment.number}`, appointmentDetails(appointment) || t('slotForm.noDetails'))}
+                placement="top"
+                arrow
+              >
+                <Chip
+                  icon={<CalendarMonthIcon />}
+                  label={`№${appointment.number}`}
+                  variant="outlined"
+                  clickable
+                  onClick={() => onSelect(appointmentParent(appointment))}
+                  sx={{ ...kindSx('appointment'), maxWidth: 220, minWidth: 0 }}
+                />
+              </Tooltip>
             ))}
           </Stack>
         </Stack>

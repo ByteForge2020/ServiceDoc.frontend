@@ -12,13 +12,18 @@ import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { alpha } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import { CARD_GAP, SLOT_GUTTER_WIDTH } from '../../appointments/gridConstants'
+import { entryFaceSx, entrySecondaryColor } from '../entryAppearance'
 import type { EntrySegment } from '../entrySegments'
 import { ENTRY_CARD_ATTRIBUTE, entryPalette } from '../technicianUtils'
 import type { CalendarEntry } from '../types'
 import type { EntryLabels } from './CalendarEntryCard'
+
+// The card's vertical paddings (4 + 4) and borders (1 + 1), and the heights of its text lines (body2 and caption).
+const CARD_CHROME_PX = 10
+const TITLE_LINE_PX = 18
+const CAPTION_LINE_PX = 16
 
 /** What an entry's row stands for: it decides the icon in front of the name. */
 export type ResourceKind = 'technician' | 'serviceBay'
@@ -102,6 +107,11 @@ export function WeekEntryCard({
   const descriptions = entry.descriptions.map((description) => description.name).join(', ')
   // The day's width minus the free gutter is shared equally by the entries that overlap in time.
   const columnWidth = `((100% - ${CARD_GAP}px - ${SLOT_GUTTER_WIDTH}px) / ${columnCount})`
+  // Only whole lines are drawn, never a clipped sliver of the next one: a short card keeps its name, a taller one adds
+  // the time, and a tall one the order and the work. (The height minus the paddings and borders, against the line heights.)
+  const room = height - CARD_CHROME_PX
+  const showTime = room >= TITLE_LINE_PX + CAPTION_LINE_PX
+  const showDetails = room >= TITLE_LINE_PX + 2 * CAPTION_LINE_PX
 
   function handleMenuOpen(event: ReactMouseEvent<HTMLElement>) {
     event.stopPropagation()
@@ -166,7 +176,7 @@ export function WeekEntryCard({
         onMouseLeave={() => setHovered(false)}
         onMouseMove={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}
-        sx={{
+        sx={(theme) => ({
           position: 'absolute',
           top,
           left: `calc(${CARD_GAP}px + ${columnWidth} * ${column})`,
@@ -178,26 +188,24 @@ export function WeekEntryCard({
           borderRadius: '6px',
           ...(cutBefore && { borderTopLeftRadius: 0, borderTopRightRadius: 0 }),
           ...(cutAfter && { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }),
-          borderWidth: '1px',
-          borderStyle: entry.kind === 'appointment' ? 'dashed' : 'solid',
-          borderColor: `${palette}.light`,
-          bgcolor: (theme) =>
-            // Opaque enough to hide the grid lines under it, like the cards of the other calendars.
-            alpha(theme.palette[palette].main, entry.kind === 'appointment' ? 0.12 : 0.16),
+          ...entryFaceSx(theme, entry.kind),
           overflow: 'hidden',
           px: 1,
-          py: '2px',
+          py: '4px',
           cursor: 'grab',
           touchAction: 'none',
+          transition: 'box-shadow 120ms',
           // The DragOverlay shows the moving copy; the original (every card of it, on every day) stays in place, faded, until the drop.
           opacity: entryDragged || isDragging ? 0.35 : 1,
-          '&:hover': { zIndex: 2, boxShadow: 3 },
-        }}
+          '&:hover': { zIndex: 2, boxShadow: 2 },
+          '&:focus-visible': { zIndex: 2, outline: `2px solid ${theme.palette.primary.dark}`, outlineOffset: 1 },
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        })}
       >
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '2px', minWidth: 0 }}>
           <Stack direction="row" spacing="4px" sx={{ alignItems: 'center', minWidth: 0 }}>
-            <Icon sx={{ fontSize: 14, color: `${palette}.dark`, flexShrink: 0 }} />
-            <Typography variant="body2" noWrap sx={{ fontWeight: 600, color: `${palette}.dark` }}>
+            <Icon sx={{ fontSize: 16, color: `${palette}.dark`, flexShrink: 0 }} />
+            <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
               {entry.rowName}
             </Typography>
           </Stack>
@@ -205,17 +213,19 @@ export function WeekEntryCard({
             size="small"
             aria-label={labels.menuAria}
             onClick={handleMenuOpen}
-            sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0 }}
+            sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0, '&:focus-visible': { opacity: 1 } }}
           >
             <MoreVertIcon fontSize="inherit" />
           </IconButton>
         </Box>
-        <Typography variant="caption" noWrap component="div">
-          {parentLabel}
-        </Typography>
-        {descriptions && (
-          <Typography variant="caption" noWrap component="div" sx={{ color: 'text.secondary' }}>
-            {descriptions}
+        {showTime && (
+          <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme), fontVariantNumeric: 'tabular-nums' })}>
+            {segment.rangeLabel}
+          </Typography>
+        )}
+        {showDetails && (
+          <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme) })}>
+            {descriptions ? `${parentLabel} · ${descriptions}` : parentLabel}
           </Typography>
         )}
 

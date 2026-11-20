@@ -151,4 +151,7 @@ export interface WorkOrderPage {
 export interface WorkOrderSummary {
   id: string
   orderNumber: string
+  /** Who the order is for and what car: in the pickers' lists (search results show why an order matched). */
+  customerName?: string | null
+  vehicleDescription?: string | null
 }

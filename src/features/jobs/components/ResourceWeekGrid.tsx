@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   DndContext,
@@ -37,10 +37,12 @@ import { formatWeekRangeLabel, weekDates } from '../../appointments/weekUtils'
 import { useAppointmentSettingsQuery } from '../../settings/appointments/queries'
 import type { CalendarEntry } from '../types'
 import { compactDrag } from '../compactDrag'
+import { closedTimeColor } from '../entryAppearance'
 import { isMultiPiece, placeEntriesOnDay, segmentSpan, visiblePart, type EntrySegment } from '../entrySegments'
 import { ENTRY_CARD_ATTRIBUTE } from '../technicianUtils'
 import { useDragEdgeNavigation } from '../useDragEdgeNavigation'
 import { useEntryPlans } from '../useEntryPlans'
+import { nowMinutesOnDay, useNowPlacementReady, useShopNow } from '../useShopNow'
 import { closedSpansOf, gridTimeRange, isOpenAt, openHoursOf, weekOpenSpan, type TimeRange } from '../workingHours'
 import { AddActionsPopover } from './AddActionsPopover'
 import { CalendarEntryCardPreview, type EntryLabels } from './CalendarEntryCard'
@@ -55,6 +57,8 @@ const SNAP_MINUTES = 15
 const MINUTES_PER_DAY = 24 * 60
 // An entry that doesn't fit in one day is shown as one cell while dragged: an hour of a day column.
 const COMPACT_DURATION_MINUTES = 60
+// Where in the visible height (from the top) the current time is kept when the grid has to scroll to show it.
+const NOW_VIEW_SHARE = 0.7
 // A day column is a droppable identified by its position in the week, so it stays valid when the week changes mid-drag.
 const COLUMN_ID_PREFIX = 'week-column:'
 const COLUMN_ATTRIBUTE = 'data-week-column'
@@ -84,6 +88,8 @@ interface DayColumnProps {
   /** The stretches of the day the shop is closed, to the minute: they are shaded (none while the hours are loading). */
   closedSpans: TimeRange[]
   isToday: boolean
+  /** The current time of day when this column is today's (the "now" line is drawn there), otherwise null. */
+  nowMinutes: number | null
   canAdd: boolean
   hover: HoverState | null
   dropPlaceholder: { minutes: number; durationMinutes: number } | null
@@ -100,6 +106,7 @@ function DayColumn({
   scaleStartMinutes,
   closedSpans,
   isToday,
+  nowMinutes,
   canAdd,
   hover,
   dropPlaceholder,
@@ -109,6 +116,7 @@ function DayColumn({
   children,
 }: DayColumnProps) {
   const { setNodeRef } = useDroppable({ id: `${COLUMN_ID_PREFIX}${columnIndex}` })
+  const nowTop = nowMinutes === null ? null : (nowMinutes - scaleStartMinutes) * PX_PER_MINUTE
 
   return (
     <Box
@@ -140,6 +148,17 @@ function DayColumn({
             height: HOUR_HEIGHT_PX,
             borderBottom: '1px solid',
             borderColor: 'divider',
+            // A fainter dashed line at the half hour makes a time easy to read off the grid.
+            '&::after': {
+              content: '""',
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: '50%',
+              borderTop: '1px dashed',
+              borderColor: 'divider',
+              opacity: 0.7,
+            },
           }}
         />
       ))}
@@ -149,19 +168,47 @@ function DayColumn({
         <Box
           key={span.startMinutes}
           aria-hidden
-          sx={{
+          sx={(theme) => ({
             position: 'absolute',
             top: (span.startMinutes - scaleStartMinutes) * PX_PER_MINUTE,
             left: 0,
             right: 0,
             height: (span.endMinutes - span.startMinutes) * PX_PER_MINUTE,
-            bgcolor: 'action.hover',
+            bgcolor: closedTimeColor(theme),
             pointerEvents: 'none',
-          }}
+          })}
         />
       ))}
 
       {children}
+
+      {/* The current time, in today's column only: a line with a dot, above the cards but under the hover marker. */}
+      {nowTop !== null && nowTop >= 0 && nowTop <= height && (
+        <Box
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            top: nowTop,
+            left: 0,
+            right: 0,
+            height: '2px',
+            transform: 'translateY(-1px)',
+            bgcolor: 'now.main',
+            zIndex: 2,
+            pointerEvents: 'none',
+            '&::before': {
+              content: '""',
+              position: 'absolute',
+              left: 0,
+              top: '-4px',
+              width: '10px',
+              height: '10px',
+              borderRadius: '50%',
+              bgcolor: 'now.main',
+            },
+          }}
+        />
+      )}
 
       {dropPlaceholder && (
         <Box
@@ -287,6 +334,10 @@ export function ResourceWeekGrid({
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   const [hover, setHover] = useState<HoverState | null>(null)
   const [addRequest, setAddRequest] = useState<AddRequest | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const scrolledToNowRef = useRef(false)
+  const now = useShopNow()
+  const nowPlacementReady = useNowPlacementReady()
   // Set while dragging an entry that doesn't fit in one day: it is drawn as one cell (the duration is untouched).
   const [compact, setCompact] = useState<{ size: number; shift: number } | null>(null)
   const overIdRef = useRef<string | null>(null)
@@ -296,7 +347,7 @@ export function ResourceWeekGrid({
 
   const canAdd = addActions.length > 0
   const dates = useMemo(() => weekDates(weekStart), [weekStart])
-  const todayIso = DateTime.now().setZone(zone).toISODate()
+  const todayIso = now.toISODate()!
   const scheduleByDay = useMemo(
     () => new Map((settings?.schedule ?? []).map((day) => [day.dayOfWeek, day])),
     [settings?.schedule],
@@ -339,6 +390,21 @@ export function ResourceWeekGrid({
     return Array.from({ length: count }, (_, i) => scaleStartMinutes + i * 60)
   }, [scaleStartMinutes, scaleEndMinutes])
   const gridHeight = hourStarts.length * HOUR_HEIGHT_PX
+
+  // Opening on this week, the grid scrolls down only as far as it takes to show the current time (once: after that
+  // the scroll is the user's), so as much of the morning as possible stays in view.
+
+  const nowTop = dates.includes(todayIso) ? (now.hour * 60 + now.minute - scaleStartMinutes) * PX_PER_MINUTE : null
+  useEffect(() => {
+    const container = scrollRef.current
+    if (!container || !nowPlacementReady || scrolledToNowRef.current) {
+      return
+    }
+    scrolledToNowRef.current = true
+    if (nowTop !== null && nowTop > 0 && nowTop < gridHeight) {
+      container.scrollTop = Math.max(HEADER_HEIGHT + nowTop - container.clientHeight * NOW_VIEW_SHARE, 0)
+    }
+  }, [nowTop, gridHeight, nowPlacementReady])
 
   const entriesByDate = useMemo(
     () => new Map(dates.map((dateIso) => [dateIso, placeEntriesOnDay(entries, dateIso, plans)])),
@@ -518,6 +584,7 @@ export function ResourceWeekGrid({
         onDragCancel={finishDrag}
       >
         <Box
+          ref={scrollRef}
           sx={{
             overflow: 'auto',
             maxHeight,
@@ -558,18 +625,36 @@ export function ResourceWeekGrid({
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    gap: '2px',
                     borderBottom: '1px solid',
                     borderLeft: columnIndex > 0 ? '1px solid' : 'none',
                     borderColor: 'divider',
-                    color: isToday ? 'primary.main' : 'text.primary',
                   }}
                 >
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'inherit', textTransform: 'capitalize' }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontWeight: 600, textTransform: 'capitalize', color: isToday ? 'primary.dark' : 'text.secondary' }}
+                  >
                     {date.toFormat('cccc')}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'inherit', fontWeight: isToday ? 700 : 400 }}>
-                    {date.toFormat('d')}
-                  </Typography>
+                  {/* Today's number sits in a solid blue disc, the way the selected page number does elsewhere. */}
+                  <Box
+                    component="span"
+                    sx={{
+                      minWidth: 28,
+                      height: 28,
+                      borderRadius: '14px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      bgcolor: isToday ? 'confirmed.main' : 'transparent',
+                      color: isToday ? 'confirmed.contrastText' : 'text.primary',
+                    }}
+                  >
+                    <Typography variant="body1" component="span" sx={{ fontWeight: 600, color: 'inherit', lineHeight: 1 }}>
+                      {date.toFormat('d')}
+                    </Typography>
+                  </Box>
                 </Box>
               )
             })}
@@ -594,7 +679,7 @@ export function ResourceWeekGrid({
                   <Typography
                     variant="caption"
                     // Centred on its line, except the first one, which would be cut off by the header.
-                    sx={{ position: 'absolute', top: rowIndex === 0 ? 2 : -8, right: 4, color: 'text.secondary' }}
+                    sx={{ position: 'absolute', top: rowIndex === 0 ? 2 : -8, right: 8, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
                   >
                     {minutesToLabel(minutes)}
                   </Typography>
@@ -621,6 +706,7 @@ export function ResourceWeekGrid({
                       : []
                   }
                   isToday={dateIso === todayIso}
+                  nowMinutes={nowMinutesOnDay(now, dateIso)}
                   canAdd={canAdd}
                   hover={hover}
                   dropPlaceholder={

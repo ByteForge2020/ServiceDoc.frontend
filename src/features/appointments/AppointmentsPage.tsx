@@ -15,12 +15,14 @@ import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
+import { MultiSelectFilter, type FilterOption } from '../../components/MultiSelectFilter'
 import { localDateAndMinutesToUtcIso } from '../../utils/timeGrid'
 import { useAppointmentSettingsQuery } from '../settings/appointments/queries'
 import { AppointmentDetailsDialog } from './components/AppointmentDetailsDialog'
 import { AppointmentsWeekGrid } from './components/AppointmentsWeekGrid'
+import { APPOINTMENT_STATUSES, APPOINTMENT_STATUS_COLOR, APPOINTMENT_STATUS_LABEL_KEY } from './appointmentStatus'
 import { useAppointmentsQuery, useDeleteAppointmentMutation } from './queries'
-import type { Appointment } from './types'
+import type { Appointment, AppointmentStatus } from './types'
 import { formatWeekRangeLabel, mondayOfWeek } from './weekUtils'
 
 export function AppointmentsPage() {
@@ -32,6 +34,8 @@ export function AppointmentsPage() {
   const deleteMutation = useDeleteAppointmentMutation()
 
   const [weekStart, setWeekStart] = useState(() => mondayOfWeek(DateTime.local()).toISODate()!)
+  // The statuses the week shows; none picked means all of them.
+  const [statusFilter, setStatusFilter] = useState<AppointmentStatus[]>([])
   // Only the id is kept: the dialog shows the appointment as the list currently has it, so that work scheduled from
   // the dialog appears in it without reopening.
   const [detailsAppointmentId, setDetailsAppointmentId] = useState<string | null>(null)
@@ -47,6 +51,23 @@ export function AppointmentsPage() {
   const { data: settings, isPending: isSettingsPending } = useAppointmentSettingsQuery()
   const { data: appointments, isPending: isAppointmentsPending } = useAppointmentsQuery(from, to)
   const detailsAppointment = appointments?.find((appointment) => appointment.id === detailsAppointmentId) ?? null
+  const visibleAppointments = useMemo(
+    () =>
+      statusFilter.length === 0
+        ? (appointments ?? [])
+        : (appointments ?? []).filter((appointment) => statusFilter.includes(appointment.status)),
+    [appointments, statusFilter],
+  )
+  // Each status keeps its colour from the calendar cards' bar, as a dot.
+  const statusOptions = useMemo<FilterOption[]>(
+    () =>
+      APPOINTMENT_STATUSES.map((status) => ({
+        id: status,
+        name: t(APPOINTMENT_STATUS_LABEL_KEY[status]),
+        color: APPOINTMENT_STATUS_COLOR[status],
+      })),
+    [t],
+  )
 
   function handlePrevWeek() {
     setWeekStart(DateTime.fromISO(weekStart).minus({ weeks: 1 }).toISODate()!)
@@ -93,26 +114,38 @@ export function AppointmentsPage() {
 
   return (
     <Stack spacing={3}>
-      {/* The page is named by the app bar, so the action sits alone at the right. */}
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/appointments/new')}>
-          {t('appointmentsPage.newAppointment')}
-        </Button>
-      </Stack>
+      {/* The page is named by the app bar: one bar, the week's steps, "Today" and period at the left (as in the occupancy
+          calendar); at the right the status filter and the page's action. */}
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 2, rowGap: 2 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <IconButton onClick={handlePrevWeek} aria-label={t('appointmentsPage.prevWeekAria')}>
+              <ChevronLeftIcon />
+            </IconButton>
+            <IconButton onClick={handleNextWeek} aria-label={t('appointmentsPage.nextWeekAria')}>
+              <ChevronRightIcon />
+            </IconButton>
+          </Stack>
+          <Button variant="outlined" onClick={handleToday}>
+            {t('appointmentsPage.today')}
+          </Button>
+          <Typography variant="h5" component="span">
+            {formatWeekRangeLabel(weekStart)}
+          </Typography>
+        </Stack>
 
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-        <IconButton onClick={handlePrevWeek} aria-label={t('appointmentsPage.prevWeekAria')}>
-          <ChevronLeftIcon />
-        </IconButton>
-        <IconButton onClick={handleNextWeek} aria-label={t('appointmentsPage.nextWeekAria')}>
-          <ChevronRightIcon />
-        </IconButton>
-        <Button variant="outlined" onClick={handleToday}>
-          {t('appointmentsPage.today')}
-        </Button>
-        <Typography variant="h5" component="span">
-          {formatWeekRangeLabel(weekStart)}
-        </Typography>
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
+          <MultiSelectFilter
+            ariaLabel={t('appointmentsPage.filter.statusAria')}
+            allLabel={t('appointmentsPage.filter.allStatuses')}
+            options={statusOptions}
+            selectedIds={statusFilter}
+            onChange={(ids) => setStatusFilter(ids as AppointmentStatus[])}
+          />
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/appointments/new')}>
+            {t('appointmentsPage.newAppointment')}
+          </Button>
+        </Stack>
       </Stack>
 
       {isLoading ? (
@@ -123,7 +156,7 @@ export function AppointmentsPage() {
         <AppointmentsWeekGrid
           weekStart={weekStart}
           settings={settings}
-          appointments={appointments ?? []}
+          appointments={visibleAppointments}
           onScheduleSlot={handleScheduleSlot}
           onOpenDetails={(appointment) => setDetailsAppointmentId(appointment.id)}
           onEditAppointment={handleEditAppointment}

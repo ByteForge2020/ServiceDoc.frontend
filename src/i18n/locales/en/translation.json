@@ -11,7 +11,14 @@
     "createOption": "Create \"{{name}}\"",
     "areYouSure": "Are you sure?",
     "confirm": "Confirm",
-    "ok": "OK"
+    "ok": "OK",
+    "timeField": {
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "duration": "Duration",
+      "hoursUnit": "h",
+      "minutesUnit": "min"
+    }
   },
   "nav": {
     "workOrders": "Work orders",
@@ -331,6 +338,7 @@
     "bookBayTitle": "Book service bay",
     "parentLabel": "Work order or appointment",
     "searchPlaceholder": "Search: number, customer or plate",
+    "noDetails": "No customer or vehicle",
     "keepTyping": "Keep typing to search…",
     "noResults": "Nothing found",
     "recentOrders": "Recent work orders",
@@ -424,6 +432,8 @@
       "label": "View",
       "day": "Day",
       "week": "Week",
+      "today": "Today",
+      "pickDateAria": "Choose date",
       "prevDayAria": "Previous day",
       "nextDayAria": "Next day",
       "prevWeekAria": "Previous week",
@@ -431,7 +441,9 @@
     },
     "filter": {
       "technicians": "Select technicians",
-      "serviceBays": "Select service bays"
+      "serviceBays": "Select service bays",
+      "allTechnicians": "All technicians",
+      "allServiceBays": "All service bays"
     },
     "resource": {
       "technician": "Employee",
@@ -461,6 +473,7 @@
       "startDate": "Start date",
       "startHour": "Start hour",
       "scheduledDuration": "Scheduled duration",
+      "endsAt": "Ends at",
       "selectOrderFirst": "Select an order first",
       "jobDescriptions": "Job descriptions",
       "addDescriptionLabel": "Add description",
@@ -530,6 +543,10 @@
     "title": "Appointments",
     "newAppointment": "New appointment",
     "today": "Today",
+    "filter": {
+      "statusAria": "Filter by appointment status",
+      "allStatuses": "All statuses"
+    },
     "prevWeekAria": "Previous week",
     "nextWeekAria": "Next week",
     "scheduleAppointment": "Schedule appointment",

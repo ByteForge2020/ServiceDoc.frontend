@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { useDndContext, useDroppable } from '@dnd-kit/core'
+import CarRepairIcon from '@mui/icons-material/CarRepair'
+import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
@@ -12,13 +14,19 @@ import {
   SLOT_MINUTES,
   SNAP_MINUTES,
 } from '../gridConstants'
+import { closedTimeColor } from '../entryAppearance'
 import type { PlacedEntry } from '../entrySegments'
 import type { CalendarEntry, CalendarRow } from '../types'
 import { ENTRY_ID_ATTRIBUTE, TIMELINE_ATTRIBUTE } from '../technicianUtils'
+import { useNowPlacementReady } from '../useShopNow'
 import { isOpenAt, type TimeRange } from '../workingHours'
 import { minutesToLabel, offsetXToMinutes, snapMinutes } from '../../../utils/timeGrid'
 import { AddActionsPopover } from './AddActionsPopover'
 import { CalendarEntryCard, type EntryLabels } from './CalendarEntryCard'
+import type { ResourceKind } from './WeekEntryCard'
+
+// Where in the visible width (from the left) the current time is kept when the timeline has to scroll to show it.
+const NOW_VIEW_SHARE = 0.7
 
 interface HoverState {
   rowId: string
@@ -56,6 +64,10 @@ export interface CalendarAddAction {
 
 interface ResourceGridProps {
   rows: CalendarRow[]
+  /** What a row is: decides the icon in front of its name. */
+  resourceKind: ResourceKind
+  /** The current time of day when the day shown is today (a "now" line is drawn), otherwise null. */
+  nowMinutes: number | null
   /** What is drawn: each entry with its part on the day shown. */
   placed: PlacedEntry[]
   /** The stretch of the day the grid draws. */
@@ -120,6 +132,8 @@ function TimelineDropRow({ rowId, width, clickable, children, onMouseMove, onMou
 /** The day grid shared by the calendars: one row per resource, entries positioned by their start time. */
 export function ResourceGrid({
   rows,
+  resourceKind,
+  nowMinutes,
   placed,
   timeRange,
   openHours,
@@ -127,7 +141,7 @@ export function ResourceGrid({
   isEntryEditable,
   canAdd,
   focusEntryId,
-  maxHeight = 'calc(100vh - 260px)',
+  maxHeight = 'calc(100vh - 328px)',
   emptyRowsText,
   addActions,
   entryLabels,
@@ -135,6 +149,9 @@ export function ResourceGrid({
   onDelete,
 }: ResourceGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const scrolledToNowRef = useRef(false)
+  const nowPlacementReady = useNowPlacementReady()
+  const RowIcon = resourceKind === 'serviceBay' ? CarRepairIcon : PersonOutlinedIcon
   const originMinutes = timeRange.startMinutes
   const dayWidth = (timeRange.endMinutes - originMinutes) * PX_PER_MINUTE
   const slotTicks = Array.from(
@@ -151,6 +168,10 @@ export function ResourceGrid({
   const [hover, setHover] = useState<HoverState | null>(null)
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const isDragging = useDndContext().active !== null
+  const nowLeft =
+    nowMinutes !== null && nowMinutes >= originMinutes && nowMinutes <= timeRange.endMinutes
+      ? (nowMinutes - originMinutes) * PX_PER_MINUTE
+      : null
 
   useEffect(() => {
     const container = scrollRef.current
@@ -162,8 +183,8 @@ export function ResourceGrid({
       ? container.querySelector<HTMLElement>(`[${ENTRY_ID_ATTRIBUTE}="${CSS.escape(focusEntryId)}"]`)
       : null
 
+    // Nothing to point at: the timeline stays where it is (a new one starts at the left, and may be scrolled to "now" below).
     if (!card) {
-      container.scrollLeft = 0
       return
     }
 
@@ -175,6 +196,19 @@ export function ResourceGrid({
     container.scrollLeft += cardRect.left + cardRect.width / 2 - visibleCenterX
     container.scrollTop += cardRect.top + cardRect.height / 2 - visibleCenterY
   }, [focusEntryId])
+
+  // Opening on today, the timeline scrolls only as far as it takes to show the current time (once: after that the
+  // scroll is the user's; an entry being focused has the say), so as much of the morning as possible stays in view.
+  useEffect(() => {
+    const container = scrollRef.current
+    if (!container || !nowPlacementReady || scrolledToNowRef.current || focusEntryId) {
+      return
+    }
+    scrolledToNowRef.current = true
+    if (nowLeft !== null) {
+      container.scrollLeft = Math.max(NAME_COLUMN_WIDTH + nowLeft - container.clientWidth * NOW_VIEW_SHARE, 0)
+    }
+  }, [nowLeft, nowPlacementReady, focusEntryId])
 
   /** The time under the pointer within a row's timeline, snapped. */
   function minutesAt(event: ReactMouseEvent<HTMLDivElement>): number {
@@ -279,12 +313,31 @@ export function ResourceGrid({
                   left: (minutes - originMinutes) * PX_PER_MINUTE + 4,
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  color: 'text.secondary',
+                  // Whole hours stand out from the half hours between them.
+                  color: minutes % 60 === 0 ? 'text.primary' : 'text.secondary',
+                  fontWeight: minutes % 60 === 0 ? 600 : 400,
+                  fontVariantNumeric: 'tabular-nums',
                 }}
               >
                 {minutesToLabel(minutes)}
               </Typography>
             ))}
+            {nowLeft !== null && (
+              <Box
+                aria-hidden
+                sx={{
+                  position: 'absolute',
+                  left: nowLeft,
+                  bottom: '-5px',
+                  width: '10px',
+                  height: '10px',
+                  borderRadius: '50%',
+                  bgcolor: 'now.main',
+                  transform: 'translateX(-5px)',
+                  zIndex: 1,
+                }}
+              />
+            )}
           </Box>
         </Box>
 
@@ -316,9 +369,26 @@ export function ResourceGrid({
                   borderColor: 'divider',
                   display: 'flex',
                   alignItems: 'center',
+                  gap: 1.5,
                   px: 2,
                 }}
               >
+                <Box
+                  aria-hidden
+                  sx={(theme) => ({
+                    width: 32,
+                    height: 32,
+                    flexShrink: 0,
+                    borderRadius: '8px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    bgcolor: alpha(theme.palette.primary.main, 0.1),
+                    color: 'primary.dark',
+                  })}
+                >
+                  <RowIcon fontSize="small" />
+                </Box>
                 <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
                   {row.name}
                 </Typography>
@@ -336,15 +406,15 @@ export function ResourceGrid({
                   <Box
                     key={span.startMinutes}
                     aria-hidden
-                    sx={{
+                    sx={(theme) => ({
                       position: 'absolute',
                       top: 0,
                       bottom: 0,
                       left: (span.startMinutes - originMinutes) * PX_PER_MINUTE,
                       width: (span.endMinutes - span.startMinutes) * PX_PER_MINUTE,
-                      bgcolor: 'action.hover',
+                      bgcolor: closedTimeColor(theme),
                       pointerEvents: 'none',
-                    }}
+                    })}
                   />
                 ))}
 
@@ -363,6 +433,24 @@ export function ResourceGrid({
                     highlighted={entry.id === focusEntryId}
                   />
                 ))}
+
+                {/* The current time: one line running down through all the rows (each draws its own part). */}
+                {nowLeft !== null && (
+                  <Box
+                    aria-hidden
+                    sx={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: '-1px',
+                      left: nowLeft,
+                      width: '2px',
+                      transform: 'translateX(-1px)',
+                      bgcolor: 'now.main',
+                      zIndex: 2,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                )}
 
                 {dropPlaceholder?.rowId === row.id && (
                   <Box

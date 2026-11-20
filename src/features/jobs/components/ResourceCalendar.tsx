@@ -22,12 +22,14 @@ import { isMultiPiece, placeEntriesOnDay, type EntrySegment } from '../entrySegm
 import { useDayTimeRange } from '../useDayTimeRange'
 import { useDragEdgeNavigation } from '../useDragEdgeNavigation'
 import { useEntryPlans } from '../useEntryPlans'
+import { nowMinutesOnDay, useShopNow } from '../useShopNow'
 import { isOpenAt } from '../workingHours'
 import { localDateAndMinutesToUtcIso, offsetXToMinutes, snapMinutes } from '../../../utils/timeGrid'
 import type { CalendarEntry, CalendarMode, CalendarRow } from '../types'
 import { CalendarEntryCardPreview, type EntryLabels } from './CalendarEntryCard'
 import { EdgeIndicator } from './EdgeIndicator'
 import { ResourceGrid, type CalendarAddAction } from './ResourceGrid'
+import type { ResourceKind } from './WeekEntryCard'
 
 interface DropTarget {
   rowId: string
@@ -36,6 +38,8 @@ interface DropTarget {
 
 export interface ResourceCalendarProps {
   rows: CalendarRow[]
+  /** What a row is (a technician or a service bay): decides the icon in front of its name. */
+  resourceKind: ResourceKind
   entries: CalendarEntry[]
   selectedDate: string
   /** Called when a dragged entry rests at a screen edge: moves the calendar one day back (-1) or forward (1). */
@@ -60,6 +64,7 @@ export interface ResourceCalendarProps {
  */
 export function ResourceCalendar({
   rows,
+  resourceKind,
   entries,
   selectedDate,
   onShiftDate,
@@ -75,6 +80,7 @@ export function ResourceCalendar({
   const { i18n } = useTranslation()
   const zone = useShopTimeZone()
   const theme = useTheme()
+  const now = useShopNow()
   const [draggedEntry, setDraggedEntry] = useState<CalendarEntry | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   // Set while dragging an entry that doesn't fit in one day: it is drawn as one cell (the duration is untouched).
@@ -213,6 +219,8 @@ export function ResourceCalendar({
       >
         <ResourceGrid
           rows={rows}
+          resourceKind={resourceKind}
+          nowMinutes={nowMinutesOnDay(now, selectedDate)}
           placed={placed}
           timeRange={timeRange}
           openHours={openHours}

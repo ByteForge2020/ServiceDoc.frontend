@@ -29,6 +29,8 @@ export interface CalendarTabProps {
   view?: CalendarView
   /** Called when a dragged entry rests at a screen edge: moves the calendar one day back (-1) or forward (1). */
   onShiftDate: (direction: -1 | 1) => void
+  /** Where the filter (which technicians / bays to show) is drawn: in the calendar's top bar. None: no filter. */
+  filterSlot?: HTMLElement | null
   mode?: CalendarMode
   /** Height the grid may grow to before it scrolls; defaults to a full page. */
   maxHeight?: string

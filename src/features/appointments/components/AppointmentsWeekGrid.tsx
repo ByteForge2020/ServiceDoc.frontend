@@ -128,7 +128,7 @@ export function AppointmentsWeekGrid({
     <Box
       sx={{
         overflow: 'auto',
-        maxHeight: 'calc(100vh - 260px)',
+        maxHeight: 'calc(100vh - 196px)',
         border: '1px solid',
         borderColor: 'divider',
         borderRadius: '12px',
