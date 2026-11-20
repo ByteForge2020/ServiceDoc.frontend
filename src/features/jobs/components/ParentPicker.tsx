@@ -84,6 +84,8 @@ interface ParentPickerProps {
   selectedParent: SlotParent | null
   /** Hides the "change" link: the selected work order or appointment is fixed. */
   locked?: boolean
+  /** Offers (and finds) only this kind: when an existing job or booking is edited it stays a work order's or an appointment's. */
+  onlyKind?: SlotParentKind
   onSelect: (parent: SlotParent) => void
   onChange: () => void
 }
@@ -93,14 +95,29 @@ interface ParentPickerProps {
  * recent appointments as chips (two separate lists), or a search over both (by number, customer or the vehicle's plate). The kind of what
  * was picked decides what is created. Converted appointments are not offered.
  */
-export function ParentPicker({ selectedParent, locked = false, onSelect, onChange }: ParentPickerProps) {
+export function ParentPicker({ selectedParent, locked = false, onlyKind, onSelect, onChange }: ParentPickerProps) {
   const { t } = useTranslation()
   const [inputValue, setInputValue] = useState('')
   const debouncedSearch = useDebouncedValue(inputValue, 300)
   const { data: recentOrders } = useRecentWorkOrdersQuery(CHIPS_PER_KIND)
   const { data: recentAppointments } = useRecentAppointmentsQuery(CHIPS_PER_KIND)
-  const { data: orderResults, isFetching: isFetchingOrders } = useWorkOrdersSearchQuery(debouncedSearch)
-  const { data: appointmentResults, isFetching: isFetchingAppointments } = useAppointmentsSearchQuery(debouncedSearch)
+  // An empty search is not run, so the kind that is not offered costs nothing.
+  const { data: orderResults, isFetching: isFetchingOrders } = useWorkOrdersSearchQuery(
+    onlyKind === 'appointment' ? '' : debouncedSearch,
+  )
+  const { data: appointmentResults, isFetching: isFetchingAppointments } = useAppointmentsSearchQuery(
+    onlyKind === 'order' ? '' : debouncedSearch,
+  )
+  const showOrders = onlyKind !== 'appointment'
+  const showAppointments = onlyKind !== 'order'
+  const label = (
+    <>
+      {t(onlyKind === 'order' ? 'slotForm.orderLabel' : onlyKind === 'appointment' ? 'slotForm.appointmentLabel' : 'slotForm.parentLabel')}
+      <Box component="span" sx={{ color: 'error.main' }}>
+        {' *'}
+      </Box>
+    </>
+  )
   const appointmentDetails = useAppointmentDetails()
 
   const isFetching = isFetchingOrders || isFetchingAppointments
@@ -121,7 +138,7 @@ export function ParentPicker({ selectedParent, locked = false, onSelect, onChang
     return (
       <Stack spacing={1}>
         <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-          {t('slotForm.parentLabel')}
+          {label}
         </Typography>
         <Box
           sx={{
@@ -153,10 +170,10 @@ export function ParentPicker({ selectedParent, locked = false, onSelect, onChang
   return (
     <Stack spacing={1.5}>
       <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-        {t('slotForm.parentLabel')}
+        {label}
       </Typography>
 
-      {(recentOrders?.length ?? 0) > 0 && (
+      {showOrders && (recentOrders?.length ?? 0) > 0 && (
         <Stack spacing={0.5}>
           <Typography variant="caption">{t('slotForm.recentOrders')}</Typography>
           <Stack direction="row" spacing={1} sx={{ minWidth: 0 }}>
@@ -176,7 +193,7 @@ export function ParentPicker({ selectedParent, locked = false, onSelect, onChang
         </Stack>
       )}
 
-      {(recentAppointments?.length ?? 0) > 0 && (
+      {showAppointments && (recentAppointments?.length ?? 0) > 0 && (
         <Stack spacing={0.5}>
           <Typography variant="caption">{t('slotForm.recentAppointments')}</Typography>
           <Stack direction="row" spacing={1} sx={{ minWidth: 0 }}>

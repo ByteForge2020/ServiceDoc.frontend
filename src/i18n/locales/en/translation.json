@@ -348,7 +348,41 @@
     "orderBadge": "Work order",
     "appointmentBadge": "Appointment",
     "change": "change",
-    "selectParentFirst": "Select a work order or an appointment first"
+    "selectParentFirst": "Select a work order or an appointment first",
+    "orderLabel": "Work order",
+    "appointmentLabel": "Appointment",
+    "parentLockedByLink": "The work order or appointment can't be changed: the linked jobs and the bay booking stay together.",
+    "linked": {
+      "bayLabel": "Service bay (optional)",
+      "bayPlaceholder": "Don't book a bay",
+      "none": "Don't book a bay",
+      "bayHint": "The time and duration apply to the bay booking too.",
+      "bayRemoved": "The bay booking will be deleted.",
+      "techniciansLabel": "Technicians (optional)",
+      "techniciansPlaceholder": "Don't assign technicians",
+      "techniciansHint": "Each technician gets a job for the same time.",
+      "techniciansRemoved": "The jobs of the removed technicians will be deleted."
+    }
+  },
+  "slotErrors": {
+    "technicianBusy": "This employee is already busy at this time.",
+    "technicianBusyNamed": "{{name}} is already busy at this time.",
+    "serviceBayBusy": "This service bay is already booked at this time."
+  },
+  "slotMove": {
+    "title": "Move the slot?",
+    "message": "The linked slots move with it, by the same time:",
+    "booking": "Service bay booking: {{name}}",
+    "job": "Job: {{name}}",
+    "confirm": "Move"
+  },
+  "slotDelete": {
+    "title": "What to delete?",
+    "jobMessage": "This job is in a slot together with a service bay booking. Delete only the job (the booking stays) or the whole slot: the booking and the jobs of all employees in it?",
+    "bookingMessage": "This booking is in a slot together with employees' jobs. Delete only the booking (their jobs stay) or the whole slot: the booking and the jobs of all employees in it?",
+    "onlyJob": "Delete only the job",
+    "onlyBooking": "Delete only the booking",
+    "wholeSlot": "Delete the whole slot"
   },
   "locationInfo": {
     "tabLabel": "Location info",
@@ -464,19 +498,11 @@
       "bookServiceBay": "Book service bay"
     },
     "addJobModal": {
-      "selectOrder": "Select Order",
-      "searchOrderPlaceholder": "Search for Order number",
-      "keepTyping": "Keep typing to search…",
-      "noResults": "No orders found",
-      "orderLabel": "Order #{{orderNumber}}",
-      "changeOrder": "change order",
       "startDate": "Start date",
       "startHour": "Start hour",
       "scheduledDuration": "Scheduled duration",
       "endsAt": "Ends at",
-      "selectOrderFirst": "Select an order first",
       "jobDescriptions": "Job descriptions",
-      "addDescriptionLabel": "Add description",
       "addDescriptionPlaceholder": "Select a service or type your own",
       "addCustomDescription": "Add \"{{name}}\"",
       "alreadyAdded": "Already added",
@@ -517,7 +543,6 @@
     }
   },
   "serviceBayBookings": {
-    "conflict": "This service bay is already booked at this time.",
     "menuAria": "Booking options",
     "edit": "Edit booking",
     "delete": "Delete booking",
@@ -628,17 +653,8 @@
     "somethingWentWrong": "Something went wrong."
   },
   "appointmentSlots": {
-    "picker": {
-      "selectAppointment": "Select appointment",
-      "searchPlaceholder": "Search by number, customer or license plate",
-      "keepTyping": "Keep typing to search…",
-      "noResults": "No appointments found",
-      "appointmentLabel": "Appointment {{number}}",
-      "changeAppointment": "change appointment"
-    },
     "form": {
       "addDescriptionPlaceholder": "Pick a reason for the visit or type your own",
-      "selectAppointmentFirst": "Select an appointment first",
       "noReasonsLeft": "The appointment has no more reasons. Type your own description."
     },
     "jobs": {

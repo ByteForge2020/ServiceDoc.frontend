@@ -23,6 +23,8 @@ export interface AppointmentJob {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: AppointmentSlotDescription[]
+  /** The bay of the booking this job is linked to (they were saved together); null when it has none. */
+  serviceBayId: string | null
   createdAt: string
 }
 
@@ -32,6 +34,8 @@ export interface CreateAppointmentJobPayload {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: AppointmentSlotDescriptionPayload[]
+  /** Books this bay for the same time too; null or absent books nothing. */
+  serviceBayId?: string | null
 }
 
 export interface UpdateAppointmentJobPayload {
@@ -40,11 +44,15 @@ export interface UpdateAppointmentJobPayload {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: AppointmentSlotDescriptionPayload[]
+  /** The bay of the linked booking: null removes the booking the job is linked to. */
+  serviceBayId?: string | null
 }
 
 export interface RescheduleAppointmentJobPayload {
   assignedUserId: string
   scheduledTime: string
+  /** Moves the rest of the slot (the linked bay booking and employees' jobs) by the same shift. */
+  moveLinked?: boolean
 }
 
 export interface AppointmentServiceBayBooking {
@@ -56,6 +64,8 @@ export interface AppointmentServiceBayBooking {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: AppointmentSlotDescription[]
+  /** The employees whose jobs are linked to this booking (they were saved together). */
+  technicianIds: string[]
   createdAt: string
 }
 
@@ -65,6 +75,8 @@ export interface CreateAppointmentServiceBayBookingPayload {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: AppointmentSlotDescriptionPayload[]
+  /** Gives each of these employees a job for the same time too. */
+  technicianIds?: string[]
 }
 
 export interface UpdateAppointmentServiceBayBookingPayload {
@@ -73,11 +85,15 @@ export interface UpdateAppointmentServiceBayBookingPayload {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: AppointmentSlotDescriptionPayload[]
+  /** The employees of the linked jobs: those left out lose their job, new ones get one. */
+  technicianIds?: string[]
 }
 
 export interface RescheduleAppointmentServiceBayBookingPayload {
   serviceBayId: string
   scheduledTime: string
+  /** Moves the rest of the slot (the linked bay booking and employees' jobs) by the same shift. */
+  moveLinked?: boolean
 }
 
 export function appointmentJobToCalendarEntry(job: AppointmentJob): CalendarEntry {
@@ -91,6 +107,7 @@ export function appointmentJobToCalendarEntry(job: AppointmentJob): CalendarEntr
     scheduledTime: job.scheduledTime,
     scheduledDurationMinutes: job.scheduledDurationMinutes,
     descriptions: job.descriptions,
+    hasLinked: job.serviceBayId !== null,
   }
 }
 
@@ -105,5 +122,6 @@ export function appointmentBookingToCalendarEntry(booking: AppointmentServiceBay
     scheduledTime: booking.scheduledTime,
     scheduledDurationMinutes: booking.scheduledDurationMinutes,
     descriptions: booking.descriptions,
+    hasLinked: booking.technicianIds.length > 0,
   }
 }

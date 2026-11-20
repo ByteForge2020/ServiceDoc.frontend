@@ -1,18 +1,11 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { jobsApi } from '../../api/jobsApi'
-import { workOrderKeys } from '../workOrders/queries'
-import type { CreateJobPayload, Job, RescheduleJobPayload, UpdateJobPayload } from './types'
+import { invalidateOrderSlotData } from './invalidateSlotData'
+import { jobsKeys } from './keys'
+import type { CreateJobPayload, DeleteSlotVariables, Job, RescheduleJobPayload, UpdateJobPayload } from './types'
 
-export const jobsKeys = {
-  all: ['jobs'] as const,
-  range: (from: string, to: string) => ['jobs', from, to] as const,
-}
-
-// The work orders list shows each order's jobs, so it has to follow every change made in the job calendar.
-function invalidateJobData(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: ['jobs'] })
-  queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
-}
+// The work orders list shows each order's jobs and bookings, and a job may be linked to a booking: see `invalidateOrderSlotData`.
+const invalidateJobData = invalidateOrderSlotData
 
 export function useJobsQuery(from: string, to: string) {
   return useQuery({
@@ -32,13 +25,13 @@ export function useRescheduleJobMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, assignedUserId, scheduledTime }: RescheduleJobVariables) =>
-      jobsApi.reschedule(id, { assignedUserId, scheduledTime }),
+    mutationFn: ({ id, assignedUserId, scheduledTime, moveLinked }: RescheduleJobVariables) =>
+      jobsApi.reschedule(id, { assignedUserId, scheduledTime, moveLinked }),
     onMutate: async ({ id, assignedUserId, assignedUserName, scheduledTime }) => {
-      await queryClient.cancelQueries({ queryKey: ['jobs'] })
-      const previous = queryClient.getQueriesData<Job[]>({ queryKey: ['jobs'] })
+      await queryClient.cancelQueries({ queryKey: jobsKeys.all })
+      const previous = queryClient.getQueriesData<Job[]>({ queryKey: jobsKeys.all })
 
-      queryClient.setQueriesData<Job[]>({ queryKey: ['jobs'] }, (jobs) =>
+      queryClient.setQueriesData<Job[]>({ queryKey: jobsKeys.all }, (jobs) =>
         jobs?.map((job) => (job.id === id ? { ...job, assignedUserId, assignedUserName, scheduledTime } : job)),
       )
 
@@ -73,7 +66,7 @@ export function useDeleteJobMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => jobsApi.delete(id),
+    mutationFn: ({ id, withLinked }: DeleteSlotVariables) => jobsApi.delete(id, withLinked),
     onSuccess: () => invalidateJobData(queryClient),
   })
 }

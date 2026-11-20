@@ -9,6 +9,8 @@ export interface ServiceBayBooking {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: JobDescription[]
+  /** The employees whose jobs are linked to this booking (they were saved together). */
+  technicianIds: string[]
   createdAt: string
 }
 
@@ -18,6 +20,8 @@ export interface CreateServiceBayBookingPayload {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: JobDescriptionPayload[]
+  /** Gives each of these employees a job for the same time too. */
+  technicianIds?: string[]
 }
 
 export interface UpdateServiceBayBookingPayload {
@@ -26,11 +30,15 @@ export interface UpdateServiceBayBookingPayload {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: JobDescriptionPayload[]
+  /** The employees of the linked jobs: those left out lose their job, new ones get one. */
+  technicianIds?: string[]
 }
 
 export interface RescheduleServiceBayBookingPayload {
   serviceBayId: string
   scheduledTime: string
+  /** Moves the rest of the slot (the linked bay booking and employees' jobs) by the same shift. */
+  moveLinked?: boolean
 }
 
 export function bookingToCalendarEntry(booking: ServiceBayBooking): CalendarEntry {
@@ -44,5 +52,6 @@ export function bookingToCalendarEntry(booking: ServiceBayBooking): CalendarEntr
     scheduledTime: booking.scheduledTime,
     scheduledDurationMinutes: booking.scheduledDurationMinutes,
     descriptions: booking.descriptions,
+    hasLinked: booking.technicianIds.length > 0,
   }
 }

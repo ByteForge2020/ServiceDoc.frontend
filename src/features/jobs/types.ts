@@ -66,6 +66,8 @@ export interface CalendarEntry {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: { id: string; name: string }[]
+  /** It is in a slot together with a bay booking (for a job) or with employees' jobs (for a booking): deleting can take them along. */
+  hasLinked: boolean
 }
 
 export interface JobDescription {
@@ -91,6 +93,8 @@ export interface Job {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: JobDescription[]
+  /** The bay of the service bay booking this job is linked to (they were saved together); null when it has none. */
+  serviceBayId: string | null
   createdAt: string
 }
 
@@ -105,6 +109,7 @@ export function jobToCalendarEntry(job: Job): CalendarEntry {
     scheduledTime: job.scheduledTime,
     scheduledDurationMinutes: job.scheduledDurationMinutes,
     descriptions: job.descriptions,
+    hasLinked: job.serviceBayId !== null,
   }
 }
 
@@ -114,11 +119,15 @@ export interface CreateJobPayload {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: JobDescriptionPayload[]
+  /** Books this bay for the same time too; null or absent books nothing. */
+  serviceBayId?: string | null
 }
 
 export interface RescheduleJobPayload {
   assignedUserId: string
   scheduledTime: string
+  /** Moves the rest of the slot (the linked bay booking and employees' jobs) by the same shift. */
+  moveLinked?: boolean
 }
 
 export interface UpdateJobPayload {
@@ -127,4 +136,12 @@ export interface UpdateJobPayload {
   scheduledTime: string
   scheduledDurationMinutes: number
   descriptions: JobDescriptionPayload[]
+  /** The bay of the linked booking: null removes the booking the job is linked to. */
+  serviceBayId?: string | null
+}
+
+/** What deleting a job or a service bay booking asks for: `withLinked` also deletes the rest of its slot. */
+export interface DeleteSlotVariables {
+  id: string
+  withLinked?: boolean
 }

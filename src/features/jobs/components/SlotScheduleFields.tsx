@@ -40,6 +40,7 @@ export function SlotScheduleFields({
           label={t('jobs.addJobModal.startDate')}
           value={startDate}
           onChange={(value) => value && onStartDateChange(value)}
+          format="dd.MM.yyyy"
           required
         />
         <AppTimeField

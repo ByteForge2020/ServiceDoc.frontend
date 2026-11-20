@@ -4,7 +4,8 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
-import { useConfirm } from '../../../app/confirm/useConfirm'
+import { useSlotDeleteConfirm } from '../useSlotDeleteConfirm'
+import { useSlotMoveConfirm } from '../useSlotMoveConfirm'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { EditAppointmentJobModal } from '../../appointmentSlots/components/EditAppointmentJobModal'
 import {
@@ -15,6 +16,7 @@ import {
 import { appointmentJobToCalendarEntry, type AppointmentJob } from '../../appointmentSlots/types'
 import { useTeamMembersQuery } from '../../settings/teamMembers/queries'
 import { useDeleteJobMutation, useJobsQuery, useRescheduleJobMutation } from '../queries'
+import { slotErrorMessage } from '../slotErrorMessage'
 import { useCalendarPreferencesStore } from '../calendarPreferencesStore'
 import { appointmentParent, orderParent } from '../slotParent'
 import { technicianDisplayName } from '../technicianUtils'
@@ -56,7 +58,8 @@ export function TechniciansTab({
 }: CalendarTabProps) {
   const { t } = useTranslation()
   const toasters = useToasters()
-  const confirm = useConfirm()
+  const confirmSlotDelete = useSlotDeleteConfirm()
+  const confirmSlotMove = useSlotMoveConfirm('job')
   const [addJobRequest, setAddJobRequest] = useState<AddJobRequest | null>(null)
   const [editingJob, setEditingJob] = useState<Job | null>(null)
   const [editingAppointmentJob, setEditingAppointmentJob] = useState<AppointmentJob | null>(null)
@@ -136,21 +139,22 @@ export function TechniciansTab({
   async function handleDelete(entry: CalendarEntry) {
     const isAppointment = entry.kind === 'appointment'
 
-    const confirmed = await confirm({
+    const choice = await confirmSlotDelete({
+      kind: 'job',
+      hasLinked: entry.hasLinked,
       message: isAppointment
         ? t('appointmentSlots.jobs.deleteConfirmMessage', { number: entry.parentNumber })
         : t('jobs.jobCard.deleteConfirmMessage', { orderNumber: entry.parentNumber }),
       confirmLabel: t('jobs.jobCard.deleteJob'),
-      destructive: true,
     })
 
-    if (!confirmed) {
+    if (!choice) {
       return
     }
 
     const mutation = isAppointment ? deleteAppointmentJobMutation : deleteJobMutation
 
-    mutation.mutate(entry.id, {
+    mutation.mutate({ id: entry.id, withLinked: choice.withLinked }, {
       onSuccess: () => {
         toasters.success(t('jobs.jobCard.deleteSuccess'))
         onDeleted?.()
@@ -161,22 +165,29 @@ export function TechniciansTab({
     })
   }
 
-  function handleMove({ entry, rowId, rowName, scheduledTime }: {
+  async function handleMove({ entry, rowId, rowName, scheduledTime }: {
     entry: CalendarEntry
     rowId: string
     rowName: string
     scheduledTime: string
   }) {
+    // A job in a slot takes its linked slots along; the window says which, and a cancel leaves everything in place.
+    const decision = await confirmSlotMove(entry)
+
+    if (!decision.proceed) {
+      return
+    }
+
     const mutation = entry.kind === 'appointment' ? rescheduleAppointmentJobMutation : rescheduleJobMutation
 
     mutation.mutate(
-      { id: entry.id, assignedUserId: rowId, assignedUserName: rowName, scheduledTime },
+      { id: entry.id, assignedUserId: rowId, assignedUserName: rowName, scheduledTime, moveLinked: decision.moveLinked },
       {
         onSuccess: () => {
           toasters.success(t('jobs.dragDrop.rescheduleSuccess'))
         },
         onError: (error) => {
-          toasters.error(extractErrorMessage(error, t('jobs.dragDrop.rescheduleError')))
+          toasters.error(slotErrorMessage(error, t('jobs.dragDrop.rescheduleError')))
         },
       },
     )

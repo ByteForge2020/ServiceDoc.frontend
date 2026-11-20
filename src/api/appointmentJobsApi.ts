@@ -25,7 +25,10 @@ export const appointmentJobsApi = {
     return apiClient.patch<AppointmentJob>(`${BASE_PATH}/${id}/schedule`, payload).then((res) => res.data)
   },
 
-  delete(id: string) {
-    return apiClient.delete<void>(`${BASE_PATH}/${id}`).then((res) => res.data)
+  /** `withLinked` takes the whole slot (the bay booking and the employees' jobs tied together) with it. */
+  delete(id: string, withLinked = false) {
+    return apiClient
+      .delete<void>(`${BASE_PATH}/${id}`, { params: withLinked ? { withLinked: true } : undefined })
+      .then((res) => res.data)
   },
 }

@@ -95,6 +95,8 @@ export interface JobSummary {
   assignedUserName: string
   scheduledTime: string
   scheduledDurationMinutes: number
+  /** The job is in a slot with a bay booking: deleting it can take the slot along. */
+  hasLinked: boolean
 }
 
 export interface ServiceBayBookingSummary {
@@ -105,6 +107,8 @@ export interface ServiceBayBookingSummary {
   descriptions: string[]
   scheduledTime: string
   scheduledDurationMinutes: number
+  /** The booking is in a slot with employees' jobs: deleting it can take the slot along. */
+  hasLinked: boolean
 }
 
 export interface WorkOrder {

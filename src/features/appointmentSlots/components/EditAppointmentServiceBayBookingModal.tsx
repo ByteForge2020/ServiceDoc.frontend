@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { utcIsoToMinutesOfDay } from '../../../utils/timeGrid'
-import { useServiceBayField } from '../../jobs/useResourceField'
-import { bookingErrorMessage } from '../../serviceBayBookings/bookingErrorMessage'
+import { SlotFormModal, type SlotFormValues } from '../../jobs/components/SlotFormModal'
+import { appointmentParent } from '../../jobs/slotParent'
+import { slotErrorMessage } from '../../jobs/slotErrorMessage'
+import { useLinkedTechniciansField, useServiceBayField } from '../../jobs/useResourceField'
 import { useUpdateAppointmentServiceBayBookingMutation } from '../queries'
 import type { AppointmentServiceBayBooking } from '../types'
-import { AppointmentSlotFormModal, type AppointmentSlotFormValues } from './AppointmentSlotFormModal'
 
 interface EditAppointmentServiceBayBookingModalProps {
   open: boolean
@@ -27,31 +28,50 @@ export function EditAppointmentServiceBayBookingModal({
   const zone = useShopTimeZone()
   const updateMutation = useUpdateAppointmentServiceBayBookingMutation(booking.id)
   const serviceBayField = useServiceBayField()
+  const techniciansField = useLinkedTechniciansField()
 
-  function handleSave({ resourceId, ...values }: AppointmentSlotFormValues) {
-    updateMutation.mutate({ ...values, serviceBayId: resourceId }, {
-      onSuccess: () => {
-        toasters.success(t('appointmentSlots.bookings.updateSuccess'))
-        onClose()
-        onUpdated?.()
+  function handleSave({ parent, resourceId, scheduledTime, scheduledDurationMinutes, descriptions, linkedIds }: SlotFormValues) {
+    updateMutation.mutate(
+      {
+        appointmentId: parent.id,
+        serviceBayId: resourceId,
+        scheduledTime,
+        scheduledDurationMinutes,
+        descriptions: descriptions.map(({ id, sourceId, name }) => ({ id, estimateMasterListId: sourceId, name })),
+        // The whole set of linked employees: the ones left out lose their job.
+        technicianIds: linkedIds,
       },
-      onError: (error) => {
-        toasters.error(bookingErrorMessage(error, t('appointmentSlots.bookings.updateError')))
+      {
+        onSuccess: () => {
+          toasters.success(t('appointmentSlots.bookings.updateSuccess'))
+          onClose()
+          onUpdated?.()
+        },
+        onError: (error) => {
+          toasters.error(slotErrorMessage(error, t('appointmentSlots.bookings.updateError')))
+        },
       },
-    })
+    )
   }
 
   return (
-    <AppointmentSlotFormModal
+    <SlotFormModal
       open={open}
       title={t('appointmentSlots.bookings.editTitle')}
-      initialAppointment={{ id: booking.appointmentId, number: booking.appointmentNumber }}
+      initialParent={appointmentParent({ id: booking.appointmentId, number: booking.appointmentNumber })}
+      onlyParentKind="appointment"
       resource={serviceBayField}
       initialResourceId={booking.serviceBayId}
+      linked={techniciansField}
+      initialLinkedIds={booking.technicianIds}
+      initialDescriptions={booking.descriptions.map(({ id, estimateMasterListId, name }) => ({
+        id,
+        sourceId: estimateMasterListId,
+        name,
+      }))}
       initialDateIso={DateTime.fromISO(booking.scheduledTime, { zone: 'utc' }).setZone(zone).toISODate()!}
       initialMinutes={utcIsoToMinutesOfDay(booking.scheduledTime, zone)}
       initialDurationMinutes={booking.scheduledDurationMinutes}
-      initialDescriptions={booking.descriptions}
       isSaving={updateMutation.isPending}
       onClose={onClose}
       onSave={handleSave}

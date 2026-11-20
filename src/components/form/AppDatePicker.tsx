@@ -12,9 +12,11 @@ export interface AppDatePickerProps {
   required?: boolean
   disabled?: boolean
   id?: string
+  /** The written form of the date, in Luxon tokens; defaults to the short "20/11/26". */
+  format?: string
 }
 
-export function AppDatePicker({ label, value, onChange, required, disabled, id }: AppDatePickerProps) {
+export function AppDatePicker({ label, value, onChange, required, disabled, id, format = 'dd/MM/yy' }: AppDatePickerProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
 
@@ -34,7 +36,7 @@ export function AppDatePicker({ label, value, onChange, required, disabled, id }
         value={value}
         onChange={onChange}
         disabled={disabled}
-        format="dd/MM/yy"
+        format={format}
         slotProps={{
           textField: {
             id: inputId,

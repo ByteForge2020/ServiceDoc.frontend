@@ -1,6 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { serviceBayBookingsApi } from '../../api/serviceBayBookingsApi'
-import { workOrderKeys } from '../workOrders/queries'
+import { invalidateOrderSlotData } from '../jobs/invalidateSlotData'
+import { serviceBayBookingKeys } from '../jobs/keys'
+import type { DeleteSlotVariables } from '../jobs/types'
 import type {
   CreateServiceBayBookingPayload,
   RescheduleServiceBayBookingPayload,
@@ -8,16 +10,8 @@ import type {
   UpdateServiceBayBookingPayload,
 } from './types'
 
-export const serviceBayBookingKeys = {
-  all: ['serviceBayBookings'] as const,
-  range: (from: string, to: string) => ['serviceBayBookings', from, to] as const,
-}
-
-// The work orders list shows each order's bookings, so it has to follow every change made in the calendar.
-function invalidateBookingData(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: serviceBayBookingKeys.all })
-  queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
-}
+// The work orders list shows each order's jobs and bookings, and a booking may be linked to jobs: see `invalidateOrderSlotData`.
+const invalidateBookingData = invalidateOrderSlotData
 
 export function useServiceBayBookingsQuery(from: string, to: string) {
   return useQuery({
@@ -37,8 +31,8 @@ export function useRescheduleServiceBayBookingMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, serviceBayId, scheduledTime }: RescheduleServiceBayBookingVariables) =>
-      serviceBayBookingsApi.reschedule(id, { serviceBayId, scheduledTime }),
+    mutationFn: ({ id, serviceBayId, scheduledTime, moveLinked }: RescheduleServiceBayBookingVariables) =>
+      serviceBayBookingsApi.reschedule(id, { serviceBayId, scheduledTime, moveLinked }),
     onMutate: async ({ id, serviceBayId, serviceBayName, scheduledTime }) => {
       await queryClient.cancelQueries({ queryKey: serviceBayBookingKeys.all })
       const previous = queryClient.getQueriesData<ServiceBayBooking[]>({ queryKey: serviceBayBookingKeys.all })
@@ -81,7 +75,7 @@ export function useDeleteServiceBayBookingMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => serviceBayBookingsApi.delete(id),
+    mutationFn: ({ id, withLinked }: DeleteSlotVariables) => serviceBayBookingsApi.delete(id, withLinked),
     onSuccess: () => invalidateBookingData(queryClient),
   })
 }

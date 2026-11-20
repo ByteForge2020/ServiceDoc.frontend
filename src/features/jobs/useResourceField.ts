@@ -37,3 +37,41 @@ export function useServiceBayField(): ResourceField {
 
   return { label: t('jobs.resource.serviceBay'), placeholder: t('jobs.resource.serviceBayPlaceholder'), options }
 }
+
+/**
+ * The optional second resource of the work forms: the service bay a job also books, or the employees a booking also
+ * gives a job. One save creates (or changes, or removes) the linked entries too, for the same time.
+ */
+export interface LinkedResourceField {
+  /** A booking can have several employees; a job has one bay. */
+  multiple: boolean
+  label: string
+  placeholder: string
+  options: FormSelectOption<string>[]
+}
+
+/** The bay a job books together with itself. */
+export function useLinkedServiceBayField(): LinkedResourceField {
+  const { t } = useTranslation()
+  const { options } = useServiceBayField()
+
+  return {
+    multiple: false,
+    label: t('slotForm.linked.bayLabel'),
+    placeholder: t('slotForm.linked.bayPlaceholder'),
+    options,
+  }
+}
+
+/** The employees a booking gives a job to together with itself. */
+export function useLinkedTechniciansField(): LinkedResourceField {
+  const { t } = useTranslation()
+  const { options } = useTechnicianField()
+
+  return {
+    multiple: true,
+    label: t('slotForm.linked.techniciansLabel'),
+    placeholder: t('slotForm.linked.techniciansPlaceholder'),
+    options,
+  }
+}

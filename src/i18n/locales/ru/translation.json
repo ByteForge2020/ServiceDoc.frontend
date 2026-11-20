@@ -350,7 +350,41 @@
     "orderBadge": "Заказ-наряд",
     "appointmentBadge": "Запись",
     "change": "изменить",
-    "selectParentFirst": "Сначала выберите заказ-наряд или запись"
+    "selectParentFirst": "Сначала выберите заказ-наряд или запись",
+    "orderLabel": "Заказ-наряд",
+    "appointmentLabel": "Запись",
+    "parentLockedByLink": "Заказ-наряд или запись нельзя сменить: связанные работы и бронь поста остаются вместе.",
+    "linked": {
+      "bayLabel": "Пост обслуживания (необязательно)",
+      "bayPlaceholder": "Не бронировать пост",
+      "none": "Не бронировать пост",
+      "bayHint": "Время и длительность применятся и к брони поста.",
+      "bayRemoved": "Бронь поста будет удалена.",
+      "techniciansLabel": "Техники (необязательно)",
+      "techniciansPlaceholder": "Не назначать техников",
+      "techniciansHint": "Каждому технику будет создана работа на это же время.",
+      "techniciansRemoved": "Работы снятых техников будут удалены."
+    }
+  },
+  "slotErrors": {
+    "technicianBusy": "Этот сотрудник уже занят в это время.",
+    "technicianBusyNamed": "{{name}} уже занят в это время.",
+    "serviceBayBusy": "Этот пост обслуживания уже занят в это время."
+  },
+  "slotMove": {
+    "title": "Перенести слот?",
+    "message": "Вместе с этим переносятся связанные слоты, на то же время:",
+    "booking": "Бронь поста: {{name}}",
+    "job": "Работа: {{name}}",
+    "confirm": "Перенести"
+  },
+  "slotDelete": {
+    "title": "Что удалить?",
+    "jobMessage": "Работа входит в слот вместе с бронью поста. Удалить только работу (бронь поста останется) или весь слот: бронь поста и работы всех техников в нём?",
+    "bookingMessage": "Бронь поста входит в слот вместе с работами техников. Удалить только бронь (работы техников останутся) или весь слот: бронь и работы всех техников в нём?",
+    "onlyJob": "Удалить только работу",
+    "onlyBooking": "Удалить только бронь",
+    "wholeSlot": "Удалить слот целиком"
   },
   "locationInfo": {
     "tabLabel": "Информация о локации",
@@ -466,19 +500,11 @@
       "bookServiceBay": "Забронировать пост"
     },
     "addJobModal": {
-      "selectOrder": "Выберите заказ",
-      "searchOrderPlaceholder": "Поиск по номеру заказа",
-      "keepTyping": "Продолжайте вводить для поиска…",
-      "noResults": "Заказы не найдены",
-      "orderLabel": "Заказ №{{orderNumber}}",
-      "changeOrder": "изменить заказ",
       "startDate": "Дата начала",
       "startHour": "Время начала",
       "scheduledDuration": "Плановая длительность",
       "endsAt": "Окончание",
-      "selectOrderFirst": "Сначала выберите заказ",
       "jobDescriptions": "Описания работ",
-      "addDescriptionLabel": "Добавить описание",
       "addDescriptionPlaceholder": "Выберите услугу или введите своё",
       "addCustomDescription": "Добавить «{{name}}»",
       "alreadyAdded": "Уже добавлено",
@@ -519,7 +545,6 @@
     }
   },
   "serviceBayBookings": {
-    "conflict": "Этот пост обслуживания уже занят в это время.",
     "menuAria": "Параметры бронирования",
     "edit": "Редактировать бронирование",
     "delete": "Удалить бронирование",
@@ -630,17 +655,8 @@
     "somethingWentWrong": "Что-то пошло не так."
   },
   "appointmentSlots": {
-    "picker": {
-      "selectAppointment": "Выберите запись",
-      "searchPlaceholder": "Поиск по номеру, клиенту или госномеру",
-      "keepTyping": "Продолжайте вводить для поиска…",
-      "noResults": "Записи не найдены",
-      "appointmentLabel": "Запись №{{number}}",
-      "changeAppointment": "изменить запись"
-    },
     "form": {
       "addDescriptionPlaceholder": "Выберите причину визита или введите своё",
-      "selectAppointmentFirst": "Сначала выберите запись",
       "noReasonsLeft": "В записи больше нет причин визита. Введите своё описание."
     },
     "jobs": {

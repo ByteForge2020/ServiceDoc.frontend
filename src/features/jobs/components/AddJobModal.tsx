@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { extractErrorMessage } from '../../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { useCreateAppointmentJobMutation } from '../../appointmentSlots/queries'
 import { useCreateJobMutation } from '../queries'
+import { slotErrorMessage } from '../slotErrorMessage'
 import type { SlotParent } from '../slotParent'
-import { useTechnicianField } from '../useResourceField'
+import { useLinkedServiceBayField, useTechnicianField } from '../useResourceField'
 import { SlotFormModal, type SlotFormValues } from './SlotFormModal'
 
 interface AddJobModalProps {
@@ -26,8 +26,9 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
   const createJobMutation = useCreateJobMutation()
   const createAppointmentJobMutation = useCreateAppointmentJobMutation()
   const technicianField = useTechnicianField()
+  const serviceBayField = useLinkedServiceBayField()
 
-  function handleSave({ parent, resourceId, scheduledTime, scheduledDurationMinutes, descriptions }: SlotFormValues) {
+  function handleSave({ parent, resourceId, scheduledTime, scheduledDurationMinutes, descriptions, linkedIds }: SlotFormValues) {
     const isOrder = parent.kind === 'order'
     const callbacks = {
       onSuccess: () => {
@@ -37,7 +38,7 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
       },
       onError: (error: unknown) => {
         toasters.error(
-          extractErrorMessage(error, t(isOrder ? 'jobs.addJobModal.createError' : 'appointmentSlots.jobs.createError')),
+          slotErrorMessage(error, t(isOrder ? 'jobs.addJobModal.createError' : 'appointmentSlots.jobs.createError')),
         )
       },
     }
@@ -50,6 +51,8 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
           scheduledTime,
           scheduledDurationMinutes,
           descriptions: descriptions.map(({ id, sourceId, name }) => ({ id, estimateItemId: sourceId, name })),
+          // The bay is booked for the same time too (none: nothing is booked).
+          serviceBayId: linkedIds[0] ?? null,
         },
         callbacks,
       )
@@ -61,6 +64,7 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
           scheduledTime,
           scheduledDurationMinutes,
           descriptions: descriptions.map(({ id, sourceId, name }) => ({ id, estimateMasterListId: sourceId, name })),
+          serviceBayId: linkedIds[0] ?? null,
         },
         callbacks,
       )
@@ -75,6 +79,7 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
       lockParent={lockedParent !== undefined}
       resource={technicianField}
       initialResourceId={technicianId}
+      linked={serviceBayField}
       initialDateIso={dateIso}
       initialMinutes={minutes}
       initialDurationMinutes={30}

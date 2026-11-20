@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { appointmentJobsApi } from '../../api/appointmentJobsApi'
 import { appointmentServiceBayBookingsApi } from '../../api/appointmentServiceBayBookingsApi'
 import { appointmentKeys } from '../appointments/queries'
+import type { DeleteSlotVariables } from '../jobs/types'
 import { appointmentBookingKeys, appointmentJobKeys } from './keys'
 import type {
   AppointmentJob,
@@ -14,16 +15,16 @@ import type {
   UpdateAppointmentServiceBayBookingPayload,
 } from './types'
 
-// The appointments page shows each appointment's slots, so it has to follow every change made in the calendar.
-function invalidateJobData(queryClient: QueryClient) {
+// The appointments page shows each appointment's slots, and an appointment's job may be linked to its booking (one
+// save creates, changes or removes both), so whichever is changed, all of them are reloaded.
+function invalidateSlotData(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: appointmentJobKeys.all })
-  queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
-}
-
-function invalidateBookingData(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: appointmentBookingKeys.all })
   queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
 }
+
+const invalidateJobData = invalidateSlotData
+const invalidateBookingData = invalidateSlotData
 
 export function useAppointmentJobsQuery(from: string, to: string) {
   return useQuery({
@@ -52,8 +53,8 @@ export function useRescheduleAppointmentJobMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, assignedUserId, scheduledTime }: RescheduleAppointmentJobVariables) =>
-      appointmentJobsApi.reschedule(id, { assignedUserId, scheduledTime }),
+    mutationFn: ({ id, assignedUserId, scheduledTime, moveLinked }: RescheduleAppointmentJobVariables) =>
+      appointmentJobsApi.reschedule(id, { assignedUserId, scheduledTime, moveLinked }),
     onMutate: async ({ id, assignedUserId, assignedUserName, scheduledTime }) => {
       await queryClient.cancelQueries({ queryKey: appointmentJobKeys.all })
       const previous = queryClient.getQueriesData<AppointmentJob[]>({ queryKey: appointmentJobKeys.all })
@@ -80,8 +81,8 @@ export function useRescheduleAppointmentServiceBayBookingMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, serviceBayId, scheduledTime }: RescheduleAppointmentBookingVariables) =>
-      appointmentServiceBayBookingsApi.reschedule(id, { serviceBayId, scheduledTime }),
+    mutationFn: ({ id, serviceBayId, scheduledTime, moveLinked }: RescheduleAppointmentBookingVariables) =>
+      appointmentServiceBayBookingsApi.reschedule(id, { serviceBayId, scheduledTime, moveLinked }),
     onMutate: async ({ id, serviceBayId, serviceBayName, scheduledTime }) => {
       await queryClient.cancelQueries({ queryKey: appointmentBookingKeys.all })
       const previous = queryClient.getQueriesData<AppointmentServiceBayBooking[]>({
@@ -126,7 +127,7 @@ export function useDeleteAppointmentJobMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => appointmentJobsApi.delete(id),
+    mutationFn: ({ id, withLinked }: DeleteSlotVariables) => appointmentJobsApi.delete(id, withLinked),
     onSuccess: () => invalidateJobData(queryClient),
   })
 }
@@ -154,7 +155,7 @@ export function useDeleteAppointmentServiceBayBookingMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => appointmentServiceBayBookingsApi.delete(id),
+    mutationFn: ({ id, withLinked }: DeleteSlotVariables) => appointmentServiceBayBookingsApi.delete(id, withLinked),
     onSuccess: () => invalidateBookingData(queryClient),
   })
 }

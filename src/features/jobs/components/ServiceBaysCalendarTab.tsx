@@ -3,7 +3,8 @@ import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { useConfirm } from '../../../app/confirm/useConfirm'
+import { useSlotDeleteConfirm } from '../useSlotDeleteConfirm'
+import { useSlotMoveConfirm } from '../useSlotMoveConfirm'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { EditAppointmentServiceBayBookingModal } from '../../appointmentSlots/components/EditAppointmentServiceBayBookingModal'
 import {
@@ -18,7 +19,6 @@ import {
 import { useServiceBaysQuery } from '../../settings/serviceBays/queries'
 import { AddServiceBayBookingModal } from '../../serviceBayBookings/components/AddServiceBayBookingModal'
 import { EditServiceBayBookingModal } from '../../serviceBayBookings/components/EditServiceBayBookingModal'
-import { bookingErrorMessage } from '../../serviceBayBookings/bookingErrorMessage'
 import {
   useDeleteServiceBayBookingMutation,
   useRescheduleServiceBayBookingMutation,
@@ -26,6 +26,7 @@ import {
 } from '../../serviceBayBookings/queries'
 import { bookingToCalendarEntry, type ServiceBayBooking } from '../../serviceBayBookings/types'
 import { useCalendarPreferencesStore } from '../calendarPreferencesStore'
+import { slotErrorMessage } from '../slotErrorMessage'
 import { appointmentParent, orderParent } from '../slotParent'
 import { useCalendarRange } from '../useCalendarRange'
 import { useFocusedEntryCheck } from '../useFocusedEntryCheck'
@@ -57,7 +58,8 @@ export function ServiceBaysCalendarTab({
 }: CalendarTabProps) {
   const { t } = useTranslation()
   const toasters = useToasters()
-  const confirm = useConfirm()
+  const confirmSlotDelete = useSlotDeleteConfirm()
+  const confirmSlotMove = useSlotMoveConfirm('booking')
   const [addRequest, setAddRequest] = useState<AddBookingRequest | null>(null)
   const [editingBooking, setEditingBooking] = useState<ServiceBayBooking | null>(null)
   const [editingAppointmentBooking, setEditingAppointmentBooking] = useState<AppointmentServiceBayBooking | null>(null)
@@ -141,47 +143,55 @@ export function ServiceBaysCalendarTab({
   async function handleDelete(entry: CalendarEntry) {
     const isAppointment = entry.kind === 'appointment'
 
-    const confirmed = await confirm({
+    const choice = await confirmSlotDelete({
+      kind: 'booking',
+      hasLinked: entry.hasLinked,
       message: isAppointment
         ? t('appointmentSlots.bookings.deleteConfirmMessage', { number: entry.parentNumber })
         : t('serviceBayBookings.deleteConfirmMessage', { orderNumber: entry.parentNumber }),
       confirmLabel: t('serviceBayBookings.delete'),
-      destructive: true,
     })
 
-    if (!confirmed) {
+    if (!choice) {
       return
     }
 
     const mutation = isAppointment ? deleteAppointmentMutation : deleteMutation
 
-    mutation.mutate(entry.id, {
+    mutation.mutate({ id: entry.id, withLinked: choice.withLinked }, {
       onSuccess: () => {
         toasters.success(t('serviceBayBookings.deleteSuccess'))
         onDeleted?.()
       },
       onError: (error) => {
-        toasters.error(bookingErrorMessage(error, t('serviceBayBookings.deleteError')))
+        toasters.error(slotErrorMessage(error, t('serviceBayBookings.deleteError')))
       },
     })
   }
 
-  function handleMove({ entry, rowId, rowName, scheduledTime }: {
+  async function handleMove({ entry, rowId, rowName, scheduledTime }: {
     entry: CalendarEntry
     rowId: string
     rowName: string
     scheduledTime: string
   }) {
+    // A booking in a slot takes the employees' jobs along; the window says which, and a cancel leaves everything in place.
+    const decision = await confirmSlotMove(entry)
+
+    if (!decision.proceed) {
+      return
+    }
+
     const mutation = entry.kind === 'appointment' ? rescheduleAppointmentMutation : rescheduleMutation
 
     mutation.mutate(
-      { id: entry.id, serviceBayId: rowId, serviceBayName: rowName, scheduledTime },
+      { id: entry.id, serviceBayId: rowId, serviceBayName: rowName, scheduledTime, moveLinked: decision.moveLinked },
       {
         onSuccess: () => {
           toasters.success(t('serviceBayBookings.dragDrop.rescheduleSuccess'))
         },
         onError: (error) => {
-          toasters.error(bookingErrorMessage(error, t('serviceBayBookings.dragDrop.rescheduleError')))
+          toasters.error(slotErrorMessage(error, t('serviceBayBookings.dragDrop.rescheduleError')))
         },
       },
     )

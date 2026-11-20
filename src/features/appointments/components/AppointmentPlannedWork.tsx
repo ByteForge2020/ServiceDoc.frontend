@@ -13,7 +13,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
-import { useConfirm } from '../../../app/confirm/useConfirm'
+import { useSlotDeleteConfirm } from '../../jobs/useSlotDeleteConfirm'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { formatScheduledRange } from '../../../utils/timeGrid'
@@ -37,7 +37,7 @@ interface AppointmentPlannedWorkProps {
 export function AppointmentPlannedWork({ appointment }: AppointmentPlannedWorkProps) {
   const { t } = useTranslation()
   const toasters = useToasters()
-  const confirm = useConfirm()
+  const confirmSlotDelete = useSlotDeleteConfirm()
   const [calendarTarget, setCalendarTarget] = useState<JobsCalendarDialogTarget | null>(null)
   const deleteJobMutation = useDeleteAppointmentJobMutation()
   const deleteBookingMutation = useDeleteAppointmentServiceBayBookingMutation()
@@ -60,22 +60,23 @@ export function AppointmentPlannedWork({ appointment }: AppointmentPlannedWorkPr
     reasons: appointment.reasons,
   }
 
-  async function handleDelete(isBooking: boolean, id: string) {
-    const confirmed = await confirm({
+  async function handleDelete(isBooking: boolean, id: string, hasLinked: boolean) {
+    const choice = await confirmSlotDelete({
+      kind: isBooking ? 'booking' : 'job',
+      hasLinked,
       message: t(isBooking ? 'appointmentSlots.bookings.deleteConfirmMessage' : 'appointmentSlots.jobs.deleteConfirmMessage', {
         number: appointment.number,
       }),
       confirmLabel: t(isBooking ? 'serviceBayBookings.delete' : 'jobs.jobCard.deleteJob'),
-      destructive: true,
     })
 
-    if (!confirmed) {
+    if (!choice) {
       return
     }
 
     const mutation = isBooking ? deleteBookingMutation : deleteJobMutation
 
-    mutation.mutate(id, {
+    mutation.mutate({ id, withLinked: choice.withLinked }, {
       onSuccess: () => {
         toasters.success(t(isBooking ? 'serviceBayBookings.deleteSuccess' : 'jobs.jobCard.deleteSuccess'))
       },
@@ -131,7 +132,7 @@ export function AppointmentPlannedWork({ appointment }: AppointmentPlannedWorkPr
           deleteLabel={t('jobs.jobCard.deleteJob')}
           readOnly={isConverted}
           onEdit={() => setCalendarTarget({ kind: 'editAppointmentJob', jobId: job.id, scheduledTime: job.scheduledTime })}
-          onDelete={() => handleDelete(false, job.id)}
+          onDelete={() => handleDelete(false, job.id, job.hasLinked)}
         />
       ))}
 
@@ -157,7 +158,7 @@ export function AppointmentPlannedWork({ appointment }: AppointmentPlannedWorkPr
               scheduledTime: booking.scheduledTime,
             })
           }
-          onDelete={() => handleDelete(true, booking.id)}
+          onDelete={() => handleDelete(true, booking.id, booking.hasLinked)}
         />
       ))}
 

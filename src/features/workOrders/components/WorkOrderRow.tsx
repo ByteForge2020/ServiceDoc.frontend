@@ -10,13 +10,13 @@ import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { extractErrorMessage } from '../../../api/errorMessage'
-import { useConfirm } from '../../../app/confirm/useConfirm'
+import { useSlotDeleteConfirm } from '../../jobs/useSlotDeleteConfirm'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { formatShopDateTime } from '../../../utils/formatShopDateTime'
 import { JobsCalendarDialog, type JobsCalendarDialogTarget } from '../../jobs/components/JobsCalendarDialog'
 import { useDeleteJobMutation } from '../../jobs/queries'
-import { bookingErrorMessage } from '../../serviceBayBookings/bookingErrorMessage'
+import { slotErrorMessage } from '../../jobs/slotErrorMessage'
 import { useDeleteServiceBayBookingMutation } from '../../serviceBayBookings/queries'
 import type { JobSummary, ServiceBayBookingSummary, WorkOrder } from '../types'
 import { WorkOrderBookingTile } from './WorkOrderBookingTile'
@@ -46,7 +46,7 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
   const navigate = useNavigate()
   const zone = useShopTimeZone()
   const toasters = useToasters()
-  const confirm = useConfirm()
+  const confirmSlotDelete = useSlotDeleteConfirm()
   const deleteJobMutation = useDeleteJobMutation()
   const deleteBookingMutation = useDeleteServiceBayBookingMutation()
   const [open, setOpen] = useState(false)
@@ -55,38 +55,40 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
   const order = { id: workOrder.id, orderNumber: workOrder.orderNumber }
 
   async function handleDeleteBooking(booking: ServiceBayBookingSummary) {
-    const confirmed = await confirm({
+    const choice = await confirmSlotDelete({
+      kind: 'booking',
+      hasLinked: booking.hasLinked,
       message: t('serviceBayBookings.deleteConfirmMessage', { orderNumber: workOrder.orderNumber }),
       confirmLabel: t('serviceBayBookings.delete'),
-      destructive: true,
     })
 
-    if (!confirmed) {
+    if (!choice) {
       return
     }
 
-    deleteBookingMutation.mutate(booking.id, {
+    deleteBookingMutation.mutate({ id: booking.id, withLinked: choice.withLinked }, {
       onSuccess: () => {
         toasters.success(t('serviceBayBookings.deleteSuccess'))
       },
       onError: (error) => {
-        toasters.error(bookingErrorMessage(error, t('serviceBayBookings.deleteError')))
+        toasters.error(slotErrorMessage(error, t('serviceBayBookings.deleteError')))
       },
     })
   }
 
   async function handleDeleteJob(job: JobSummary) {
-    const confirmed = await confirm({
+    const choice = await confirmSlotDelete({
+      kind: 'job',
+      hasLinked: job.hasLinked,
       message: t('jobs.jobCard.deleteConfirmMessage', { orderNumber: workOrder.orderNumber }),
       confirmLabel: t('jobs.jobCard.deleteJob'),
-      destructive: true,
     })
 
-    if (!confirmed) {
+    if (!choice) {
       return
     }
 
-    deleteJobMutation.mutate(job.id, {
+    deleteJobMutation.mutate({ id: job.id, withLinked: choice.withLinked }, {
       onSuccess: () => {
         toasters.success(t('jobs.jobCard.deleteSuccess'))
       },

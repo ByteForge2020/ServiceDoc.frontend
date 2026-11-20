@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import Autocomplete from '@mui/material/Autocomplete'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import { FormTextField } from '../../../components/form/FormTextField'
 
 /** A description in the form: `id` is the server id of a saved one (null while new); `key` identifies it in the list. */
 export interface JobDescriptionDraft {
@@ -59,6 +59,7 @@ export function JobDescriptionsField({
   onChange,
 }: JobDescriptionsFieldProps) {
   const { t } = useTranslation()
+  const headingId = useId()
   const [inputValue, setInputValue] = useState('')
 
   const query = normalize(inputValue)
@@ -98,7 +99,12 @@ export function JobDescriptionsField({
   }
 
   return (
-    <Stack spacing={2}>
+    // One section: its heading names the field, and what has been added is listed right under it.
+    <Stack spacing={1.5}>
+      <Typography id={headingId} variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+        {t('jobs.addJobModal.jobDescriptions')}
+      </Typography>
+
       <Autocomplete<Option, false, false, false>
         value={null}
         inputValue={inputValue}
@@ -132,41 +138,44 @@ export function JobDescriptionsField({
           )
         }
         renderInput={(params) => (
-          <FormTextField {...params} label={t('jobs.addJobModal.addDescriptionLabel')} placeholder={placeholder} />
+          <TextField
+            {...params}
+            variant="outlined"
+            fullWidth
+            placeholder={placeholder}
+            slotProps={{
+              ...params.slotProps,
+              htmlInput: { ...params.slotProps.htmlInput, 'aria-labelledby': headingId },
+            }}
+          />
         )}
       />
 
-      <Stack spacing={1}>
-        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-          {t('jobs.addJobModal.jobDescriptions')}
+      {descriptions.length === 0 ? (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {t('jobs.addJobModal.noDescriptions')}
         </Typography>
-
-        {descriptions.length === 0 ? (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('jobs.addJobModal.noDescriptions')}
-          </Typography>
-        ) : (
-          <Box component="ul" sx={{ m: 0, pl: 3, listStyleType: 'disc' }}>
-            {descriptions.map((description) => (
-              <Box key={description.key} component="li" sx={{ display: 'list-item', py: '2px' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                  <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                    {description.name}
-                  </Typography>
-                  <IconButton
-                    size="small"
-                    aria-label={t('jobs.addJobModal.removeDescriptionAria')}
-                    onClick={() => handleRemove(description.key)}
-                    sx={{ flexShrink: 0 }}
-                  >
-                    <DeleteOutlinedIcon fontSize="small" />
-                  </IconButton>
-                </Box>
+      ) : (
+        <Box component="ul" sx={{ m: 0, pl: 3, listStyleType: 'disc' }}>
+          {descriptions.map((description) => (
+            <Box key={description.key} component="li" sx={{ display: 'list-item', py: '2px' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                  {description.name}
+                </Typography>
+                <IconButton
+                  size="small"
+                  aria-label={t('jobs.addJobModal.removeDescriptionAria')}
+                  onClick={() => handleRemove(description.key)}
+                  sx={{ flexShrink: 0 }}
+                >
+                  <DeleteOutlinedIcon fontSize="small" />
+                </IconButton>
               </Box>
-            ))}
-          </Box>
-        )}
-      </Stack>
+            </Box>
+          ))}
+        </Box>
+      )}
     </Stack>
   )
 }

@@ -38,6 +38,8 @@ export interface AppointmentJobSummary {
   assignedUserName: string
   scheduledTime: string
   scheduledDurationMinutes: number
+  /** The job is in a slot with a bay booking: deleting it can take the slot along. */
+  hasLinked: boolean
 }
 
 export interface AppointmentServiceBayBookingSummary {
@@ -47,6 +49,8 @@ export interface AppointmentServiceBayBookingSummary {
   descriptions: string[]
   scheduledTime: string
   scheduledDurationMinutes: number
+  /** The booking is in a slot with employees' jobs: deleting it can take the slot along. */
+  hasLinked: boolean
 }
 
 /** An appointment as offered when choosing which one to book time for (the picker, or the fixed appointment of a calendar). */
