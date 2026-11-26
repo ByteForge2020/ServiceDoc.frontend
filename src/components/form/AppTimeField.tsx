@@ -21,6 +21,8 @@ export interface AppTimeFieldProps {
   maxHour?: number
   required?: boolean
   disabled?: boolean
+  /** The value is not acceptable: the box is drawn red. */
+  error?: boolean
   id?: string
 }
 
@@ -142,6 +144,7 @@ export function AppTimeField({
   maxHour = 23,
   required,
   disabled,
+  error = false,
   id,
 }: AppTimeFieldProps) {
   const { t } = useTranslation()
@@ -361,13 +364,17 @@ export function AppTimeField({
               boxSizing: 'border-box',
               borderRadius: '8px',
               border: '1px solid',
-              borderColor: focused ? 'primary.main' : 'divider',
-              boxShadow: focused ? (theme) => `0 0 0 3px ${alpha(theme.palette.primary.main, 0.15)}` : 'none',
+              borderColor: error ? 'error.main' : focused ? 'primary.main' : 'divider',
+              boxShadow: focused
+                ? (theme) => `0 0 0 3px ${alpha(error ? theme.palette.error.main : theme.palette.primary.main, 0.15)}`
+                : 'none',
               backgroundColor: 'background.paper',
               opacity: disabled ? 0.5 : 1,
               pl: '14px',
               pr: '4px',
-              '&:hover': { borderColor: focused ? 'primary.main' : disabled ? 'divider' : 'text.disabled' },
+              '&:hover': {
+                borderColor: error ? 'error.main' : focused ? 'primary.main' : disabled ? 'divider' : 'text.disabled',
+              },
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'baseline' }}>
@@ -375,6 +382,7 @@ export function AppTimeField({
                 id={inputId}
                 component="input"
                 aria-labelledby={labelledBy}
+                aria-invalid={error || undefined}
                 ref={hourRef}
                 value={hourText}
                 disabled={disabled}
@@ -393,6 +401,7 @@ export function AppTimeField({
               <Box
                 component="input"
                 aria-labelledby={labelledBy}
+                aria-invalid={error || undefined}
                 ref={minuteRef}
                 value={minuteText}
                 disabled={disabled}

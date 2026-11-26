@@ -60,10 +60,17 @@ export function AppointmentPlannedWork({ appointment }: AppointmentPlannedWorkPr
     reasons: appointment.reasons,
   }
 
-  async function handleDelete(isBooking: boolean, id: string, hasLinked: boolean) {
+  async function handleDelete(
+    isBooking: boolean,
+    id: string,
+    hasLinked: boolean,
+    slotMates?: { otherTechnicianNames?: string[]; serviceBayName?: string },
+  ) {
     const choice = await confirmSlotDelete({
       kind: isBooking ? 'booking' : 'job',
       hasLinked,
+      otherTechnicianNames: slotMates?.otherTechnicianNames,
+      serviceBayName: slotMates?.serviceBayName,
       message: t(isBooking ? 'appointmentSlots.bookings.deleteConfirmMessage' : 'appointmentSlots.jobs.deleteConfirmMessage', {
         number: appointment.number,
       }),
@@ -132,7 +139,7 @@ export function AppointmentPlannedWork({ appointment }: AppointmentPlannedWorkPr
           deleteLabel={t('jobs.jobCard.deleteJob')}
           readOnly={isConverted}
           onEdit={() => setCalendarTarget({ kind: 'editAppointmentJob', jobId: job.id, scheduledTime: job.scheduledTime })}
-          onDelete={() => handleDelete(false, job.id, job.hasLinked)}
+          onDelete={() => handleDelete(false, job.id, job.hasLinked, job)}
         />
       ))}
 

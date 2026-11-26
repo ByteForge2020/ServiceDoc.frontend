@@ -97,6 +97,10 @@ export interface JobSummary {
   scheduledDurationMinutes: number
   /** The job is in a slot with a bay booking: deleting it can take the slot along. */
   hasLinked: boolean
+  /** The other employees who have a job in the same slot: deleting the slot takes their jobs along. */
+  otherTechnicianNames?: string[]
+  /** The name of the bay booked in the same slot. */
+  serviceBayName?: string
 }
 
 export interface ServiceBayBookingSummary {

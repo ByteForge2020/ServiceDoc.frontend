@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import type { DaySchedule } from '../../api/appointmentSettingsApi'
 import type { CalendarEntry } from './types'
-import { isOpenAt, openHoursOf, type ScheduledSpan, type TimeRange } from './workingHours'
+import type { ScheduledSpan, TimeRange } from './workingHours'
 
 /**
  * The part of an entry that falls on one day. A planned duration counts working hours only: the time the shop is
@@ -22,8 +22,6 @@ export interface EntrySegment {
   rangeLabel: string
   /** The entry is an overtime job: drawn straight through the closed time, never stretching the time scale. */
   isOvertime: boolean
-  /** The entry starts outside the working hours of its row (on its start day): an overtime job like that is not dragged. */
-  startsInClosedTime: boolean
   /** Where the whole entry starts and ends, as text with the date ("24 нояб., 16:00"), and as dates; the same on each segment. */
   startLabel: string
   endLabel: string
@@ -49,7 +47,6 @@ export interface EntryPlan {
   intervals: WorkInterval[]
   rangeLabel: string
   isOvertime: boolean
-  startsInClosedTime: boolean
   startLabel: string
   endLabel: string
   startDateIso: string
@@ -78,16 +75,60 @@ function clockIntervals(start: DateTime, durationMinutes: number): WorkInterval[
   return intervals
 }
 
+function openDaysOf(schedule: DaySchedule[] | undefined): Map<number, DaySchedule> {
+  return new Map(
+    (schedule ?? [])
+      .filter((day) => day.isEnabled && day.openingTimeMinutes < day.closingTimeMinutes)
+      .map((day) => [day.dayOfWeek, day]),
+  )
+}
+
+/** The working hours between `start` and `until`: where a booking that holds its bay up to `until` is drawn. */
+function workIntervalsUntil(start: DateTime, until: DateTime, schedule: DaySchedule[] | undefined): WorkInterval[] {
+  const openDays = openDaysOf(schedule)
+
+  if (openDays.size === 0) {
+    return clockIntervals(start, minutesBetween(start, until))
+  }
+
+  const intervals: WorkInterval[] = []
+
+  let day = start.startOf('day')
+  for (let walked = 0; walked < MAX_DAYS_WALKED && day < until; walked++, day = day.plus({ days: 1 }).startOf('day')) {
+    // Sunday is 0 in the settings; luxon counts it as 7.
+    const openDay = openDays.get(day.weekday % 7)
+    if (!openDay) {
+      continue
+    }
+
+    const open = day.plus({ minutes: openDay.openingTimeMinutes })
+    const close = day.plus({ minutes: openDay.closingTimeMinutes })
+    const from = start > open ? start : open
+    const to = until < close ? until : close
+    if (from >= to) {
+      continue
+    }
+
+    const startMinutes = minutesBetween(day, from)
+    intervals.push({ dateIso: day.toISODate()!, startMinutes, endMinutes: startMinutes + minutesBetween(from, to) })
+  }
+
+  return intervals
+}
+
+/** When the last of the intervals ends. */
+function endOf(intervals: WorkInterval[], zone: string): DateTime | null {
+  const last = intervals[intervals.length - 1]
+
+  return last ? DateTime.fromISO(last.dateIso, { zone }).plus({ minutes: last.endMinutes }) : null
+}
+
 /**
  * Counts `durationMinutes` of work from `start` through the shop's working hours. Work starts at `start`, or at the
  * next opening when that is outside them. Without any working day it runs on the clock.
  */
 function workIntervals(start: DateTime, durationMinutes: number, schedule: DaySchedule[] | undefined): WorkInterval[] {
-  const openDays = new Map(
-    (schedule ?? [])
-      .filter((day) => day.isEnabled && day.openingTimeMinutes < day.closingTimeMinutes)
-      .map((day) => [day.dayOfWeek, day]),
-  )
+  const openDays = openDaysOf(schedule)
 
   if (openDays.size === 0) {
     return clockIntervals(start, durationMinutes)
@@ -143,17 +184,6 @@ function describeSpan(
   }
 }
 
-/** Whether `start` falls outside the open hours of its day in `schedule` (not known yet: no). */
-function startsInClosedTime(start: DateTime, schedule: DaySchedule[] | undefined): boolean {
-  if (!schedule) {
-    return false
-  }
-
-  // Sunday is 0 in the settings; luxon counts it as 7.
-  const open = openHoursOf(schedule.find((day) => day.dayOfWeek === start.weekday % 7))
-  return !isOpenAt(open, start.hour * 60 + start.minute)
-}
-
 /**
  * Where work booked from `start` really begins and ends once the closed time is skipped: it begins at `start`, or at the
  * next opening when `start` is outside the working hours. Counted exactly as the calendars draw it (and the server
@@ -207,9 +237,20 @@ export function planEntries(entries: CalendarEntry[], schedule: EntrySchedule, z
       const start = DateTime.fromISO(entry.scheduledTime, { zone: 'utc' }).setZone(zone)
       const entrySchedule = typeof schedule === 'function' ? schedule(entry) : schedule
       // An overtime job runs straight through on the clock: the closed time does not pause it.
-      const intervals = entry.isOvertime
+      const ownIntervals = entry.isOvertime
         ? clockIntervals(start, entry.scheduledDurationMinutes)
         : workIntervals(start, entry.scheduledDurationMinutes, entrySchedule)
+
+      // A booking holds its bay until the last employee of its slot is done, which can be later than its own end.
+      const until = entry.occupiedUntil ? DateTime.fromISO(entry.occupiedUntil, { zone: 'utc' }).setZone(zone) : null
+      const heldIntervals = !until
+        ? []
+        : entry.isOvertime
+          ? clockIntervals(start, minutesBetween(start, until))
+          : workIntervalsUntil(start, until, entrySchedule)
+      const heldEnd = endOf(heldIntervals, zone)
+      const ownEnd = endOf(ownIntervals, zone)
+      const intervals = heldEnd && (!ownEnd || heldEnd > ownEnd) ? heldIntervals : ownIntervals
 
       return [
         entry.id,
@@ -217,7 +258,6 @@ export function planEntries(entries: CalendarEntry[], schedule: EntrySchedule, z
           intervals,
           ...describeSpan(intervals.length > 0 ? intervals : clockIntervals(start, 1), zone),
           isOvertime: entry.isOvertime,
-          startsInClosedTime: startsInClosedTime(start, entrySchedule),
         },
       ]
     }),
@@ -248,7 +288,6 @@ export function placeEntriesOnDay(
                 continuesAfter: index < plan.intervals.length - 1,
                 rangeLabel: plan.rangeLabel,
                 isOvertime: plan.isOvertime,
-                startsInClosedTime: plan.startsInClosedTime,
                 startLabel: plan.startLabel,
                 endLabel: plan.endLabel,
                 startDateIso: plan.startDateIso,

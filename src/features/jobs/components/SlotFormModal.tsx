@@ -17,6 +17,7 @@ import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { FormMultiSelect } from '../../../components/form/FormMultiSelect'
 import { FormSelect } from '../../../components/form/FormSelect'
 import { useAppointmentQuery } from '../../appointments/queries'
+import { useStartInClosedTime } from '../useStartInClosedTime'
 import { useTechnicianSchedules } from '../useTechnicianSchedules'
 import { useEstimateMasterListItemsQuery } from '../../workOrders/estimateMasterListQueries'
 import { useWorkOrderQuery } from '../../workOrders/queries'
@@ -199,8 +200,13 @@ export function SlotFormModal({
   const parentLocked = lockParent || linkedAtStart
   const hasRemovedLinked = initialLinkedIds.some((id) => !linkedIds.includes(id))
 
+  // The same hours the schedule fields count the end by: the employee's of a job, else the location's.
+  const scheduleHours = linked.multiple ? undefined : technicianSchedules?.get(resourceId)
+  const countsOnClock = (allowOvertime && isOvertime) || followsOvertime
+  const startsInClosedTime = useStartInClosedTime(startDate, startMinutes, scheduleHours, countsOnClock)
+
   // An empty list of descriptions is valid.
-  const canSave = !!parent && resourceId !== '' && startDate.isValid && durationMinutes > 0
+  const canSave = !!parent && resourceId !== '' && startDate.isValid && durationMinutes > 0 && !startsInClosedTime
 
   // Services and reasons belong to one parent, so they are dropped when it changes; custom descriptions stay.
   function dropPickedDescriptions() {
@@ -326,10 +332,18 @@ export function SlotFormModal({
               startDate={startDate}
               startMinutes={startMinutes}
               durationMinutes={durationMinutes}
-              schedule={linked.multiple ? undefined : technicianSchedules?.get(resourceId)}
-              overtime={(allowOvertime && isOvertime) || followsOvertime}
+              schedule={scheduleHours}
+              overtime={countsOnClock}
               overtimeHint={allowOvertime}
               endNote={followsOvertime ? <BayOvertimeInfo hasLinked={linkedIds.length > 0} /> : undefined}
+              employees={
+                linked.multiple
+                  ? linkedIds.map((id) => ({
+                      name: linked.options.find((option) => option.value === id)?.label ?? '',
+                      schedule: technicianSchedules?.get(id),
+                    }))
+                  : undefined
+              }
               onStartDateChange={setStartDate}
               onStartMinutesChange={setStartMinutes}
               onDurationMinutesChange={handleDurationChange}
@@ -349,7 +363,7 @@ export function SlotFormModal({
                 />
                 {isOvertime && (
                   <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
-                    {t('overtime.hint')}
+                    {t(linkedIds.length > 0 ? 'overtime.hintLinked' : 'overtime.hint')}
                   </Typography>
                 )}
               </Box>

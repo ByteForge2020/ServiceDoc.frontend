@@ -6,6 +6,10 @@ import i18n from '../../i18n'
 // `ServiceBayAvailability`. The employee's name follows a colon when it is known.
 const TECHNICIAN_BUSY = /^Technician is already busy at this time(?::\s*(.+))?$/s
 const BAY_BUSY = /^Service bay is already booked at this time/
+// `WorkOrderClosing.ClosedMessage` and the `ParentLockedMessage` of `OrderSlotGroups` / `AppointmentSlotGroups`.
+const ORDER_CLOSED = /^Work order is closed/
+const PARENT_LOCKED_ORDER = /^A job or booking linked to others can't be moved to another order/
+const PARENT_LOCKED_APPOINTMENT = /^A job or booking linked to others can't be moved to another appointment/
 
 /**
  * One message for every save of a job or a service bay booking (add, edit, drag and drop): a 409 is turned into
@@ -24,6 +28,18 @@ export function slotErrorMessage(error: unknown, fallback: string): string {
 
     if (BAY_BUSY.test(body)) {
       return i18n.t('slotErrors.serviceBayBusy')
+    }
+
+    if (ORDER_CLOSED.test(body)) {
+      return i18n.t('slotErrors.orderClosed')
+    }
+
+    if (PARENT_LOCKED_ORDER.test(body)) {
+      return i18n.t('slotErrors.parentLockedOrder')
+    }
+
+    if (PARENT_LOCKED_APPOINTMENT.test(body)) {
+      return i18n.t('slotErrors.parentLockedAppointment')
     }
   }
 

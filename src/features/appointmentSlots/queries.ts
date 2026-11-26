@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { appointmentJobsApi } from '../../api/appointmentJobsApi'
 import { appointmentServiceBayBookingsApi } from '../../api/appointmentServiceBayBookingsApi'
 import { appointmentKeys } from '../appointments/queries'
+import { movedOccupiedUntil } from '../jobs/movedOccupiedUntil'
 import type { DeleteSlotVariables } from '../jobs/types'
 import { appointmentBookingKeys, appointmentJobKeys } from './keys'
 import type {
@@ -91,7 +92,15 @@ export function useRescheduleAppointmentServiceBayBookingMutation() {
 
       queryClient.setQueriesData<AppointmentServiceBayBooking[]>({ queryKey: appointmentBookingKeys.all }, (bookings) =>
         bookings?.map((booking) =>
-          booking.id === id ? { ...booking, serviceBayId, serviceBayName, scheduledTime } : booking,
+          booking.id === id
+            ? {
+                ...booking,
+                serviceBayId,
+                serviceBayName,
+                scheduledTime,
+                occupiedUntil: movedOccupiedUntil(booking.occupiedUntil, booking.scheduledTime, scheduledTime),
+              }
+            : booking,
         ),
       )
 

@@ -28,7 +28,7 @@ import { localDateAndMinutesToUtcIso, offsetXToMinutes, snapMinutes } from '../.
 import type { CalendarEntry, CalendarMode, CalendarRow } from '../types'
 import { CalendarEntryCardPreview, type EntryLabels } from './CalendarEntryCard'
 import { EdgeIndicator } from './EdgeIndicator'
-import { ResourceGrid, type CalendarAddAction } from './ResourceGrid'
+import { ResourceGrid, type CalendarAddAction, type DropPlaceholder } from './ResourceGrid'
 import type { ResourceKind } from './WeekEntryCard'
 
 interface DropTarget {
@@ -131,8 +131,8 @@ export function ResourceCalendar({
       MINUTES_PER_DAY,
     )
 
-    // Closed time takes no entries: dropping an entry's start where the row is closed does nothing.
-    return isOpenAt(openOf(overId), minutes) ? { rowId: overId, minutes } : null
+    // Closed time takes no entries, except an overtime one: it is counted on the clock, so it may start there.
+    return draggedEntry?.isOvertime || isOpenAt(openOf(overId), minutes) ? { rowId: overId, minutes } : null
   }
 
   function updateDropTarget(overId: string | null, pointerX: number) {
@@ -211,8 +211,27 @@ export function ResourceCalendar({
     onMove({ entry, rowId: row.id, rowName: row.name, scheduledTime })
   }
 
-  // The hours of the row the dragged entry would land in.
-  const dropOpenHours = draggedEntry && dropTarget ? openOf(dropTarget.rowId) : null
+  function dropPlaceholderOf(entry: CalendarEntry, target: DropTarget): DropPlaceholder | null {
+    const openHours = openOf(target.rowId)
+    const drawnToEnd = timeRange.endMinutes - target.minutes
+
+    if (compact) {
+      return { ...target, durationMinutes: SLOT_MINUTES }
+    }
+
+    // An overtime entry runs on the clock through closing: all of it shows, as far as the grid is drawn.
+    if (entry.isOvertime) {
+      return { ...target, durationMinutes: Math.min(entry.scheduledDurationMinutes, Math.max(drawnToEnd, SNAP_MINUTES)) }
+    }
+
+    // Dropped where it doesn't fit before closing, it goes on the next working day: only what fits is shown.
+    return openHours
+      ? {
+          ...target,
+          durationMinutes: Math.min(entry.scheduledDurationMinutes, Math.max(openHours.endMinutes - target.minutes, SNAP_MINUTES)),
+        }
+      : null
+  }
 
   return (
     <>
@@ -233,21 +252,7 @@ export function ResourceCalendar({
           placed={placed}
           timeRange={timeRange}
           openHoursOf={openOf}
-          dropPlaceholder={
-            // Dropped where it doesn't fit before closing, it goes on the next working day: only what fits is shown.
-            // An entry that doesn't fit in one day is shown as one cell.
-            draggedEntry && dropTarget && dropOpenHours
-              ? {
-                  ...dropTarget,
-                  durationMinutes: compact
-                    ? SLOT_MINUTES
-                    : Math.min(
-                        draggedEntry.scheduledDurationMinutes,
-                        Math.max(dropOpenHours.endMinutes - dropTarget.minutes, SNAP_MINUTES),
-                      ),
-                }
-              : null
-          }
+          dropPlaceholder={draggedEntry && dropTarget ? dropPlaceholderOf(draggedEntry, dropTarget) : null}
           isEntryEditable={isEntryEditable}
           canAdd={mode.kind !== 'editEntry'}
           focusEntryId={mode.kind === 'editEntry' ? mode.entryId : undefined}

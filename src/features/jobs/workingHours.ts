@@ -73,6 +73,20 @@ export function isOpenAt(open: TimeRange | null, minutes: number): boolean {
 }
 
 /**
+ * Whether a start at `minutes` on the day of `isoWeekday` (luxon's: Monday 1 … Sunday 7) falls outside the open hours
+ * in `schedule`. Unknown hours (still loading) count as open.
+ */
+export function isClosedAtStart(schedule: DaySchedule[] | undefined, isoWeekday: number, minutes: number): boolean {
+  // A location with no working day at all counts time as it is: nothing is closed.
+  if (!schedule?.some((day) => day.isEnabled)) {
+    return false
+  }
+
+  // Sunday is 0 in the settings; luxon counts it as 7.
+  return !isOpenAt(openHoursOf(schedule.find((day) => day.dayOfWeek === isoWeekday % 7)), minutes)
+}
+
+/**
  * The stretch a calendar draws: the open hours, widened to the whole hours that hold something already scheduled
  * outside them (so it is never hidden) to the grid's cell size (`cellMinutes`: an hour for the week grid's rows, half
  * an hour for the day grid's columns), plus `PADDING_ROWS` closed cells on each side so the grid doesn't look cut off.

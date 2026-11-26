@@ -7,6 +7,10 @@ interface SlotDeleteRequest {
   kind: 'job' | 'booking'
   /** It is in a slot with the other side (a job with a bay booking, a booking with employees' jobs). */
   hasLinked: boolean
+  /** For a job: the other employees who have a job in its slot; they are named when the whole slot is offered for deletion. */
+  otherTechnicianNames?: string[]
+  /** For a job: the bay booked in its slot. */
+  serviceBayName?: string
   /** What is asked when nothing is linked (the plain "are you sure"). */
   message: string
   /** The button that deletes just this one (also the plain confirm button). */
@@ -26,16 +30,36 @@ export function useSlotDeleteConfirm() {
   const choose = useConfirmChoice()
 
   return useCallback(
-    async ({ kind, hasLinked, message, confirmLabel }: SlotDeleteRequest): Promise<SlotDeleteChoice> => {
+    async ({
+      kind,
+      hasLinked,
+      otherTechnicianNames = [],
+      serviceBayName,
+      message,
+      confirmLabel,
+    }: SlotDeleteRequest): Promise<SlotDeleteChoice> => {
       if (!hasLinked) {
         return (await confirm({ message, confirmLabel, destructive: true })) ? { withLinked: false } : null
       }
 
+      // Deleting the slot also takes the bay booking and the jobs of the other employees: list them, so it is clear what "all" is.
+      const withOthers = kind === 'job' && otherTechnicianNames.length > 0
+      const linkedList = [
+        serviceBayName ? t('slotDelete.linkedBooking', { name: serviceBayName }) : t('slotDelete.linkedBookingPlain'),
+        ...otherTechnicianNames.map((name) => t('slotDelete.linkedJob', { name })),
+      ]
+        .map((line, index) => `${index + 1}) ${line}`)
+        .join('\n')
+
       const choice = await choose({
         title: t('slotDelete.title'),
-        message: t(kind === 'job' ? 'slotDelete.jobMessage' : 'slotDelete.bookingMessage'),
+        message: withOthers
+          ? `${t('slotDelete.jobWithOthersMessage')}\n${linkedList}`
+          : t(kind === 'job' ? 'slotDelete.jobMessage' : 'slotDelete.bookingMessage'),
         confirmLabel: t(kind === 'job' ? 'slotDelete.onlyJob' : 'slotDelete.onlyBooking'),
-        alternativeLabel: t(kind === 'job' ? 'slotDelete.jobAndBooking' : 'slotDelete.bookingAndJobs'),
+        alternativeLabel: withOthers
+          ? t('slotDelete.deleteAll')
+          : t(kind === 'job' ? 'slotDelete.jobAndBooking' : 'slotDelete.bookingAndJobs'),
         destructive: true,
       })
 

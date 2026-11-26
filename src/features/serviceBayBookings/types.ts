@@ -13,6 +13,8 @@ export interface ServiceBayBooking {
   technicianIds: string[]
   /** Counted straight through, without the closed time: the booking follows the overtime jobs of its slot. */
   isOvertime: boolean
+  /** Until when the booking holds the bay: the later of its own end and the end of each employee's job in its slot (UTC). */
+  occupiedUntil?: string
   createdAt: string
 }
 
@@ -57,5 +59,6 @@ export function bookingToCalendarEntry(booking: ServiceBayBooking): CalendarEntr
     hasLinked: booking.technicianIds.length > 0,
     isOvertime: booking.isOvertime,
     followsOvertime: booking.isOvertime,
+    occupiedUntil: booking.occupiedUntil,
   }
 }

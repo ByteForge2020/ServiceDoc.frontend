@@ -28,6 +28,10 @@ export interface AppointmentJob {
   createdAt: string
   /** Counted straight through, without the closed time: the whole slot is overtime or none of it is. */
   isOvertime: boolean
+  /** The other employees who have a job in the same slot: deleting the slot takes their jobs along. */
+  otherTechnicianNames?: string[]
+  /** The name of the bay booked in the same slot. */
+  serviceBayName?: string
 }
 
 export interface CreateAppointmentJobPayload {
@@ -76,6 +80,8 @@ export interface AppointmentServiceBayBooking {
   technicianIds: string[]
   /** Counted straight through, without the closed time: the booking follows the overtime jobs of its slot. */
   isOvertime: boolean
+  /** Until when the booking holds the bay: the later of its own end and the end of each employee's job in its slot (UTC). */
+  occupiedUntil?: string
   createdAt: string
 }
 
@@ -119,6 +125,8 @@ export function appointmentJobToCalendarEntry(job: AppointmentJob): CalendarEntr
     descriptions: job.descriptions,
     hasLinked: job.serviceBayId !== null,
     isOvertime: job.isOvertime,
+    otherTechnicianNames: job.otherTechnicianNames,
+    linkedBayName: job.serviceBayName,
   }
 }
 
@@ -136,5 +144,6 @@ export function appointmentBookingToCalendarEntry(booking: AppointmentServiceBay
     hasLinked: booking.technicianIds.length > 0,
     isOvertime: booking.isOvertime,
     followsOvertime: booking.isOvertime,
+    occupiedUntil: booking.occupiedUntil,
   }
 }

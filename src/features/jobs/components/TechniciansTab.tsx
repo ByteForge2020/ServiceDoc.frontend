@@ -147,6 +147,8 @@ export function TechniciansTab({
     const choice = await confirmSlotDelete({
       kind: 'job',
       hasLinked: entry.hasLinked,
+      otherTechnicianNames: entry.otherTechnicianNames,
+      serviceBayName: entry.linkedBayName,
       message: isAppointment
         ? t('appointmentSlots.jobs.deleteConfirmMessage', { number: entry.parentNumber })
         : t('jobs.jobCard.deleteConfirmMessage', { orderNumber: entry.parentNumber }),

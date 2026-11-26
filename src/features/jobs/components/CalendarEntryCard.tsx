@@ -111,15 +111,11 @@ export function CalendarEntryCard({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const menuOpen = !!menuAnchor
 
-  // An overtime job that starts in closed time is moved in its form, not dragged: it lies in the grey zone, where a drop
-  // is not allowed to start anything.
-  const dragLocked = disabled || (entry.isOvertime && segment.startsInClosedTime)
-
   // An entry drawn in several pieces is dragged too: the calendar shows it as one cell while it moves.
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: entry.id,
     data: { entry, segment },
-    disabled: dragLocked,
+    disabled,
   })
 
   const part = visiblePart(segment, range, openHours)
@@ -182,8 +178,8 @@ export function CalendarEntryCard({
         // Room for the arrows that show the entry goes on.
         ...(part.cutBefore && { pl: '20px' }),
         ...(part.cutAfter && { pr: '20px' }),
-        cursor: dragLocked ? 'default' : 'grab',
-        touchAction: dragLocked ? 'auto' : 'none',
+        cursor: disabled ? 'default' : 'grab',
+        touchAction: disabled ? 'auto' : 'none',
         transition: 'box-shadow 120ms',
         // The DragOverlay shows the moving copy; the original stays in place, faded, until the drop.
         opacity: isDragging ? 0.35 : disabled ? 0.5 : 1,

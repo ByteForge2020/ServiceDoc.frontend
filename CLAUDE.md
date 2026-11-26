@@ -110,6 +110,9 @@ If a genuinely new reusable primitive is needed, add it under `src/components/` 
 
 ### Credentials for test local shop: owner@example.com password123
 
+### Comments: no obvious ones
+Do not leave comments that merely restate what the code already says (`// open the dialog`, `// state for the name`, `{/* Header */}` above a `<Header />`). Names and structure should carry that. Write a comment only when it adds what the code cannot show: *why* something is done (a business rule, a workaround, a non-obvious constraint), or a warning about a surprising side effect. Applies to new code and to code you touch.
+
 ### Conventions checklist for Claude Code
 1. New API calls → `axios` instance + wrapped in a `useQuery`/`useMutation` hook.
 2. New global/cross-page state → Redux slice with `createAsyncThunk` for async logic.

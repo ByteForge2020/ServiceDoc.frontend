@@ -10,6 +10,7 @@ import { AppDatePicker } from '../../../components/form/AppDatePicker'
 import { AppTimeField } from '../../../components/form/AppTimeField'
 import { useAppointmentSettingsQuery } from '../../settings/appointments/queries'
 import { workSpan } from '../entrySegments'
+import { useStartInClosedTime } from '../useStartInClosedTime'
 import { openHoursOf } from '../workingHours'
 
 interface SlotScheduleFieldsProps {
@@ -24,6 +25,11 @@ interface SlotScheduleFieldsProps {
   overtimeHint?: boolean
   /** Shown beside the "ends at" label: a note on why the end is what it is (e.g. a booking that follows overtime work). */
   endNote?: ReactNode
+  /**
+   * The employees who work in the slot too, each counted by their own hours (a bay booking's form): the bay is held until
+   * the last of them is done, so that is the end shown.
+   */
+  employees?: { name: string; schedule: DaySchedule[] | undefined }[]
   onStartDateChange: (value: DateTime) => void
   onStartMinutesChange: (value: number) => void
   onDurationMinutesChange: (value: number) => void
@@ -43,6 +49,7 @@ export function SlotScheduleFields({
   overtime = false,
   overtimeHint = false,
   endNote,
+  employees,
   onStartDateChange,
   onStartMinutesChange,
   onDurationMinutesChange,
@@ -58,18 +65,24 @@ export function SlotScheduleFields({
   const duration = Math.max(durationMinutes, 0)
 
   // An overtime job is counted straight through from its start, with no limit: the end may be on another day.
-  const { begin, end } = overtime
-    ? { begin: start, end: start.plus({ minutes: duration }) }
-    : workSpan(start, duration, hours, zone)
-  const endsAt = clockLabel(end, startDate)
-  const startsLater = !overtime && hours !== undefined && begin.toMillis() !== start.toMillis()
+  const { end } = overtime ? { end: start.plus({ minutes: duration }) } : workSpan(start, duration, hours, zone)
+
+  // The bay stays taken until the last employee is done; on the clock (overtime) everybody ends together.
+  const lastEmployee = overtime
+    ? null
+    : (employees ?? [])
+        .map((employee) => ({ name: employee.name, end: workSpan(start, duration, employee.schedule ?? hours, zone).end }))
+        .reduce<{ name: string; end: DateTime } | null>((latest, one) => (!latest || one.end > latest.end ? one : latest), null)
+  const heldBy = lastEmployee && lastEmployee.end > end ? lastEmployee : null
+  const endsAt = clockLabel(heldBy?.end ?? end, startDate)
+  const startsInClosedTime = useStartInClosedTime(startDate, startMinutes, schedule, overtime)
 
   // A short job (it fits in the open hours of its day) that begins in open hours but runs past closing goes on later:
   // the usual "stay late and finish it" case, where overtime is offered.
   const dayOpen = openHoursOf(hours?.find((day) => day.dayOfWeek === start.weekday % 7))
   const runsPastClosing =
     !overtime &&
-    !startsLater &&
+    !startsInClosedTime &&
     dayOpen !== null &&
     duration > 0 &&
     duration <= dayOpen.endMinutes - dayOpen.startMinutes &&
@@ -91,6 +104,7 @@ export function SlotScheduleFields({
           onChange={onStartMinutesChange}
           stepMinutes={5}
           required
+          error={startsInClosedTime}
         />
       </Box>
 
@@ -120,15 +134,23 @@ export function SlotScheduleFields({
         </Stack>
       </Box>
 
-      {startsLater && (
-        <Typography variant="caption" sx={{ color: 'warning.dark', mt: -2 }}>
-          {t('jobs.addJobModal.startsLater', { time: clockLabel(begin, startDate) })}
+      {heldBy && (
+        <Typography variant="caption" sx={{ color: 'text.secondary', mt: -2 }}>
+          {t('slotForm.heldUntil', { time: clockLabel(heldBy.end, startDate), name: heldBy.name })}
+        </Typography>
+      )}
+
+      {startsInClosedTime && (
+        <Typography variant="caption" role="alert" sx={{ color: 'error.main', mt: -2 }}>
+          {t(`jobs.addJobModal.startClosed.${schedule ? 'employee' : 'shop'}${overtimeHint ? 'WithOvertime' : ''}`, {
+            overtime: t('overtime.label'),
+          })}
         </Typography>
       )}
 
       {runsPastClosing && overtimeHint && (
         <Typography variant="caption" sx={{ color: 'warning.dark', mt: -2 }}>
-          {t('overtime.suggest', { time: clockLabel(end, startDate) })}
+          {t('overtime.suggest', { time: clockLabel(end, startDate), overtime: t('overtime.label') })}
         </Typography>
       )}
     </>

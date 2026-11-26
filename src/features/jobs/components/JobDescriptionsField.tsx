@@ -151,11 +151,7 @@ export function JobDescriptionsField({
         )}
       />
 
-      {descriptions.length === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {t('jobs.addJobModal.noDescriptions')}
-        </Typography>
-      ) : (
+      {descriptions.length > 0 && (
         <Box component="ul" sx={{ m: 0, pl: 3, listStyleType: 'disc' }}>
           {descriptions.map((description) => (
             <Box key={description.key} component="li" sx={{ display: 'list-item', py: '2px' }}>

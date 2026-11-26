@@ -494,8 +494,8 @@ export function ResourceWeekGrid({
     let next: DropTarget | null =
       columnIndex === null || !column || cardTop === null ? null : { columnIndex, minutes: minutesAt(column, cardTop) }
 
-    // Closed time takes no entries: dropping an entry's start there does nothing.
-    if (next && !isOpenInColumn(next.columnIndex, next.minutes)) {
+    // Closed time takes no entries, except an overtime one: it is counted on the clock, so it may start there.
+    if (next && !draggedEntry?.isOvertime && !isOpenInColumn(next.columnIndex, next.minutes)) {
       next = null
     }
 
@@ -751,13 +751,15 @@ export function ResourceWeekGrid({
                       ? {
                           minutes: dropTarget.minutes,
                           // Dropped where it doesn't fit before closing, it goes on the next working day: only what
-                          // fits is shown. An entry that doesn't fit in one day is shown as one cell.
+                          // fits is shown. An overtime entry runs through closing, so all of it shows as far as the grid
+                          // is drawn. An entry that doesn't fit in one day is shown as one cell.
                           durationMinutes: compact
                             ? COMPACT_DURATION_MINUTES
                             : Math.min(
                                 draggedEntry.scheduledDurationMinutes,
                                 Math.max(
-                                  (openByDate.get(dateIso)?.endMinutes ?? scaleEndMinutes) - dropTarget.minutes,
+                                  (draggedEntry.isOvertime ? scaleEndMinutes : (openByDate.get(dateIso)?.endMinutes ?? scaleEndMinutes)) -
+                                    dropTarget.minutes,
                                   SNAP_MINUTES,
                                 ),
                               ),

@@ -80,6 +80,8 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
     const choice = await confirmSlotDelete({
       kind: 'job',
       hasLinked: job.hasLinked,
+      otherTechnicianNames: job.otherTechnicianNames,
+      serviceBayName: job.serviceBayName,
       message: t('jobs.jobCard.deleteConfirmMessage', { orderNumber: workOrder.orderNumber }),
       confirmLabel: t('jobs.jobCard.deleteJob'),
     })

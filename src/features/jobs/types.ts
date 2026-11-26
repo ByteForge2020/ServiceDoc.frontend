@@ -72,6 +72,12 @@ export interface CalendarEntry {
   isOvertime: boolean
   /** A bay booking counted that way only because the overtime jobs of its slot pull it along (it has no checkbox of its own). */
   followsOvertime?: boolean
+  /** A bay booking holds the bay until the last employee of its slot is done: UTC, later than its own end when someone finishes after it. */
+  occupiedUntil?: string
+  /** A job's slot-mates: the other employees who have a job in the same slot, whose jobs go with the slot when it is deleted. */
+  otherTechnicianNames?: string[]
+  /** A job's slot-mate bay: its name, shown when the slot is offered for deletion. */
+  linkedBayName?: string
 }
 
 export interface JobDescription {
@@ -102,6 +108,10 @@ export interface Job {
   createdAt: string
   /** Counted straight through, without the closed time: the whole slot is overtime or none of it is. */
   isOvertime: boolean
+  /** The other employees who have a job in the same slot: deleting the slot takes their jobs along. */
+  otherTechnicianNames?: string[]
+  /** The name of the bay booked in the same slot. */
+  serviceBayName?: string
 }
 
 export function jobToCalendarEntry(job: Job): CalendarEntry {
@@ -117,6 +127,8 @@ export function jobToCalendarEntry(job: Job): CalendarEntry {
     descriptions: job.descriptions,
     hasLinked: job.serviceBayId !== null,
     isOvertime: job.isOvertime,
+    otherTechnicianNames: job.otherTechnicianNames,
+    linkedBayName: job.serviceBayName,
   }
 }
 

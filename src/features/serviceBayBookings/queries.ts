@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { serviceBayBookingsApi } from '../../api/serviceBayBookingsApi'
 import { invalidateOrderSlotData } from '../jobs/invalidateSlotData'
 import { serviceBayBookingKeys } from '../jobs/keys'
+import { movedOccupiedUntil } from '../jobs/movedOccupiedUntil'
 import type { DeleteSlotVariables } from '../jobs/types'
 import type {
   CreateServiceBayBookingPayload,
@@ -39,7 +40,15 @@ export function useRescheduleServiceBayBookingMutation() {
 
       queryClient.setQueriesData<ServiceBayBooking[]>({ queryKey: serviceBayBookingKeys.all }, (bookings) =>
         bookings?.map((booking) =>
-          booking.id === id ? { ...booking, serviceBayId, serviceBayName, scheduledTime } : booking,
+          booking.id === id
+            ? {
+                ...booking,
+                serviceBayId,
+                serviceBayName,
+                scheduledTime,
+                occupiedUntil: movedOccupiedUntil(booking.occupiedUntil, booking.scheduledTime, scheduledTime),
+              }
+            : booking,
         ),
       )
 

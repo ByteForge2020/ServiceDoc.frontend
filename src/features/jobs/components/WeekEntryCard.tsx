@@ -99,14 +99,10 @@ export function WeekEntryCard({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const menuOpen = !!menuAnchor
 
-  // An overtime job that starts in closed time is moved in its form, not dragged: it lies in the grey zone.
-  const dragLocked = entry.isOvertime && segment.startsInClosedTime
-
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `${entry.id}:${dateIso}`,
     // An entry drawn in several pieces (one card per day) is dragged by any of them: the calendar shows it as one cell.
     data: { entry, segment, dateIso },
-    disabled: dragLocked,
   })
 
   const palette = entryPalette(entry)
@@ -199,8 +195,8 @@ export function WeekEntryCard({
           overflow: 'hidden',
           px: 1,
           py: '4px',
-          cursor: dragLocked ? 'default' : 'grab',
-          touchAction: dragLocked ? 'auto' : 'none',
+          cursor: 'grab',
+          touchAction: 'none',
           transition: 'box-shadow 120ms',
           // The DragOverlay shows the moving copy; the original (every card of it, on every day) stays in place, faded, until the drop.
           opacity: entryDragged || isDragging ? 0.35 : 1,
