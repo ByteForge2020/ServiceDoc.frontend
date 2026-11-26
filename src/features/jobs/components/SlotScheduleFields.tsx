@@ -1,22 +1,37 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
 import type { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
+import type { DaySchedule } from '../../../api/appointmentSettingsApi'
+import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { AppDatePicker } from '../../../components/form/AppDatePicker'
 import { AppTimeField } from '../../../components/form/AppTimeField'
+import { useAppointmentSettingsQuery } from '../../settings/appointments/queries'
+import { workSpan } from '../entrySegments'
+import { openHoursOf } from '../workingHours'
 
 interface SlotScheduleFieldsProps {
   startDate: DateTime
   startMinutes: number
   durationMinutes: number
+  /** The working hours the end is counted by (the chosen technician's); without them the location's. */
+  schedule?: DaySchedule[]
+  /** The job is overtime: counted straight through on the clock, the closed time is not skipped. */
+  overtime?: boolean
+  /** Set by the job popups only (they have the overtime checkbox): a hint then points at it. */
+  overtimeHint?: boolean
+  /** Shown beside the "ends at" label: a note on why the end is what it is (e.g. a booking that follows overtime work). */
+  endNote?: ReactNode
   onStartDateChange: (value: DateTime) => void
   onStartMinutesChange: (value: number) => void
   onDurationMinutesChange: (value: number) => void
 }
 
-function pad2(value: number): string {
-  return value.toString().padStart(2, '0')
+/** "09:30" within the day the start is on, "21 нояб., 09:30" on another one. */
+function clockLabel(time: DateTime, startDate: DateTime): string {
+  return time.hasSame(startDate, 'day') ? time.toFormat('HH:mm') : time.toFormat('d LLL, HH:mm')
 }
 
 /** Start date, start time and duration: the "when" part shared by every form that books time (jobs, bays, appointments). */
@@ -24,14 +39,41 @@ export function SlotScheduleFields({
   startDate,
   startMinutes,
   durationMinutes,
+  schedule,
+  overtime = false,
+  overtimeHint = false,
+  endNote,
   onStartDateChange,
   onStartMinutesChange,
   onDurationMinutesChange,
 }: SlotScheduleFieldsProps) {
   const { t } = useTranslation()
+  const zone = useShopTimeZone()
+  const { data: settings } = useAppointmentSettingsQuery()
 
-  const endMinutes = startMinutes + durationMinutes
-  const endsAt = `${pad2(Math.floor(endMinutes / 60) % 24)}:${pad2(endMinutes % 60)}${endMinutes >= 24 * 60 ? ' (+1)' : ''}`
+  // The duration counts working hours only, so the closed time (nights, days off) is skipped: the same count as in the
+  // calendars and on the server. Work asked for in closed time begins at the next opening.
+  const start = startDate.set({ hour: Math.floor(startMinutes / 60), minute: startMinutes % 60, second: 0, millisecond: 0 })
+  const hours = schedule ?? settings?.schedule
+  const duration = Math.max(durationMinutes, 0)
+
+  // An overtime job is counted straight through from its start, with no limit: the end may be on another day.
+  const { begin, end } = overtime
+    ? { begin: start, end: start.plus({ minutes: duration }) }
+    : workSpan(start, duration, hours, zone)
+  const endsAt = clockLabel(end, startDate)
+  const startsLater = !overtime && hours !== undefined && begin.toMillis() !== start.toMillis()
+
+  // A short job (it fits in the open hours of its day) that begins in open hours but runs past closing goes on later:
+  // the usual "stay late and finish it" case, where overtime is offered.
+  const dayOpen = openHoursOf(hours?.find((day) => day.dayOfWeek === start.weekday % 7))
+  const runsPastClosing =
+    !overtime &&
+    !startsLater &&
+    dayOpen !== null &&
+    duration > 0 &&
+    duration <= dayOpen.endMinutes - dayOpen.startMinutes &&
+    !end.hasSame(start, 'day')
 
   return (
     <>
@@ -63,9 +105,12 @@ export function SlotScheduleFields({
         />
         {/* What the start and the duration make: the time the booking ends at, so it needs no counting in the head. */}
         <Stack spacing={1}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {t('jobs.addJobModal.endsAt')}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              {t('jobs.addJobModal.endsAt')}
+            </Typography>
+            {endNote}
+          </Box>
           {/* Indented like the digits of the time field above it (its border and padding), so the two times line up. */}
           <Typography
             sx={{ height: 42, display: 'flex', alignItems: 'center', pl: '15px', fontVariantNumeric: 'tabular-nums' }}
@@ -74,6 +119,18 @@ export function SlotScheduleFields({
           </Typography>
         </Stack>
       </Box>
+
+      {startsLater && (
+        <Typography variant="caption" sx={{ color: 'warning.dark', mt: -2 }}>
+          {t('jobs.addJobModal.startsLater', { time: clockLabel(begin, startDate) })}
+        </Typography>
+      )}
+
+      {runsPastClosing && overtimeHint && (
+        <Typography variant="caption" sx={{ color: 'warning.dark', mt: -2 }}>
+          {t('overtime.suggest', { time: clockLabel(end, startDate) })}
+        </Typography>
+      )}
     </>
   )
 }

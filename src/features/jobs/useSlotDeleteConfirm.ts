@@ -35,7 +35,7 @@ export function useSlotDeleteConfirm() {
         title: t('slotDelete.title'),
         message: t(kind === 'job' ? 'slotDelete.jobMessage' : 'slotDelete.bookingMessage'),
         confirmLabel: t(kind === 'job' ? 'slotDelete.onlyJob' : 'slotDelete.onlyBooking'),
-        alternativeLabel: t('slotDelete.wholeSlot'),
+        alternativeLabel: t(kind === 'job' ? 'slotDelete.jobAndBooking' : 'slotDelete.bookingAndJobs'),
         destructive: true,
       })
 

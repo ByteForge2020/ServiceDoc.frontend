@@ -1,19 +1,18 @@
-import { Fragment, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { DaySchedule } from '../../../api/appointmentSettingsApi'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
-import { AppTimeField } from '../../../components/form/AppTimeField'
 import { FormTextField } from '../../../components/form/FormTextField'
-import { DAY_LABEL_KEYS, WEEKDAY_ORDER } from '../../appointments/gridConstants'
 import { useAppointmentSettingsQuery, useUpdateWorkScheduleMutation } from '../appointments/queries'
+import { WorkScheduleEditor } from '../WorkScheduleEditor'
+import { hasInvalidDay } from '../workSchedule'
 import { useLocationInfoQuery, useUpdateLocationInfoMutation } from './queries'
 
 // Match the limits the server keeps them to.
@@ -27,10 +26,6 @@ interface DetailsForm {
   phone: string
   legalName: string
   taxId: string
-}
-
-function isInvalidDay(day: DaySchedule): boolean {
-  return day.isEnabled && day.openingTimeMinutes >= day.closingTimeMinutes
 }
 
 /** The shop's own details and its working hours, which every calendar is drawn from. */
@@ -64,16 +59,10 @@ export function LocationTab() {
     setDetails((previous) => (previous ? { ...previous, ...patch } : previous))
   }
 
-  function updateDay(dayOfWeek: number, patch: Partial<DaySchedule>) {
-    setSchedule((previous) =>
-      previous ? previous.map((day) => (day.dayOfWeek === dayOfWeek ? { ...day, ...patch } : day)) : previous,
-    )
-  }
-
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
 
-    if (!details || !schedule || saving || schedule.some(isInvalidDay)) {
+    if (!details || !schedule || saving || hasInvalidDay(schedule)) {
       return
     }
 
@@ -101,7 +90,7 @@ export function LocationTab() {
     )
   }
 
-  const hasInvalidDay = schedule.some(isInvalidDay)
+  const scheduleInvalid = hasInvalidDay(schedule)
 
   return (
     <Box component="form" onSubmit={handleSubmit} noValidate>
@@ -159,67 +148,12 @@ export function LocationTab() {
               </Typography>
             </Stack>
 
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: '200px 1fr 1fr',
-                columnGap: 3,
-                rowGap: 2,
-                alignItems: 'center',
-              }}
-            >
-              <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                {t('locationInfo.weekdaysLabel')}
-              </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                {t('locationInfo.openingTimeLabel')}
-              </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                {t('locationInfo.closingTimeLabel')}
-              </Typography>
-
-              {WEEKDAY_ORDER.map((dayOfWeek) => {
-                const day = schedule.find((d) => d.dayOfWeek === dayOfWeek)
-                if (!day) {
-                  return null
-                }
-
-                return (
-                  <Fragment key={dayOfWeek}>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <Switch
-                        checked={day.isEnabled}
-                        onChange={(event) => updateDay(dayOfWeek, { isEnabled: event.target.checked })}
-                      />
-                      <Typography variant="body1" sx={{ color: day.isEnabled ? 'text.primary' : 'text.secondary' }}>
-                        {t(DAY_LABEL_KEYS[dayOfWeek])}
-                      </Typography>
-                    </Stack>
-                    <AppTimeField
-                      value={day.openingTimeMinutes}
-                      onChange={(minutes) => updateDay(dayOfWeek, { openingTimeMinutes: minutes })}
-                      disabled={!day.isEnabled}
-                    />
-                    <AppTimeField
-                      value={day.closingTimeMinutes}
-                      onChange={(minutes) => updateDay(dayOfWeek, { closingTimeMinutes: minutes })}
-                      disabled={!day.isEnabled}
-                    />
-                  </Fragment>
-                )
-              })}
-            </Box>
-
-            {hasInvalidDay && (
-              <Typography variant="caption" sx={{ color: 'error.main' }}>
-                {t('locationInfo.invalidRange')}
-              </Typography>
-            )}
+            <WorkScheduleEditor value={schedule} onChange={setSchedule} />
           </Stack>
         </Paper>
 
         <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-          <Button type="submit" variant="contained" loading={saving} disabled={hasInvalidDay}>
+          <Button type="submit" variant="contained" loading={saving} disabled={scheduleInvalid}>
             {t('locationInfo.saveLabel')}
           </Button>
         </Stack>

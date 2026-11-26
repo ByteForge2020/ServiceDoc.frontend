@@ -25,14 +25,14 @@ export function useRescheduleJobMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, assignedUserId, scheduledTime, moveLinked }: RescheduleJobVariables) =>
-      jobsApi.reschedule(id, { assignedUserId, scheduledTime, moveLinked }),
-    onMutate: async ({ id, assignedUserId, assignedUserName, scheduledTime }) => {
+    mutationFn: ({ id, assignedUserId, scheduledTime, moveLinked, isOvertime }: RescheduleJobVariables) =>
+      jobsApi.reschedule(id, { assignedUserId, scheduledTime, moveLinked, isOvertime }),
+    onMutate: async ({ id, assignedUserId, assignedUserName, scheduledTime, isOvertime }) => {
       await queryClient.cancelQueries({ queryKey: jobsKeys.all })
       const previous = queryClient.getQueriesData<Job[]>({ queryKey: jobsKeys.all })
 
       queryClient.setQueriesData<Job[]>({ queryKey: jobsKeys.all }, (jobs) =>
-        jobs?.map((job) => (job.id === id ? { ...job, assignedUserId, assignedUserName, scheduledTime } : job)),
+        jobs?.map((job) => (job.id === id ? { ...job, assignedUserId, assignedUserName, scheduledTime, ...(isOvertime !== undefined && { isOvertime }) } : job)),
       )
 
       return { previous }

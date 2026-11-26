@@ -64,11 +64,8 @@ export function EditAppointmentServiceBayBookingModal({
       initialResourceId={booking.serviceBayId}
       linked={techniciansField}
       initialLinkedIds={booking.technicianIds}
-      initialDescriptions={booking.descriptions.map(({ id, estimateMasterListId, name }) => ({
-        id,
-        sourceId: estimateMasterListId,
-        name,
-      }))}
+      withDescriptions={false}
+      followsOvertime={booking.isOvertime}
       initialDateIso={DateTime.fromISO(booking.scheduledTime, { zone: 'utc' }).setZone(zone).toISODate()!}
       initialMinutes={utcIsoToMinutesOfDay(booking.scheduledTime, zone)}
       initialDurationMinutes={booking.scheduledDurationMinutes}

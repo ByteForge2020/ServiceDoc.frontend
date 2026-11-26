@@ -37,6 +37,8 @@ export function useUpdateWorkScheduleMutation() {
     mutationFn: (schedule: DaySchedule[]) => appointmentSettingsApi.updateWorkSchedule(schedule),
     onSuccess: (data) => {
       queryClient.setQueryData(appointmentSettingsKey, data)
+      // Employees on the location's hours follow the change.
+      queryClient.invalidateQueries({ queryKey: ['employeeSchedules'] })
     },
   })
 }

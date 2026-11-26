@@ -25,7 +25,7 @@ export function EditJobModal({ open, job, onUpdated, onClose }: EditJobModalProp
   const technicianField = useTechnicianField()
   const serviceBayField = useLinkedServiceBayField()
 
-  function handleSave({ parent, resourceId, scheduledTime, scheduledDurationMinutes, descriptions, linkedIds }: SlotFormValues) {
+  function handleSave({ parent, resourceId, scheduledTime, scheduledDurationMinutes, descriptions, linkedIds, isOvertime }: SlotFormValues) {
     updateJobMutation.mutate(
       {
         orderId: parent.id,
@@ -35,6 +35,7 @@ export function EditJobModal({ open, job, onUpdated, onClose }: EditJobModalProp
         descriptions: descriptions.map(({ id, sourceId, name }) => ({ id, estimateItemId: sourceId, name })),
         // Null takes the linked booking off, so the bay the form shows is always sent.
         serviceBayId: linkedIds[0] ?? null,
+        isOvertime,
       },
       {
         onSuccess: () => {
@@ -58,6 +59,8 @@ export function EditJobModal({ open, job, onUpdated, onClose }: EditJobModalProp
       resource={technicianField}
       initialResourceId={job.assignedUserId}
       linked={serviceBayField}
+      allowOvertime
+      initialIsOvertime={job.isOvertime}
       initialLinkedIds={job.serviceBayId ? [job.serviceBayId] : undefined}
       initialDescriptions={job.descriptions.map(({ id, estimateItemId, name }) => ({ id, sourceId: estimateItemId, name }))}
       initialDateIso={DateTime.fromISO(job.scheduledTime, { zone: 'utc' }).setZone(zone).toISODate()!}

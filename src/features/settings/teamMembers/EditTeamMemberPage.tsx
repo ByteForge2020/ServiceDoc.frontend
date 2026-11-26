@@ -7,8 +7,16 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { resolveSubdomain } from '../../auth/subdomain'
+import { useAppointmentSettingsQuery } from '../appointments/queries'
 import { TeamMemberFormLayout } from './components/TeamMemberFormLayout'
 import { useTeamMemberQuery, useUpdateTeamMemberMutation } from './queries'
+import {
+  DEFAULT_EMPLOYEE_SCHEDULE,
+  buildEmployeeScheduleInput,
+  isEmployeeScheduleInvalid,
+  scheduleToFormState,
+} from './scheduleForm'
+import { useEmployeeScheduleQuery, useUpdateEmployeeScheduleMutation } from './scheduleQueries'
 import { EMPTY_TEAM_MEMBER, buildUpdateTeamMemberPayload, teamMemberToFormState } from './teamMemberForm'
 
 const subdomainName = resolveSubdomain()
@@ -19,17 +27,27 @@ export function EditTeamMemberPage() {
   const navigate = useNavigate()
   const toasters = useToasters()
   const { data: teamMember, isPending: isLoading } = useTeamMemberQuery(id)
+  const { data: employeeSchedule, isError: isScheduleError } = useEmployeeScheduleQuery(id)
+  const { data: settings } = useAppointmentSettingsQuery()
   const mutation = useUpdateTeamMemberMutation(id ?? '')
+  const scheduleMutation = useUpdateEmployeeScheduleMutation()
 
   const [value, setValue] = useState(EMPTY_TEAM_MEMBER)
+  const [schedule, setSchedule] = useState(DEFAULT_EMPLOYEE_SCHEDULE)
   const [emailConflict, setEmailConflict] = useState(false)
   const [initializedId, setInitializedId] = useState<string | undefined>(undefined)
   const initialized = initializedId === teamMember?.id
 
-  if (teamMember && !initialized) {
+  // Adopt what was loaded once, then the form owns the values. An employee whose schedule can't be read starts on the
+  // location's hours (the default), so the rest of the form is still usable.
+  if (teamMember && (employeeSchedule || isScheduleError) && !initialized) {
     setInitializedId(teamMember.id)
     setValue(teamMemberToFormState(teamMember))
+    setSchedule(employeeSchedule ? scheduleToFormState(employeeSchedule) : DEFAULT_EMPLOYEE_SCHEDULE)
   }
+
+  const scheduleInvalid = isEmployeeScheduleInvalid(schedule)
+  const saving = mutation.isPending || scheduleMutation.isPending
 
   const canSave =
     value.firstName.trim().length > 0 &&
@@ -38,31 +56,40 @@ export function EditTeamMemberPage() {
     value.role !== '' &&
     (value.password.trim().length === 0 || value.password.trim().length >= 8) &&
     !!subdomainName &&
-    !mutation.isPending
+    !scheduleInvalid &&
+    !saving
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault()
 
-    if (!canSave || !subdomainName) {
+    if (!canSave || !subdomainName || !id) {
       return
     }
 
     setEmailConflict(false)
 
-    mutation.mutate(buildUpdateTeamMemberPayload(value, subdomainName), {
-      onSuccess: () => {
-        toasters.success(t('teamMemberForm.updateSuccess'))
-        navigate('/settings', { replace: true })
-      },
-      onError: (error) => {
-        if (error instanceof AxiosError && error.response?.status === 409) {
-          setEmailConflict(true)
-          toasters.error(t('teamMemberForm.emailConflict'))
-          return
-        }
-        toasters.error(extractErrorMessage(error, t('teamMemberForm.updateError')))
-      },
-    })
+    try {
+      await mutation.mutateAsync(buildUpdateTeamMemberPayload(value, subdomainName))
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.status === 409) {
+        setEmailConflict(true)
+        toasters.error(t('teamMemberForm.emailConflict'))
+        return
+      }
+      toasters.error(extractErrorMessage(error, t('teamMemberForm.updateError')))
+      return
+    }
+
+    try {
+      await scheduleMutation.mutateAsync({ userId: id, input: buildEmployeeScheduleInput(schedule, settings?.schedule) })
+    } catch (error) {
+      // The employee is saved; only the schedule is not, so the form stays for another try.
+      toasters.error(extractErrorMessage(error, t('teamMemberForm.schedule.saveError')))
+      return
+    }
+
+    toasters.success(t('teamMemberForm.updateSuccess'))
+    navigate('/settings', { replace: true })
   }
 
   if (isLoading || !initialized) {
@@ -87,8 +114,12 @@ export function EditTeamMemberPage() {
       emailErrorMessage={t('teamMemberForm.emailConflict')}
       passwordHelperText={t('teamMemberForm.passwordHelperEdit')}
       passwordRequired={false}
+      schedule={schedule}
+      onScheduleChange={setSchedule}
+      shopSchedule={settings?.schedule}
+      scheduleInvalid={scheduleInvalid}
       onSubmit={handleSubmit}
-      saving={mutation.isPending}
+      saving={saving}
       saveLabel={t('teamMemberForm.saveLabel')}
       canSave={canSave}
     />

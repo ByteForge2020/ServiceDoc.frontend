@@ -23,7 +23,7 @@ import { useDayTimeRange } from '../useDayTimeRange'
 import { useDragEdgeNavigation } from '../useDragEdgeNavigation'
 import { useEntryPlans } from '../useEntryPlans'
 import { nowMinutesOnDay, useShopNow } from '../useShopNow'
-import { isOpenAt } from '../workingHours'
+import { isOpenAt, type RowSchedules } from '../workingHours'
 import { localDateAndMinutesToUtcIso, offsetXToMinutes, snapMinutes } from '../../../utils/timeGrid'
 import type { CalendarEntry, CalendarMode, CalendarRow } from '../types'
 import { CalendarEntryCardPreview, type EntryLabels } from './CalendarEntryCard'
@@ -41,6 +41,11 @@ export interface ResourceCalendarProps {
   /** What a row is (a technician or a service bay): decides the icon in front of its name. */
   resourceKind: ResourceKind
   entries: CalendarEntry[]
+  /**
+   * The working hours of each row (a technician's own): each row is shaded outside them, and the day shows from the
+   * earliest opening to the latest closing of the rows. Without it every row follows the location's hours.
+   */
+  rowSchedules?: RowSchedules
   selectedDate: string
   /** Called when a dragged entry rests at a screen edge: moves the calendar one day back (-1) or forward (1). */
   onShiftDate: (direction: -1 | 1) => void
@@ -66,6 +71,7 @@ export function ResourceCalendar({
   rows,
   resourceKind,
   entries,
+  rowSchedules,
   selectedDate,
   onShiftDate,
   mode,
@@ -91,9 +97,9 @@ export function ResourceCalendar({
   // The duration counts working hours only, so an entry longer than what is left of its day goes on in the next
   // working day(s): each day draws its own part of it. Only the working hours (plus a few closed columns around) are
   // drawn, and only they take entries.
-  const plans = useEntryPlans(entries)
+  const plans = useEntryPlans(entries, rowSchedules)
   const placed = useMemo(() => placeEntriesOnDay(entries, selectedDate, plans), [entries, selectedDate, plans])
-  const { range: timeRange, open: openHours } = useDayTimeRange(selectedDate, placed)
+  const { range: timeRange, openOf } = useDayTimeRange(selectedDate, placed, rows, rowSchedules)
   const { pointerXRef, edge } = useDragEdgeNavigation(draggedEntry !== null, onShiftDate, (pointerX) =>
     updateDropTarget(overIdRef.current, pointerX),
   )
@@ -125,8 +131,8 @@ export function ResourceCalendar({
       MINUTES_PER_DAY,
     )
 
-    // Closed time takes no entries: dropping an entry's start there does nothing.
-    return isOpenAt(openHours, minutes) ? { rowId: overId, minutes } : null
+    // Closed time takes no entries: dropping an entry's start where the row is closed does nothing.
+    return isOpenAt(openOf(overId), minutes) ? { rowId: overId, minutes } : null
   }
 
   function updateDropTarget(overId: string | null, pointerX: number) {
@@ -205,6 +211,9 @@ export function ResourceCalendar({
     onMove({ entry, rowId: row.id, rowName: row.name, scheduledTime })
   }
 
+  // The hours of the row the dragged entry would land in.
+  const dropOpenHours = draggedEntry && dropTarget ? openOf(dropTarget.rowId) : null
+
   return (
     <>
       <DndContext
@@ -223,18 +232,18 @@ export function ResourceCalendar({
           nowMinutes={nowMinutesOnDay(now, selectedDate)}
           placed={placed}
           timeRange={timeRange}
-          openHours={openHours}
+          openHoursOf={openOf}
           dropPlaceholder={
             // Dropped where it doesn't fit before closing, it goes on the next working day: only what fits is shown.
             // An entry that doesn't fit in one day is shown as one cell.
-            draggedEntry && dropTarget && openHours
+            draggedEntry && dropTarget && dropOpenHours
               ? {
                   ...dropTarget,
                   durationMinutes: compact
                     ? SLOT_MINUTES
                     : Math.min(
                         draggedEntry.scheduledDurationMinutes,
-                        Math.max(openHours.endMinutes - dropTarget.minutes, SNAP_MINUTES),
+                        Math.max(dropOpenHours.endMinutes - dropTarget.minutes, SNAP_MINUTES),
                       ),
                 }
               : null

@@ -35,7 +35,7 @@ import {
 } from '../../appointments/gridConstants'
 import { formatWeekRangeLabel, weekDates } from '../../appointments/weekUtils'
 import { useAppointmentSettingsQuery } from '../../settings/appointments/queries'
-import type { CalendarEntry } from '../types'
+import type { CalendarEntry, CalendarRow } from '../types'
 import { compactDrag } from '../compactDrag'
 import { closedTimeColor } from '../entryAppearance'
 import { isMultiPiece, placeEntriesOnDay, segmentSpan, visiblePart, type EntrySegment } from '../entrySegments'
@@ -43,7 +43,16 @@ import { ENTRY_CARD_ATTRIBUTE } from '../technicianUtils'
 import { useDragEdgeNavigation } from '../useDragEdgeNavigation'
 import { useEntryPlans } from '../useEntryPlans'
 import { nowMinutesOnDay, useNowPlacementReady, useShopNow } from '../useShopNow'
-import { closedSpansOf, gridTimeRange, isOpenAt, openHoursOf, weekOpenSpan, type TimeRange } from '../workingHours'
+import {
+  closedSpansOf,
+  gridTimeRange,
+  isOpenAt,
+  openHoursOf,
+  unionOpenSpan,
+  weekOpenSpan,
+  type RowSchedules,
+  type TimeRange,
+} from '../workingHours'
 import { AddActionsPopover } from './AddActionsPopover'
 import { CalendarEntryCardPreview, type EntryLabels } from './CalendarEntryCard'
 import { EdgeIndicator } from './EdgeIndicator'
@@ -286,6 +295,13 @@ export interface ResourceWeekGridProps {
   resourceKind: ResourceKind
   /** Everything of the week: it decides which hours the grid spans, so the grid doesn't jump when a filter changes. */
   allEntries: CalendarEntry[]
+  /**
+   * The working hours of each row (a technician's own) and the rows shown: a day is open from the earliest opening to the
+   * latest closing of the rows shown that work on it, and the week from the earliest to the latest of them. Without them
+   * the location's hours are used.
+   */
+  rowSchedules?: RowSchedules
+  visibleRows?: CalendarRow[]
   /** What is drawn. */
   entries: CalendarEntry[]
   /** Preselected in the form that opens when an empty place is clicked; null when no single row is in focus. */
@@ -312,6 +328,8 @@ export function ResourceWeekGrid({
   weekStart,
   resourceKind,
   allEntries,
+  rowSchedules,
+  visibleRows,
   entries,
   defaultRowId,
   maxHeight = 'calc(100vh - 340px)',
@@ -328,7 +346,7 @@ export function ResourceWeekGrid({
   const { data: settings } = useAppointmentSettingsQuery()
   // The duration counts working hours only: an entry longer than what is left of its day goes on in the next working
   // day(s), and each day draws its own part of it.
-  const plans = useEntryPlans(allEntries)
+  const plans = useEntryPlans(allEntries, rowSchedules)
 
   const [draggedEntry, setDraggedEntry] = useState<CalendarEntry | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
@@ -348,9 +366,28 @@ export function ResourceWeekGrid({
   const canAdd = addActions.length > 0
   const dates = useMemo(() => weekDates(weekStart), [weekStart])
   const todayIso = now.toISODate()!
-  const scheduleByDay = useMemo(
-    () => new Map((settings?.schedule ?? []).map((day) => [day.dayOfWeek, day])),
-    [settings?.schedule],
+  // The working hours of the rows shown (the location's for the service bays): a column holds the entries of all of them.
+  const shownSchedules = useMemo(() => {
+    if (!settings) {
+      return []
+    }
+
+    return rowSchedules && visibleRows && visibleRows.length > 0
+      ? visibleRows.map((row) => rowSchedules.get(row.id) ?? settings.schedule)
+      : [settings.schedule]
+  }, [settings, rowSchedules, visibleRows])
+
+  // When the rows shown are open on each day of the week: from the earliest opening to the latest closing of those that
+  // work that day (null: none does).
+  const openByWeekday = useMemo(
+    () =>
+      new Map(
+        Array.from({ length: 7 }, (_, dayOfWeek) => [
+          dayOfWeek,
+          unionOpenSpan(shownSchedules.map((schedule) => openHoursOf(schedule.find((day) => day.dayOfWeek === dayOfWeek)))),
+        ]),
+      ),
+    [shownSchedules],
   )
 
   // The working hours of each day of the week; the entries are cut to them. (Not known yet: nothing is cut.)
@@ -359,30 +396,30 @@ export function ResourceWeekGrid({
       new Map(
         dates.map((dateIso) => [
           dateIso,
-          settings ? openHoursOf(scheduleByDay.get(DateTime.fromISO(dateIso).weekday % 7)) : null,
+          settings ? (openByWeekday.get(DateTime.fromISO(dateIso).weekday % 7) ?? null) : null,
         ]),
       ),
-    [dates, settings, scheduleByDay],
+    [dates, settings, openByWeekday],
   )
 
-  // The shop's working hours over the week, widened to the whole hours that hold something scheduled outside them,
-  // plus a couple of shaded hours above and below.
+  // The working hours over the week, widened to the whole hours that hold something scheduled outside them (of the rows
+  // shown), plus a couple of shaded hours above and below.
   const { startMinutes: scaleStartMinutes, endMinutes: scaleEndMinutes } = useMemo(
     () =>
       gridTimeRange(
-        weekOpenSpan(settings?.schedule ?? []),
+        weekOpenSpan(shownSchedules.flat()),
         dates.flatMap((dateIso) =>
-          placeEntriesOnDay(allEntries, dateIso, plans).map(({ segment }) =>
+          placeEntriesOnDay(entries, dateIso, plans).map(({ segment }) =>
             segmentSpan(segment, openByDate.get(dateIso) ?? null),
           ),
         ),
       ),
-    [settings?.schedule, allEntries, dates, openByDate, plans],
+    [shownSchedules, entries, dates, openByDate, plans],
   )
 
-  /** Whether the shop is open at `minutes` on the day of column `columnIndex` (always, while the hours are loading). */
+  /** Whether any of the rows shown works at `minutes` on the day of column `columnIndex` (always, while the hours load). */
   function isOpenInColumn(columnIndex: number, minutes: number): boolean {
-    return !settings || isOpenAt(openHoursOf(scheduleByDay.get(WEEKDAY_ORDER[columnIndex])), minutes)
+    return !settings || isOpenAt(openByWeekday.get(WEEKDAY_ORDER[columnIndex]) ?? null, minutes)
   }
 
   const hourStarts = useMemo(() => {

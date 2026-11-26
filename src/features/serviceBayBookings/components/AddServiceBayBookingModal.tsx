@@ -91,6 +91,7 @@ export function AddServiceBayBookingModal({
       resource={serviceBayField}
       initialResourceId={serviceBayId}
       linked={techniciansField}
+      withDescriptions={false}
       initialDateIso={dateIso}
       initialMinutes={minutes}
       initialDurationMinutes={30}

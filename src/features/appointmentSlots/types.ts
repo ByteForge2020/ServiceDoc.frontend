@@ -26,6 +26,8 @@ export interface AppointmentJob {
   /** The bay of the booking this job is linked to (they were saved together); null when it has none. */
   serviceBayId: string | null
   createdAt: string
+  /** Counted straight through, without the closed time: the whole slot is overtime or none of it is. */
+  isOvertime: boolean
 }
 
 export interface CreateAppointmentJobPayload {
@@ -36,6 +38,8 @@ export interface CreateAppointmentJobPayload {
   descriptions: AppointmentSlotDescriptionPayload[]
   /** Books this bay for the same time too; null or absent books nothing. */
   serviceBayId?: string | null
+  /** Counts the job straight through, without the closed time; applies to every job of its slot. */
+  isOvertime?: boolean
 }
 
 export interface UpdateAppointmentJobPayload {
@@ -46,6 +50,8 @@ export interface UpdateAppointmentJobPayload {
   descriptions: AppointmentSlotDescriptionPayload[]
   /** The bay of the linked booking: null removes the booking the job is linked to. */
   serviceBayId?: string | null
+  /** Counts the job straight through, without the closed time; applies to every job of its slot. */
+  isOvertime?: boolean
 }
 
 export interface RescheduleAppointmentJobPayload {
@@ -53,6 +59,8 @@ export interface RescheduleAppointmentJobPayload {
   scheduledTime: string
   /** Moves the rest of the slot (the linked bay booking and employees' jobs) by the same shift. */
   moveLinked?: boolean
+  /** Set when the user chose to make the job overtime (or not) while moving it; absent leaves it as it is. */
+  isOvertime?: boolean
 }
 
 export interface AppointmentServiceBayBooking {
@@ -66,6 +74,8 @@ export interface AppointmentServiceBayBooking {
   descriptions: AppointmentSlotDescription[]
   /** The employees whose jobs are linked to this booking (they were saved together). */
   technicianIds: string[]
+  /** Counted straight through, without the closed time: the booking follows the overtime jobs of its slot. */
+  isOvertime: boolean
   createdAt: string
 }
 
@@ -108,6 +118,7 @@ export function appointmentJobToCalendarEntry(job: AppointmentJob): CalendarEntr
     scheduledDurationMinutes: job.scheduledDurationMinutes,
     descriptions: job.descriptions,
     hasLinked: job.serviceBayId !== null,
+    isOvertime: job.isOvertime,
   }
 }
 
@@ -123,5 +134,7 @@ export function appointmentBookingToCalendarEntry(booking: AppointmentServiceBay
     scheduledDurationMinutes: booking.scheduledDurationMinutes,
     descriptions: booking.descriptions,
     hasLinked: booking.technicianIds.length > 0,
+    isOvertime: booking.isOvertime,
+    followsOvertime: booking.isOvertime,
   }
 }

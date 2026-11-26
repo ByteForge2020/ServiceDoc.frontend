@@ -19,6 +19,8 @@ import type { EntrySegment } from '../entrySegments'
 import { ENTRY_CARD_ATTRIBUTE, entryPalette } from '../technicianUtils'
 import type { CalendarEntry } from '../types'
 import type { EntryLabels } from './CalendarEntryCard'
+import { BayOvertimeInfo } from './BayOvertimeInfo'
+import { OvertimeArrow, OvertimeBadge } from './OvertimeArrow'
 
 // The card's vertical paddings (4 + 4) and borders (1 + 1), and the heights of its text lines (body2 and caption).
 const CARD_CHROME_PX = 10
@@ -93,13 +95,18 @@ export function WeekEntryCard({
 }: WeekEntryCardProps) {
   const parentLabel = useParentLabel(entry)
   const [hovered, setHovered] = useState(false)
+  const [infoHovered, setInfoHovered] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const menuOpen = !!menuAnchor
+
+  // An overtime job that starts in closed time is moved in its form, not dragged: it lies in the grey zone.
+  const dragLocked = entry.isOvertime && segment.startsInClosedTime
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `${entry.id}:${dateIso}`,
     // An entry drawn in several pieces (one card per day) is dragged by any of them: the calendar shows it as one cell.
     data: { entry, segment, dateIso },
+    disabled: dragLocked,
   })
 
   const palette = entryPalette(entry)
@@ -133,7 +140,7 @@ export function WeekEntryCard({
   const tooltip = (
     <Stack spacing="2px">
       <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-        {segment.rangeLabel}
+        {entry.isOvertime ? `${segment.startLabel} – ${segment.endLabel}` : segment.rangeLabel}
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.primary' }}>
         {entry.rowName}
@@ -146,7 +153,7 @@ export function WeekEntryCard({
   return (
     // No tooltip while the entry is being dragged: the overlay shows it instead.
     <Tooltip
-      title={entryDragged || isDragging || menuOpen ? '' : tooltip}
+      title={entryDragged || isDragging || menuOpen || infoHovered ? '' : tooltip}
       enterDelay={500}
       // Above the card, so it doesn't cover the neighbouring entries that share the column.
       placement="top-start"
@@ -192,8 +199,8 @@ export function WeekEntryCard({
           overflow: 'hidden',
           px: 1,
           py: '4px',
-          cursor: 'grab',
-          touchAction: 'none',
+          cursor: dragLocked ? 'default' : 'grab',
+          touchAction: dragLocked ? 'auto' : 'none',
           transition: 'box-shadow 120ms',
           // The DragOverlay shows the moving copy; the original (every card of it, on every day) stays in place, faded, until the drop.
           opacity: entryDragged || isDragging ? 0.35 : 1,
@@ -208,15 +215,20 @@ export function WeekEntryCard({
             <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
               {entry.rowName}
             </Typography>
+            {entry.isOvertime && !entry.followsOvertime && <OvertimeBadge />}
           </Stack>
-          <IconButton
-            size="small"
-            aria-label={labels.menuAria}
-            onClick={handleMenuOpen}
-            sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0, '&:focus-visible': { opacity: 1 } }}
-          >
-            <MoreVertIcon fontSize="inherit" />
-          </IconButton>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
+            <IconButton
+              size="small"
+              aria-label={labels.menuAria}
+              onClick={handleMenuOpen}
+              sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0, '&:focus-visible': { opacity: 1 } }}
+            >
+              <MoreVertIcon fontSize="inherit" />
+            </IconButton>
+            {/* The booking's time is not the usual one: the corner says why. */}
+            {entry.followsOvertime && <BayOvertimeInfo hasLinked={entry.hasLinked} onHoverChange={setInfoHovered} />}
+          </Box>
         </Box>
         {showTime && (
           <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme), fontVariantNumeric: 'tabular-nums' })}>
@@ -230,8 +242,18 @@ export function WeekEntryCard({
         )}
 
         {/* The entry goes on past this card's edge: into the cut-off time or the neighbouring day. */}
-        {cutBefore && <ContinuationArrow side="top" palette={palette} />}
-        {cutAfter && <ContinuationArrow side="bottom" palette={palette} />}
+        {cutBefore &&
+          (entry.isOvertime ? (
+            <OvertimeArrow direction="before" orientation="vertical" segment={segment} palette={palette} forBay={entry.followsOvertime} />
+          ) : (
+            <ContinuationArrow side="top" palette={palette} />
+          ))}
+        {cutAfter &&
+          (entry.isOvertime ? (
+            <OvertimeArrow direction="after" orientation="vertical" segment={segment} palette={palette} forBay={entry.followsOvertime} />
+          ) : (
+            <ContinuationArrow side="bottom" palette={palette} />
+          ))}
 
         {/* The menu is portaled, but React still bubbles its pointer events up to the draggable card. */}
         <Menu

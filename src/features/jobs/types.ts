@@ -68,6 +68,10 @@ export interface CalendarEntry {
   descriptions: { id: string; name: string }[]
   /** It is in a slot together with a bay booking (for a job) or with employees' jobs (for a booking): deleting can take them along. */
   hasLinked: boolean
+  /** Counted straight through, without the closed time: a technician's job set with the "overtime" checkbox, or a bay booking following one. */
+  isOvertime: boolean
+  /** A bay booking counted that way only because the overtime jobs of its slot pull it along (it has no checkbox of its own). */
+  followsOvertime?: boolean
 }
 
 export interface JobDescription {
@@ -96,6 +100,8 @@ export interface Job {
   /** The bay of the service bay booking this job is linked to (they were saved together); null when it has none. */
   serviceBayId: string | null
   createdAt: string
+  /** Counted straight through, without the closed time: the whole slot is overtime or none of it is. */
+  isOvertime: boolean
 }
 
 export function jobToCalendarEntry(job: Job): CalendarEntry {
@@ -110,6 +116,7 @@ export function jobToCalendarEntry(job: Job): CalendarEntry {
     scheduledDurationMinutes: job.scheduledDurationMinutes,
     descriptions: job.descriptions,
     hasLinked: job.serviceBayId !== null,
+    isOvertime: job.isOvertime,
   }
 }
 
@@ -121,6 +128,8 @@ export interface CreateJobPayload {
   descriptions: JobDescriptionPayload[]
   /** Books this bay for the same time too; null or absent books nothing. */
   serviceBayId?: string | null
+  /** Counts the job straight through, without the closed time; applies to every job of its slot. */
+  isOvertime?: boolean
 }
 
 export interface RescheduleJobPayload {
@@ -128,6 +137,8 @@ export interface RescheduleJobPayload {
   scheduledTime: string
   /** Moves the rest of the slot (the linked bay booking and employees' jobs) by the same shift. */
   moveLinked?: boolean
+  /** Set when the user chose to make the job overtime (or not) while moving it; absent leaves it as it is. */
+  isOvertime?: boolean
 }
 
 export interface UpdateJobPayload {
@@ -138,6 +149,8 @@ export interface UpdateJobPayload {
   descriptions: JobDescriptionPayload[]
   /** The bay of the linked booking: null removes the booking the job is linked to. */
   serviceBayId?: string | null
+  /** Counts the job straight through, without the closed time; applies to every job of its slot. */
+  isOvertime?: boolean
 }
 
 /** What deleting a job or a service bay booking asks for: `withLinked` also deletes the rest of its slot. */

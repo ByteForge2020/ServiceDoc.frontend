@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -14,11 +17,14 @@ import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { FormMultiSelect } from '../../../components/form/FormMultiSelect'
 import { FormSelect } from '../../../components/form/FormSelect'
 import { useAppointmentQuery } from '../../appointments/queries'
+import { useTechnicianSchedules } from '../useTechnicianSchedules'
+import { useEstimateMasterListItemsQuery } from '../../workOrders/estimateMasterListQueries'
 import { useWorkOrderQuery } from '../../workOrders/queries'
 import type { SlotParent, SlotParentKind } from '../slotParent'
 import type { LinkedResourceField, ResourceField } from '../useResourceField'
 import { JobDescriptionsField, type JobDescriptionDraft } from './JobDescriptionsField'
 import { ParentPicker } from './ParentPicker'
+import { BayOvertimeInfo } from './BayOvertimeInfo'
 import { SlotScheduleFields } from './SlotScheduleFields'
 
 /** A description as the form hands it over: `sourceId` is the order's service or the appointment's reason it was picked from. */
@@ -38,6 +44,8 @@ export interface SlotFormValues {
   descriptions: SlotFormDescription[]
   /** What is linked to it: the service bay a job also books (none or one), or the employees a booking also gives a job to. */
   linkedIds: string[]
+  /** The job is overtime: counted straight through, without the closed time. Always false for a bay booking. */
+  isOvertime: boolean
 }
 
 interface SlotFormModalProps {
@@ -59,6 +67,14 @@ interface SlotFormModalProps {
   initialLinkedIds?: string[]
   /** The descriptions already on it (when editing). */
   initialDescriptions?: SlotFormDescription[]
+  /** Whether the form has the descriptions of the work: a job has them, a bay booking has none (the jobs of its slot do). */
+  withDescriptions?: boolean
+  /** Whether the form has the "overtime" checkbox: only the technicians' job popups do, a bay booking never. */
+  allowOvertime?: boolean
+  /** Whether the job being edited is overtime. */
+  initialIsOvertime?: boolean
+  /** The bay booking being edited follows the overtime jobs of its slot: its end is counted on the clock and the form says so. */
+  followsOvertime?: boolean
   initialDateIso: string
   initialMinutes: number
   initialDurationMinutes: number
@@ -85,7 +101,11 @@ export function SlotFormModal({
   initialResourceId,
   linked,
   initialLinkedIds = NO_LINKED_IDS,
-  initialDescriptions = NO_DESCRIPTIONS,
+  initialDescriptions: initialDescriptionsProp,
+  withDescriptions = true,
+  allowOvertime = false,
+  initialIsOvertime = false,
+  followsOvertime = false,
   initialDateIso,
   initialMinutes,
   initialDurationMinutes,
@@ -96,12 +116,20 @@ export function SlotFormModal({
   const { t } = useTranslation()
   const zone = useShopTimeZone()
 
+  // Descriptions are only handed over when editing: a new job's duration may follow them, an edited one's never changes by itself.
+  const initialDescriptions = initialDescriptionsProp ?? NO_DESCRIPTIONS
+  const isEditing = initialDescriptionsProp !== undefined
+
   const [parent, setParent] = useState<SlotParent | null>(initialParent)
   const [resourceId, setResourceId] = useState<string>(initialResourceId ?? '')
   const [linkedIds, setLinkedIds] = useState<string[]>(initialLinkedIds)
   const [startDate, setStartDate] = useState<DateTime>(DateTime.fromISO(initialDateIso, { zone }))
   const [startMinutes, setStartMinutes] = useState<number>(initialMinutes)
   const [durationMinutes, setDurationMinutes] = useState<number>(initialDurationMinutes)
+  const [isOvertime, setIsOvertime] = useState<boolean>(allowOvertime && initialIsOvertime)
+  // Until the user sets the duration themselves, a new job's follows the hours of the services picked for it.
+  const [durationTouched, setDurationTouched] = useState(isEditing)
+  const [durationFromEstimate, setDurationFromEstimate] = useState(false)
   // The draft's `estimateItemId` carries the id of what the description was picked from (the order's service, or the
   // appointment's reason): the field only needs an opaque id to tell the picked options apart.
   const [descriptions, setDescriptions] = useState<JobDescriptionDraft[]>(() =>
@@ -114,7 +142,13 @@ export function SlotFormModal({
   )
 
   const { data: order } = useWorkOrderQuery(parent?.kind === 'order' ? parent.id : undefined)
+  // A job's resource is a technician: its end is counted by their working hours (a booking's bay: the location's).
+  const technicianSchedules = useTechnicianSchedules()
+
   const { data: appointment } = useAppointmentQuery(parent?.kind === 'appointment' ? parent.id : undefined)
+  const { data: catalogItems } = useEstimateMasterListItemsQuery(
+    withDescriptions && !isEditing && parent?.kind === 'appointment',
+  )
 
   const sourceOptions = useMemo(
     () =>
@@ -123,6 +157,42 @@ export function SlotFormModal({
         : (order?.estimateItems ?? []).map((item) => ({ id: item.id, name: item.name })),
     [parent?.kind, order, appointment],
   )
+
+  // The hours of what can be picked, by the id the picked description carries: the order's items, or the reasons' catalog items.
+  const hoursBySourceId = useMemo(() => {
+    const items =
+      parent?.kind === 'appointment'
+        ? (catalogItems ?? []).map((item) => ({ id: item.id, hours: item.hours }))
+        : (order?.estimateItems ?? []).map((item) => ({ id: item.id, hours: item.hours }))
+
+    return new Map(items.filter((item) => item.hours !== null && item.hours > 0).map((item) => [item.id, item.hours as number]))
+  }, [parent?.kind, order, catalogItems])
+
+  // The sum of the picked services' hours, in quarters of an hour (as the duration is picked); null when they have none.
+  function suggestedMinutes(list: JobDescriptionDraft[]): number | null {
+    const hours = list.reduce(
+      (sum, description) => sum + (description.estimateItemId ? (hoursBySourceId.get(description.estimateItemId) ?? 0) : 0),
+      0,
+    )
+
+    return hours > 0 ? Math.ceil((hours * 60) / 15) * 15 : null
+  }
+
+  function handleDescriptionsChange(next: JobDescriptionDraft[]) {
+    setDescriptions(next)
+
+    if (withDescriptions && !durationTouched) {
+      const minutes = suggestedMinutes(next)
+      setDurationMinutes(minutes ?? initialDurationMinutes)
+      setDurationFromEstimate(minutes !== null)
+    }
+  }
+
+  function handleDurationChange(minutes: number) {
+    setDurationTouched(true)
+    setDurationFromEstimate(false)
+    setDurationMinutes(minutes)
+  }
 
   // What was linked when the form opened can't move to another work order or appointment: the server keeps them together.
   const linkedAtStart = initialLinkedIds.length > 0
@@ -134,7 +204,7 @@ export function SlotFormModal({
 
   // Services and reasons belong to one parent, so they are dropped when it changes; custom descriptions stay.
   function dropPickedDescriptions() {
-    setDescriptions((current) => current.filter((description) => description.estimateItemId === null))
+    handleDescriptionsChange(descriptions.filter((description) => description.estimateItemId === null))
   }
 
   function handleSelectParent(newParent: SlotParent) {
@@ -164,6 +234,7 @@ export function SlotFormModal({
       scheduledDurationMinutes: durationMinutes,
       descriptions: descriptions.map(({ id, estimateItemId, name }) => ({ id, sourceId: estimateItemId, name })),
       linkedIds,
+      isOvertime: allowOvertime && isOvertime,
     })
   }
 
@@ -240,7 +311,7 @@ export function SlotFormModal({
             )}
             {linkedIds.length > 0 && (
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                {t(`slotForm.linked.${linkedKind}Hint`)}
+                {t(linkedKind === 'bay' && allowOvertime && isOvertime ? 'slotForm.linked.bayOvertimeHint' : `slotForm.linked.${linkedKind}Hint`)}
               </Typography>
             )}
             {hasRemovedLinked && (
@@ -250,23 +321,51 @@ export function SlotFormModal({
             )}
           </Stack>
 
-          <SlotScheduleFields
-            startDate={startDate}
-            startMinutes={startMinutes}
-            durationMinutes={durationMinutes}
-            onStartDateChange={setStartDate}
-            onStartMinutesChange={setStartMinutes}
-            onDurationMinutesChange={setDurationMinutes}
-          />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <SlotScheduleFields
+              startDate={startDate}
+              startMinutes={startMinutes}
+              durationMinutes={durationMinutes}
+              schedule={linked.multiple ? undefined : technicianSchedules?.get(resourceId)}
+              overtime={(allowOvertime && isOvertime) || followsOvertime}
+              overtimeHint={allowOvertime}
+              endNote={followsOvertime ? <BayOvertimeInfo hasLinked={linkedIds.length > 0} /> : undefined}
+              onStartDateChange={setStartDate}
+              onStartMinutesChange={setStartMinutes}
+              onDurationMinutesChange={handleDurationChange}
+            />
+            {durationFromEstimate && (
+              <Typography variant="caption" sx={{ color: 'text.secondary', mt: -2 }}>
+                {t('slotForm.durationFromEstimate')}
+              </Typography>
+            )}
+            {allowOvertime && (
+              <Box sx={{ mt: -1 }}>
+                <FormControlLabel
+                  control={
+                    <Checkbox size="small" checked={isOvertime} onChange={(event) => setIsOvertime(event.target.checked)} />
+                  }
+                  label={t('overtime.label')}
+                />
+                {isOvertime && (
+                  <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+                    {t('overtime.hint')}
+                  </Typography>
+                )}
+              </Box>
+            )}
+          </Box>
 
-          <JobDescriptionsField
-            services={sourceOptions}
-            descriptions={descriptions}
-            onChange={setDescriptions}
-            disabled={!parent}
-            placeholder={descriptionPlaceholder}
-            noServicesText={parent?.kind === 'appointment' ? t('appointmentSlots.form.noReasonsLeft') : undefined}
-          />
+          {withDescriptions && (
+            <JobDescriptionsField
+              services={sourceOptions}
+              descriptions={descriptions}
+              onChange={handleDescriptionsChange}
+              disabled={!parent}
+              placeholder={descriptionPlaceholder}
+              noServicesText={parent?.kind === 'appointment' ? t('appointmentSlots.form.noReasonsLeft') : undefined}
+            />
+          )}
         </Stack>
       </DialogContent>
 

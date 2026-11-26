@@ -61,7 +61,7 @@
       "collapseAria": "Hide jobs"
     },
     "jobsTable": {
-      "addJob": "Add job",
+      "addJob": "Add job for an employee",
       "bookServiceBay": "Book service bay",
       "description": "Job description",
       "assigned": "Assigned",
@@ -74,7 +74,7 @@
     "detailsTitle": "Work order details № {{number}}",
     "backAria": "Back to work orders",
     "generalInformation": "General Information",
-    "estimate": "Estimate",
+    "estimate": "Services",
     "products": "Products",
     "createLabel": "Create work order",
     "saveLabel": "Save",
@@ -178,13 +178,13 @@
   },
   "estimate": {
     "status": "Approved",
-    "addItem": "Add item",
+    "addItem": "Add",
     "searchPlaceholder": "Start typing…",
-    "noResults": "No items found",
+    "noResults": "No services found",
     "name": "Name",
     "type": "Type",
     "showRejected": "Show rejected ({{count}})",
-    "rejectedHidden": "Item rejected and hidden from the list. Bring it back with the \"Show rejected\" switch.",
+    "rejectedHidden": "Service rejected and hidden from the list. Bring it back with the \"Show rejected\" switch.",
     "costType": "Cost type",
     "typeFixed": "Fixed",
     "typeHourly": "Hourly",
@@ -201,13 +201,13 @@
     "addDiscount": "Discount",
     "total": "Total",
     "summaryTax": "Including tax",
-    "summaryTotal": "Estimate total",
-    "removeAria": "Remove item",
-    "removeTitle": "Remove from estimate",
-    "removeConfirm": "Remove “{{name}}” from the estimate?",
+    "summaryTotal": "Total",
+    "removeAria": "Remove service",
+    "removeTitle": "Remove service",
+    "removeConfirm": "Remove the service “{{name}}”?",
     "removeConfirmLabel": "Remove",
-    "unnamedItem": "Unnamed item",
-    "createItemError": "Failed to create item.",
+    "unnamedItem": "Unnamed service",
+    "createItemError": "Failed to create service.",
     "approveAria": "Approve",
     "rejectAria": "Reject",
     "executors": {
@@ -282,7 +282,7 @@
     "save": "Save",
     "rename": "Rename",
     "delete": "Delete",
-    "deleteConfirmMessage": "Delete the service bay \"{{name}}\"? It will disappear from the calendar, but bookings already made for it are kept.",
+    "deleteConfirmMessage": "Delete the service bay \"{{name}}\"? It will disappear from the calendar. Its future bookings will be deleted, and the jobs of employees booked together with them stay. Past bookings are kept.",
     "nameConflict": "A service bay with this name already exists.",
     "createSuccess": "Service bay added.",
     "renameSuccess": "Service bay renamed.",
@@ -302,10 +302,10 @@
     "saveError": "Failed to save settings."
   },
   "workCatalog": {
-    "tabLabel": "Work Catalog",
-    "title": "Work Catalog",
-    "description": "Work items you can pick when creating an appointment or an estimate. Hours and price are copied into an estimate when you pick an item, and can then be changed per order.",
-    "newItem": "New work item",
+    "tabLabel": "Service Catalog",
+    "title": "Service Catalog",
+    "description": "Services you can pick when creating an appointment or a work order. Hours and price are copied into the work order when you pick a service, and can then be changed per order.",
+    "newItem": "New service",
     "tax": {
       "priceIncludesTax": "Price includes tax",
       "rateAria": "Tax rate, percent",
@@ -319,19 +319,19 @@
       "saveError": "Failed to save tax settings."
     },
     "namePlaceholder": "Enter name",
-    "empty": "No work items yet.",
+    "empty": "No services yet.",
     "searchPlaceholder": "Search by name",
     "clearSearch": "Clear search",
     "noResults": "No results found",
-    "createWithName": "Create work with this name",
+    "createWithName": "Create service with this name",
     "edit": "Edit",
     "delete": "Delete",
     "save": "Save",
     "deleteConfirmMessage": "Delete \"{{name}}\"? Orders and appointments that already use it keep it, but it can no longer be selected.",
-    "nameConflict": "A work item with this name already exists.",
-    "createError": "Failed to create work item.",
-    "updateError": "Failed to save work item.",
-    "deleteError": "Failed to delete work item."
+    "nameConflict": "A service with this name already exists.",
+    "createError": "Failed to create service.",
+    "updateError": "Failed to save service.",
+    "deleteError": "Failed to delete service."
   },
   "slotForm": {
     "addJobTitle": "Add job",
@@ -349,6 +349,7 @@
     "appointmentBadge": "Appointment",
     "change": "change",
     "selectParentFirst": "Select a work order or an appointment first",
+    "durationFromEstimate": "The duration is taken from the hours of the selected services. You can change it.",
     "orderLabel": "Work order",
     "appointmentLabel": "Appointment",
     "parentLockedByLink": "The work order or appointment can't be changed: the linked jobs and the bay booking stay together.",
@@ -357,11 +358,12 @@
       "bayPlaceholder": "Don't book a bay",
       "none": "Don't book a bay",
       "bayHint": "The time and duration apply to the bay booking too.",
+      "bayOvertimeHint": "The job is overtime, so the bay will be held straight through too, without stopping when the shop closes.",
       "bayRemoved": "The bay booking will be deleted.",
-      "techniciansLabel": "Technicians (optional)",
-      "techniciansPlaceholder": "Don't assign technicians",
-      "techniciansHint": "Each technician gets a job for the same time.",
-      "techniciansRemoved": "The jobs of the removed technicians will be deleted."
+      "techniciansLabel": "Employees (optional)",
+      "techniciansPlaceholder": "Don't assign employees",
+      "techniciansHint": "Each employee gets a job for the same time.",
+      "techniciansRemoved": "The jobs of the removed employees will be deleted."
     }
   },
   "slotErrors": {
@@ -369,20 +371,39 @@
     "technicianBusyNamed": "{{name}} is already busy at this time.",
     "serviceBayBusy": "This service bay is already booked at this time."
   },
+  "overtime": {
+    "label": "Overtime",
+    "hint": "The time runs straight through, the closing time is not counted. Linked jobs and the bay booking are counted the same way.",
+    "badge": "overtime",
+    "bayBadge": "bay held straight through",
+    "bayTitle": "The booking follows the work",
+    "bayFollows": "The linked employee's work is overtime, so the bay is held straight through, without stopping when the shop closes. The booking's time changes with the work.",
+    "bayStandalone": "The booking is counted straight through, without stopping when the shop closes: it stayed that way from an overtime job.",
+    "bayEndsAt": "Bay held until {{time}}",
+    "bayStartedAt": "Bay held since {{time}}",
+    "suggest": "The work will run past closing and go on {{time}}.",
+    "endsAt": "Overtime: runs until {{time}}",
+    "startedAt": "Overtime: started {{time}}",
+    "dropTitle": "The work will run past closing",
+    "dropMessage": "The work will go on {{time}}. You can make it overtime: then it ends {{overtimeEnd}}.",
+    "dropKeep": "Keep it, it goes on {{time}}",
+    "dropMake": "Make it overtime"
+  },
   "slotMove": {
-    "title": "Move the slot?",
-    "message": "The linked slots move with it, by the same time:",
+    "title": "Move together with the linked ones?",
+    "message": "The linked booking and jobs move to the same time:",
     "booking": "Service bay booking: {{name}}",
     "job": "Job: {{name}}",
     "confirm": "Move"
   },
   "slotDelete": {
     "title": "What to delete?",
-    "jobMessage": "This job is in a slot together with a service bay booking. Delete only the job (the booking stays) or the whole slot: the booking and the jobs of all employees in it?",
-    "bookingMessage": "This booking is in a slot together with employees' jobs. Delete only the booking (their jobs stay) or the whole slot: the booking and the jobs of all employees in it?",
+    "jobMessage": "This job is linked to a service bay booking. Delete only the job (the booking stays) or everything together: the booking and the jobs of all employees?",
+    "bookingMessage": "This booking is linked to employees' jobs. Delete only the booking (their jobs stay) or everything together: the booking and the jobs of all employees?",
     "onlyJob": "Delete only the job",
     "onlyBooking": "Delete only the booking",
-    "wholeSlot": "Delete the whole slot"
+    "jobAndBooking": "Delete the job and the bay booking",
+    "bookingAndJobs": "Delete the booking and the employees' jobs"
   },
   "locationInfo": {
     "tabLabel": "Location info",
@@ -454,6 +475,18 @@
     "updateSuccess": "Team member updated.",
     "updateError": "Failed to update team member.",
     "emailConflict": "A user with this email already exists.",
+    "tabs": {
+      "general": "General information",
+      "schedule": "Schedule"
+    },
+    "schedule": {
+      "title": "Employee working hours",
+      "followsLocation": "The employee's schedule follows the location's working hours",
+      "hintFollows": "The employee works by the location's hours, which can't be changed here. Turn the switch off to set their own hours.",
+      "hintOwn": "The employee has their own hours. The availability calendar and the busy checks count by them.",
+      "saveError": "Could not save the employee's schedule.",
+      "createdWithoutSchedule": "The employee was created, but the schedule was not saved. Open the employee and save the schedule."
+    },
     "roles": {
       "administrator": "Administrator",
       "technician": "Technician",
@@ -474,9 +507,9 @@
       "nextWeekAria": "Next week"
     },
     "filter": {
-      "technicians": "Select technicians",
+      "technicians": "Select employees",
       "serviceBays": "Select service bays",
-      "allTechnicians": "All technicians",
+      "allTechnicians": "All employees",
       "allServiceBays": "All service bays"
     },
     "resource": {
@@ -486,10 +519,10 @@
       "serviceBayPlaceholder": "Select a service bay"
     },
     "tabs": {
-      "technicians": "Technicians",
+      "technicians": "Jobs",
       "serviceBays": "Service bays"
     },
-    "noTechnicians": "No technicians found.",
+    "noTechnicians": "No employees found.",
     "noServiceBays": "No service bays yet. Add them in Settings → Service bays.",
     "addJobPopup": {
       "addJob": "Add job"
@@ -502,6 +535,7 @@
       "startHour": "Start hour",
       "scheduledDuration": "Scheduled duration",
       "endsAt": "Ends at",
+      "startsLater": "The shop is closed at this time: the work will start {{time}}.",
       "jobDescriptions": "Job descriptions",
       "addDescriptionPlaceholder": "Select a service or type your own",
       "addCustomDescription": "Add \"{{name}}\"",
@@ -532,7 +566,7 @@
     },
     "calendarDialog": {
       "closeAria": "Close",
-      "entryNotFound": "This can no longer be shown in the calendar. It may have been deleted, or its technician or service bay is no longer listed."
+      "entryNotFound": "This can no longer be shown in the calendar. It may have been deleted, or its employee or service bay is no longer listed."
     },
     "entry": {
       "appointmentTitle": "Appointment {{number}}"

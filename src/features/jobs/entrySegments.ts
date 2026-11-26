@@ -1,13 +1,14 @@
 import { DateTime } from 'luxon'
 import type { DaySchedule } from '../../api/appointmentSettingsApi'
 import type { CalendarEntry } from './types'
-import type { ScheduledSpan, TimeRange } from './workingHours'
+import { isOpenAt, openHoursOf, type ScheduledSpan, type TimeRange } from './workingHours'
 
 /**
  * The part of an entry that falls on one day. A planned duration counts working hours only: the time the shop is
  * closed (nights, days off) pauses it, and it goes on from the next opening. So an entry longer than what is left of its
- * working day is drawn on every working day it runs through, one segment each. The entry itself stays one record;
- * only what is drawn is split.
+ * working day is drawn on every working day it runs through, one segment each. An overtime job is the exception: it is
+ * counted straight through on the clock (one segment per calendar day it touches, cut at midnight). The entry itself
+ * stays one record; only what is drawn is split.
  */
 export interface EntrySegment {
   /** Minutes from the day's midnight, within [0, 1440]. */
@@ -19,6 +20,15 @@ export interface EntrySegment {
   continuesAfter: boolean
   /** The whole span of the entry as text, e.g. "14:40 – 16 нояб., 15:10"; the same on each of its segments. */
   rangeLabel: string
+  /** The entry is an overtime job: drawn straight through the closed time, never stretching the time scale. */
+  isOvertime: boolean
+  /** The entry starts outside the working hours of its row (on its start day): an overtime job like that is not dragged. */
+  startsInClosedTime: boolean
+  /** Where the whole entry starts and ends, as text with the date ("24 нояб., 16:00"), and as dates; the same on each segment. */
+  startLabel: string
+  endLabel: string
+  startDateIso: string
+  endDateIso: string
 }
 
 /** An entry together with the part of it that a calendar draws. */
@@ -38,6 +48,12 @@ interface WorkInterval {
 export interface EntryPlan {
   intervals: WorkInterval[]
   rangeLabel: string
+  isOvertime: boolean
+  startsInClosedTime: boolean
+  startLabel: string
+  endLabel: string
+  startDateIso: string
+  endDateIso: string
 }
 
 // A guard against a pathological duration: the walk over the days stops here.
@@ -108,27 +124,102 @@ function workIntervals(start: DateTime, durationMinutes: number, schedule: DaySc
   return clockIntervals(start, durationMinutes)
 }
 
-function describeSpan(intervals: WorkInterval[], zone: string): string {
+/** The whole span of the entry: as one line, and its start and end with their dates. */
+function describeSpan(
+  intervals: WorkInterval[],
+  zone: string,
+): { rangeLabel: string; startLabel: string; endLabel: string; startDateIso: string; endDateIso: string } {
   const first = intervals[0]
   const last = intervals[intervals.length - 1]
   const startsAt = DateTime.fromISO(first.dateIso, { zone }).plus({ minutes: first.startMinutes })
   const endsAt = DateTime.fromISO(last.dateIso, { zone }).plus({ minutes: last.endMinutes })
 
-  return `${startsAt.toFormat('HH:mm')} – ${endsAt.toFormat(first.dateIso === last.dateIso ? 'HH:mm' : 'd LLL, HH:mm')}`
+  return {
+    rangeLabel: `${startsAt.toFormat('HH:mm')} – ${endsAt.toFormat(first.dateIso === last.dateIso ? 'HH:mm' : 'd LLL, HH:mm')}`,
+    startLabel: startsAt.toFormat('d LLL, HH:mm'),
+    endLabel: endsAt.toFormat('d LLL, HH:mm'),
+    startDateIso: first.dateIso,
+    endDateIso: last.dateIso,
+  }
 }
 
-/** Works out where each entry is drawn, from the shop's working hours (`undefined` while they are loading). */
-export function planEntries(
-  entries: CalendarEntry[],
+/** Whether `start` falls outside the open hours of its day in `schedule` (not known yet: no). */
+function startsInClosedTime(start: DateTime, schedule: DaySchedule[] | undefined): boolean {
+  if (!schedule) {
+    return false
+  }
+
+  // Sunday is 0 in the settings; luxon counts it as 7.
+  const open = openHoursOf(schedule.find((day) => day.dayOfWeek === start.weekday % 7))
+  return !isOpenAt(open, start.hour * 60 + start.minute)
+}
+
+/**
+ * Where work booked from `start` really begins and ends once the closed time is skipped: it begins at `start`, or at the
+ * next opening when `start` is outside the working hours. Counted exactly as the calendars draw it (and the server
+ * keeps the booking). `schedule` undefined (still loading) counts on the clock. An `overtime` job is counted straight
+ * through on the clock from `start`, whatever the schedule.
+ */
+export function workSpan(
+  start: DateTime,
+  durationMinutes: number,
   schedule: DaySchedule[] | undefined,
   zone: string,
-): Map<string, EntryPlan> {
+  overtime = false,
+): { begin: DateTime; end: DateTime } {
+  const intervals = overtime ? clockIntervals(start, durationMinutes) : workIntervals(start, durationMinutes, schedule)
+
+  if (intervals.length === 0) {
+    return { begin: start, end: start }
+  }
+
+  const first = intervals[0]
+  const last = intervals[intervals.length - 1]
+
+  return {
+    begin: DateTime.fromISO(first.dateIso, { zone }).plus({ minutes: first.startMinutes }),
+    end: DateTime.fromISO(last.dateIso, { zone }).plus({ minutes: last.endMinutes }),
+  }
+}
+
+/** When work booked from `start` goes on after the closed time paused it; null when it runs without a pause. */
+export function workResumeAt(
+  start: DateTime,
+  durationMinutes: number,
+  schedule: DaySchedule[] | undefined,
+  zone: string,
+): DateTime | null {
+  const next = workIntervals(start, durationMinutes, schedule)[1]
+
+  return next ? DateTime.fromISO(next.dateIso, { zone }).plus({ minutes: next.startMinutes }) : null
+}
+
+/**
+ * The working hours an entry is counted by: one schedule for all of them (the service bays: the location's), or one per
+ * entry (a technician's job: the technician's own). `undefined` while they are loading.
+ */
+export type EntrySchedule = DaySchedule[] | undefined | ((entry: CalendarEntry) => DaySchedule[] | undefined)
+
+/** Works out where each entry is drawn, from the working hours it is counted by. */
+export function planEntries(entries: CalendarEntry[], schedule: EntrySchedule, zone: string): Map<string, EntryPlan> {
   return new Map(
     entries.map((entry) => {
       const start = DateTime.fromISO(entry.scheduledTime, { zone: 'utc' }).setZone(zone)
-      const intervals = workIntervals(start, entry.scheduledDurationMinutes, schedule)
+      const entrySchedule = typeof schedule === 'function' ? schedule(entry) : schedule
+      // An overtime job runs straight through on the clock: the closed time does not pause it.
+      const intervals = entry.isOvertime
+        ? clockIntervals(start, entry.scheduledDurationMinutes)
+        : workIntervals(start, entry.scheduledDurationMinutes, entrySchedule)
 
-      return [entry.id, { intervals, rangeLabel: describeSpan(intervals, zone) }]
+      return [
+        entry.id,
+        {
+          intervals,
+          ...describeSpan(intervals.length > 0 ? intervals : clockIntervals(start, 1), zone),
+          isOvertime: entry.isOvertime,
+          startsInClosedTime: startsInClosedTime(start, entrySchedule),
+        },
+      ]
     }),
   )
 }
@@ -156,6 +247,12 @@ export function placeEntriesOnDay(
                 continuesBefore: index > 0,
                 continuesAfter: index < plan.intervals.length - 1,
                 rangeLabel: plan.rangeLabel,
+                isOvertime: plan.isOvertime,
+                startsInClosedTime: plan.startsInClosedTime,
+                startLabel: plan.startLabel,
+                endLabel: plan.endLabel,
+                startDateIso: plan.startDateIso,
+                endDateIso: plan.endDateIso,
               },
             },
           ]
@@ -181,7 +278,8 @@ function overlapsOpenHours(segment: EntrySegment, open: TimeRange): boolean {
  * edge: only its own end (or start) has to be visible.
  */
 export function segmentSpan(segment: EntrySegment, open: TimeRange | null = null): ScheduledSpan {
-  if (open && overlapsOpenHours(segment, open)) {
+  // An overtime job never stretches the scale: it is cut at the edge of what is drawn, with an arrow where it goes on.
+  if (segment.isOvertime || (open && overlapsOpenHours(segment, open))) {
     return { startMinutes: null, endMinutes: null }
   }
 
@@ -211,8 +309,9 @@ export function visiblePart(
   range: TimeRange,
   open: TimeRange | null = null,
 ): VisiblePart | null {
+  // An overtime job is drawn straight through the closed time, cut only at the edge of the drawn range.
   const clip =
-    open && overlapsOpenHours(segment, open)
+    !segment.isOvertime && open && overlapsOpenHours(segment, open)
       ? { startMinutes: Math.max(open.startMinutes, range.startMinutes), endMinutes: Math.min(open.endMinutes, range.endMinutes) }
       : range
 

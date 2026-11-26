@@ -5,20 +5,44 @@ import { AxiosError } from 'axios'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { resolveSubdomain } from '../../auth/subdomain'
+import { useAppointmentSettingsQuery } from '../appointments/queries'
 import { TeamMemberFormLayout } from './components/TeamMemberFormLayout'
 import { useCreateTeamMemberMutation } from './queries'
+import {
+  DEFAULT_EMPLOYEE_SCHEDULE,
+  buildEmployeeScheduleInput,
+  isEmployeeScheduleInvalid,
+  type EmployeeScheduleFormState,
+} from './scheduleForm'
+import { useUpdateEmployeeScheduleMutation } from './scheduleQueries'
 import { EMPTY_TEAM_MEMBER, buildCreateTeamMemberPayload } from './teamMemberForm'
 
 const subdomainName = resolveSubdomain()
+
+// The new employee reaches the service that keeps schedules a moment after they are created there: asking for the
+// schedule right away may be answered "not found", so it is asked again a few times.
+const SCHEDULE_TRIES = 6
+const SCHEDULE_RETRY_DELAY_MS = 500
+
+function wait(milliseconds: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, milliseconds))
+}
 
 export function CreateTeamMemberPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const toasters = useToasters()
   const mutation = useCreateTeamMemberMutation()
+  const scheduleMutation = useUpdateEmployeeScheduleMutation()
+  const { data: settings } = useAppointmentSettingsQuery()
 
   const [value, setValue] = useState(EMPTY_TEAM_MEMBER)
+  const [schedule, setSchedule] = useState<EmployeeScheduleFormState>(DEFAULT_EMPLOYEE_SCHEDULE)
   const [emailConflict, setEmailConflict] = useState(false)
+  const [savingSchedule, setSavingSchedule] = useState(false)
+
+  const scheduleInvalid = isEmployeeScheduleInvalid(schedule)
+  const saving = mutation.isPending || savingSchedule
 
   const canSave =
     value.firstName.trim().length > 0 &&
@@ -27,9 +51,32 @@ export function CreateTeamMemberPage() {
     value.role !== '' &&
     value.password.trim().length >= 8 &&
     !!subdomainName &&
-    !mutation.isPending
+    !scheduleInvalid &&
+    !saving
 
-  function handleSubmit(event: FormEvent) {
+  /** Saves the schedule of the just created employee; false when it could not be saved. */
+  async function saveScheduleOfNewEmployee(userId: string): Promise<boolean> {
+    const input = buildEmployeeScheduleInput(schedule, settings?.schedule)
+
+    for (let attempt = 1; attempt <= SCHEDULE_TRIES; attempt++) {
+      try {
+        await scheduleMutation.mutateAsync({ userId, input })
+        return true
+      } catch (error) {
+        const notThereYet = error instanceof AxiosError && error.response?.status === 404
+
+        if (!notThereYet || attempt === SCHEDULE_TRIES) {
+          return false
+        }
+
+        await wait(SCHEDULE_RETRY_DELAY_MS)
+      }
+    }
+
+    return false
+  }
+
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault()
 
     if (!canSave || !subdomainName) {
@@ -38,20 +85,39 @@ export function CreateTeamMemberPage() {
 
     setEmailConflict(false)
 
-    mutation.mutate(buildCreateTeamMemberPayload(value, subdomainName), {
-      onSuccess: () => {
-        toasters.success(t('teamMemberForm.createSuccess'))
-        navigate('/settings', { replace: true })
-      },
-      onError: (error) => {
-        if (error instanceof AxiosError && error.response?.status === 409) {
-          setEmailConflict(true)
-          toasters.error(t('teamMemberForm.emailConflict'))
-          return
-        }
-        toasters.error(extractErrorMessage(error, t('teamMemberForm.createError')))
-      },
-    })
+    let created: { id: string }
+    try {
+      created = await mutation.mutateAsync(buildCreateTeamMemberPayload(value, subdomainName))
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.status === 409) {
+        setEmailConflict(true)
+        toasters.error(t('teamMemberForm.emailConflict'))
+        return
+      }
+      toasters.error(extractErrorMessage(error, t('teamMemberForm.createError')))
+      return
+    }
+
+    toasters.success(t('teamMemberForm.createSuccess'))
+
+    // On the location's hours there is nothing to send: that is what a new employee has.
+    if (schedule.useShopSchedule) {
+      navigate('/settings', { replace: true })
+      return
+    }
+
+    setSavingSchedule(true)
+    const saved = await saveScheduleOfNewEmployee(created.id)
+    setSavingSchedule(false)
+
+    if (saved) {
+      navigate('/settings', { replace: true })
+      return
+    }
+
+    // The employee exists, so go to their page, where the schedule can be saved again.
+    toasters.error(t('teamMemberForm.schedule.createdWithoutSchedule'))
+    navigate(`/settings/team-members/${created.id}`, { replace: true })
   }
 
   return (
@@ -68,8 +134,12 @@ export function CreateTeamMemberPage() {
       emailErrorMessage={t('teamMemberForm.emailConflict')}
       passwordHelperText={t('teamMemberForm.passwordHelperCreate')}
       passwordRequired
+      schedule={schedule}
+      onScheduleChange={setSchedule}
+      shopSchedule={settings?.schedule}
+      scheduleInvalid={scheduleInvalid}
       onSubmit={handleSubmit}
-      saving={mutation.isPending}
+      saving={saving}
       saveLabel={t('teamMemberForm.createLabel')}
       canSave={canSave}
     />

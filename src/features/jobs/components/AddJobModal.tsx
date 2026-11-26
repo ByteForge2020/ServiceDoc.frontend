@@ -28,7 +28,7 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
   const technicianField = useTechnicianField()
   const serviceBayField = useLinkedServiceBayField()
 
-  function handleSave({ parent, resourceId, scheduledTime, scheduledDurationMinutes, descriptions, linkedIds }: SlotFormValues) {
+  function handleSave({ parent, resourceId, scheduledTime, scheduledDurationMinutes, descriptions, linkedIds, isOvertime }: SlotFormValues) {
     const isOrder = parent.kind === 'order'
     const callbacks = {
       onSuccess: () => {
@@ -53,6 +53,7 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
           descriptions: descriptions.map(({ id, sourceId, name }) => ({ id, estimateItemId: sourceId, name })),
           // The bay is booked for the same time too (none: nothing is booked).
           serviceBayId: linkedIds[0] ?? null,
+          isOvertime,
         },
         callbacks,
       )
@@ -65,6 +66,7 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
           scheduledDurationMinutes,
           descriptions: descriptions.map(({ id, sourceId, name }) => ({ id, estimateMasterListId: sourceId, name })),
           serviceBayId: linkedIds[0] ?? null,
+          isOvertime,
         },
         callbacks,
       )
@@ -80,6 +82,7 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
       resource={technicianField}
       initialResourceId={technicianId}
       linked={serviceBayField}
+      allowOvertime
       initialDateIso={dateIso}
       initialMinutes={minutes}
       initialDurationMinutes={30}

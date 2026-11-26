@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useSlotDeleteConfirm } from '../useSlotDeleteConfirm'
+import { useOvertimeDropConfirm } from '../useOvertimeDropConfirm'
 import { useSlotMoveConfirm } from '../useSlotMoveConfirm'
+import { useTechnicianSchedules } from '../useTechnicianSchedules'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { EditAppointmentJobModal } from '../../appointmentSlots/components/EditAppointmentJobModal'
 import {
@@ -60,6 +62,7 @@ export function TechniciansTab({
   const toasters = useToasters()
   const confirmSlotDelete = useSlotDeleteConfirm()
   const confirmSlotMove = useSlotMoveConfirm('job')
+  const confirmOvertimeDrop = useOvertimeDropConfirm()
   const [addJobRequest, setAddJobRequest] = useState<AddJobRequest | null>(null)
   const [editingJob, setEditingJob] = useState<Job | null>(null)
   const [editingAppointmentJob, setEditingAppointmentJob] = useState<AppointmentJob | null>(null)
@@ -72,6 +75,8 @@ export function TechniciansTab({
   const rescheduleAppointmentJobMutation = useRescheduleAppointmentJobMutation()
 
   const { weekStart, from, to } = useCalendarRange(selectedDate, view)
+  // Each technician has working hours of their own (or follow the location's): their row is drawn from them.
+  const rowSchedules = useTechnicianSchedules()
 
   const { data: technicians, isPending: isTechniciansPending } = useTeamMembersQuery()
   const { data: jobs, isPending: isJobsPending, isPlaceholderData: isJobsPlaceholder } = useJobsQuery(from, to)
@@ -171,6 +176,13 @@ export function TechniciansTab({
     rowName: string
     scheduledTime: string
   }) {
+    // A short job dropped so that it runs past closing is asked about first: keep it going on tomorrow, or make it overtime.
+    const overtimeChoice = await confirmOvertimeDrop(entry, rowId, scheduledTime)
+
+    if (overtimeChoice === 'cancel') {
+      return
+    }
+
     // A job in a slot takes its linked slots along; the window says which, and a cancel leaves everything in place.
     const decision = await confirmSlotMove(entry)
 
@@ -181,7 +193,15 @@ export function TechniciansTab({
     const mutation = entry.kind === 'appointment' ? rescheduleAppointmentJobMutation : rescheduleJobMutation
 
     mutation.mutate(
-      { id: entry.id, assignedUserId: rowId, assignedUserName: rowName, scheduledTime, moveLinked: decision.moveLinked },
+      {
+        id: entry.id,
+        assignedUserId: rowId,
+        assignedUserName: rowName,
+        scheduledTime,
+        moveLinked: decision.moveLinked,
+        // Only sent when the user made it overtime here: absent leaves the job's flag as it is.
+        isOvertime: overtimeChoice === 'overtime' ? true : undefined,
+      },
       {
         onSuccess: () => {
           toasters.success(t('jobs.dragDrop.rescheduleSuccess'))
@@ -234,6 +254,8 @@ export function TechniciansTab({
           weekStart={weekStart}
           resourceKind="technician"
           allEntries={entries}
+          rowSchedules={rowSchedules}
+          visibleRows={visibleRows}
           entries={visibleEntries}
           defaultRowId={filterIds.length === 1 ? filterIds[0] : null}
           maxHeight={maxHeight}
@@ -249,6 +271,7 @@ export function TechniciansTab({
           rows={visibleRows}
           resourceKind="technician"
           entries={entries}
+          rowSchedules={rowSchedules}
           selectedDate={selectedDate}
           onShiftDate={onShiftDate}
           mode={mode}

@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { DateNavButton } from '../../../components/DateNavButton'
 import { formatWeekRangeLabel, mondayOfWeek } from '../../appointments/weekUtils'
 import { entryFaceSx } from '../entryAppearance'
+import { EntryNavigationContext } from '../entryNavigation'
 import { useShopNow } from '../useShopNow'
 import { FREE_MODE, type CalendarTabKey, type CalendarTabProps, type CalendarView } from '../types'
 import { ServiceBaysCalendarTab } from './ServiceBaysCalendarTab'
@@ -173,17 +174,20 @@ export function JobsCalendar({
       {/* The filter of technicians / bays sits under the tabs it belongs to, above the grid; the tab draws it here. */}
       {hasFilter && <Box ref={setFilterSlot} sx={{ display: 'flex', mb: -1 }} />}
 
-      {tab === 'technicians' && (
-        <TechniciansTab selectedDate={selectedDate} view={view} filterSlot={hasFilter ? filterSlot : null} {...tabProps} />
-      )}
-      {tab === 'serviceBays' && (
-        <ServiceBaysCalendarTab
-          selectedDate={selectedDate}
-          view={view}
-          filterSlot={hasFilter ? filterSlot : null}
-          {...tabProps}
-        />
-      )}
+      {/* The arrow of an overtime card that goes on past the edge jumps to the day the work ends (or started). */}
+      <EntryNavigationContext.Provider value={onSelectedDateChange}>
+        {tab === 'technicians' && (
+          <TechniciansTab selectedDate={selectedDate} view={view} filterSlot={hasFilter ? filterSlot : null} {...tabProps} />
+        )}
+        {tab === 'serviceBays' && (
+          <ServiceBaysCalendarTab
+            selectedDate={selectedDate}
+            view={view}
+            filterSlot={hasFilter ? filterSlot : null}
+            {...tabProps}
+          />
+        )}
+      </EntryNavigationContext.Provider>
     </Stack>
   )
 }

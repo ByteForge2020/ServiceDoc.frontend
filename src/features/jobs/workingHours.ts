@@ -4,6 +4,9 @@ import { PADDING_ROWS } from '../appointments/gridConstants'
 const MINUTES_PER_DAY = 24 * 60
 const MINUTES_PER_HOUR = 60
 
+/** The working hours of each row of a calendar (a technician) by the row's id; a row not in it follows the location's. */
+export type RowSchedules = ReadonlyMap<string, DaySchedule[]>
+
 /** A stretch of a day, in minutes from midnight. */
 export interface TimeRange {
   startMinutes: number
@@ -22,6 +25,20 @@ const FALLBACK_RANGE: TimeRange = { startMinutes: 8 * MINUTES_PER_HOUR, endMinut
 /** The hours a day is open, or null when it is a day off. */
 export function openHoursOf(day: DaySchedule | undefined): TimeRange | null {
   return day?.isEnabled ? { startMinutes: day.openingTimeMinutes, endMinutes: day.closingTimeMinutes } : null
+}
+
+/** From the earliest opening to the latest closing of the rows that are open (null when none of them is). */
+export function unionOpenSpan(opens: (TimeRange | null)[]): TimeRange | null {
+  const open = opens.filter((range): range is TimeRange => range !== null)
+
+  if (open.length === 0) {
+    return null
+  }
+
+  return {
+    startMinutes: Math.min(...open.map((range) => range.startMinutes)),
+    endMinutes: Math.max(...open.map((range) => range.endMinutes)),
+  }
 }
 
 /** From the earliest opening to the latest closing of the week; what a calendar shows for a day off. */

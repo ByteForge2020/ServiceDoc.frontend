@@ -11,6 +11,8 @@ export interface ServiceBayBooking {
   descriptions: JobDescription[]
   /** The employees whose jobs are linked to this booking (they were saved together). */
   technicianIds: string[]
+  /** Counted straight through, without the closed time: the booking follows the overtime jobs of its slot. */
+  isOvertime: boolean
   createdAt: string
 }
 
@@ -53,5 +55,7 @@ export function bookingToCalendarEntry(booking: ServiceBayBooking): CalendarEntr
     scheduledDurationMinutes: booking.scheduledDurationMinutes,
     descriptions: booking.descriptions,
     hasLinked: booking.technicianIds.length > 0,
+    isOvertime: booking.isOvertime,
+    followsOvertime: booking.isOvertime,
   }
 }

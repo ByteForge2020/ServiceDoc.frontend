@@ -19,7 +19,7 @@ import type { PlacedEntry } from '../entrySegments'
 import type { CalendarEntry, CalendarRow } from '../types'
 import { ENTRY_ID_ATTRIBUTE, TIMELINE_ATTRIBUTE } from '../technicianUtils'
 import { useNowPlacementReady } from '../useShopNow'
-import { isOpenAt, type TimeRange } from '../workingHours'
+import { closedSpansOf, isOpenAt, type TimeRange } from '../workingHours'
 import { minutesToLabel, offsetXToMinutes, snapMinutes } from '../../../utils/timeGrid'
 import { AddActionsPopover } from './AddActionsPopover'
 import { CalendarEntryCard, type EntryLabels } from './CalendarEntryCard'
@@ -72,8 +72,11 @@ interface ResourceGridProps {
   placed: PlacedEntry[]
   /** The stretch of the day the grid draws. */
   timeRange: TimeRange
-  /** The working hours within it (null: a day off). Time outside them is shaded and can't take a new entry. */
-  openHours: TimeRange | null
+  /**
+   * The working hours of a row within it (null: a day off). Time outside them is shaded in that row and can't take a new
+   * entry there.
+   */
+  openHoursOf: (rowId: string) => TimeRange | null
   /** Where the dragged entry will land if dropped now; rendered underneath the drag overlay. */
   dropPlaceholder: DropPlaceholder | null
   /** Entries for which this returns false are shown dimmed, with no menu and no dragging. */
@@ -136,7 +139,7 @@ export function ResourceGrid({
   nowMinutes,
   placed,
   timeRange,
-  openHours,
+  openHoursOf,
   dropPlaceholder,
   isEntryEditable,
   canAdd,
@@ -158,13 +161,6 @@ export function ResourceGrid({
     { length: Math.ceil((timeRange.endMinutes - originMinutes) / SLOT_MINUTES) },
     (_, i) => originMinutes + i * SLOT_MINUTES,
   )
-  // The shaded parts of the day: before opening and after closing, or all of it on a day off.
-  const closedSpans: TimeRange[] = openHours
-    ? [
-        { startMinutes: originMinutes, endMinutes: openHours.startMinutes },
-        { startMinutes: openHours.endMinutes, endMinutes: timeRange.endMinutes },
-      ].filter((span) => span.endMinutes > span.startMinutes)
-    : [timeRange]
   const [hover, setHover] = useState<HoverState | null>(null)
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const isDragging = useDndContext().active !== null
@@ -223,7 +219,7 @@ export function ResourceGrid({
 
     const minutes = minutesAt(event)
     // Closed time takes no new entries, so there is nothing to point at.
-    setHover(isOpenAt(openHours, minutes) ? { rowId, minutes } : null)
+    setHover(isOpenAt(openHoursOf(rowId), minutes) ? { rowId, minutes } : null)
   }
 
   function handleMouseLeave() {
@@ -236,7 +232,7 @@ export function ResourceGrid({
     }
 
     const minutes = minutesAt(event)
-    if (!isOpenAt(openHours, minutes)) {
+    if (!isOpenAt(openHoursOf(row.id), minutes)) {
       return
     }
 
@@ -352,6 +348,9 @@ export function ResourceGrid({
         {rows.map((row) => {
           const rowEntries = placed.filter(({ entry }) => entry.rowId === row.id)
           const isHovered = !isDragging && hover?.rowId === row.id
+          // The shaded parts of this row: before its opening and after its closing, or all of it on its day off.
+          const rowOpen = openHoursOf(row.id)
+          const closedSpans = closedSpansOf(rowOpen, timeRange)
 
           return (
             <Box key={row.id} sx={{ display: 'flex' }}>
@@ -424,7 +423,7 @@ export function ResourceGrid({
                     entry={entry}
                     segment={segment}
                     range={timeRange}
-                    openHours={openHours}
+                    openHours={rowOpen}
                     labels={entryLabels}
                     onEdit={onEdit}
                     onDelete={onDelete}

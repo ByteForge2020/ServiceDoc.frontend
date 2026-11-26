@@ -16,11 +16,12 @@ export const estimateMasterListKeys = {
   page: (params: EstimateMasterListPageParams) => ['estimateMasterList', 'page', params] as const,
 }
 
-export function useEstimateMasterListItemsQuery() {
+export function useEstimateMasterListItemsQuery(enabled = true) {
   return useQuery({
     queryKey: estimateMasterListKeys.items,
     queryFn: estimateMasterListApi.getAll,
     staleTime: 5 * 60_000,
+    enabled,
   })
 }
 

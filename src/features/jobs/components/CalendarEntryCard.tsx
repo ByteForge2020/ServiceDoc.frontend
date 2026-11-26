@@ -4,6 +4,8 @@ import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
+import Stack from '@mui/material/Stack'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
@@ -17,6 +19,8 @@ import { ENTRY_CARD_ATTRIBUTE, ENTRY_ID_ATTRIBUTE, entryPalette } from '../techn
 import { visiblePart, type EntrySegment } from '../entrySegments'
 import { PX_PER_MINUTE } from '../gridConstants'
 import type { TimeRange } from '../workingHours'
+import { BayOvertimeInfo } from './BayOvertimeInfo'
+import { OvertimeArrow, OvertimeBadge } from './OvertimeArrow'
 
 // A short ring pulse that draws the eye to the entry being edited when the calendar opens.
 const pulse = keyframes`
@@ -101,15 +105,21 @@ export function CalendarEntryCard({
   disabled = false,
   highlighted = false,
 }: CalendarEntryCardProps) {
+  const { t } = useTranslation()
   const [hovered, setHovered] = useState(false)
+  const [infoHovered, setInfoHovered] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const menuOpen = !!menuAnchor
+
+  // An overtime job that starts in closed time is moved in its form, not dragged: it lies in the grey zone, where a drop
+  // is not allowed to start anything.
+  const dragLocked = disabled || (entry.isOvertime && segment.startsInClosedTime)
 
   // An entry drawn in several pieces is dragged too: the calendar shows it as one cell while it moves.
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: entry.id,
     data: { entry, segment },
-    disabled,
+    disabled: dragLocked,
   })
 
   const part = visiblePart(segment, range, openHours)
@@ -143,7 +153,7 @@ export function CalendarEntryCard({
     onDelete(entry)
   }
 
-  return (
+  const card = (
     <Box
       ref={setNodeRef}
       {...{ [ENTRY_CARD_ATTRIBUTE]: '', [ENTRY_ID_ATTRIBUTE]: entry.id }}
@@ -172,8 +182,8 @@ export function CalendarEntryCard({
         // Room for the arrows that show the entry goes on.
         ...(part.cutBefore && { pl: '20px' }),
         ...(part.cutAfter && { pr: '20px' }),
-        cursor: disabled ? 'default' : 'grab',
-        touchAction: disabled ? 'auto' : 'none',
+        cursor: dragLocked ? 'default' : 'grab',
+        touchAction: dragLocked ? 'auto' : 'none',
         transition: 'box-shadow 120ms',
         // The DragOverlay shows the moving copy; the original stays in place, faded, until the drop.
         opacity: isDragging ? 0.35 : disabled ? 0.5 : 1,
@@ -185,17 +195,24 @@ export function CalendarEntryCard({
       })}
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '2px' }}>
-        <EntryTitle entry={entry} />
-        {!disabled && (
-          <IconButton
-            size="small"
-            aria-label={labels.menuAria}
-            onClick={handleMenuOpen}
-            sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0, '&:focus-visible': { opacity: 1 } }}
-          >
-            <MoreVertIcon fontSize="inherit" />
-          </IconButton>
-        )}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
+          <EntryTitle entry={entry} />
+          {entry.isOvertime && !entry.followsOvertime && <OvertimeBadge />}
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
+          {!disabled && (
+            <IconButton
+              size="small"
+              aria-label={labels.menuAria}
+              onClick={handleMenuOpen}
+              sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0, '&:focus-visible': { opacity: 1 } }}
+            >
+              <MoreVertIcon fontSize="inherit" />
+            </IconButton>
+          )}
+          {/* The booking's time is not the usual one: the corner says why. */}
+          {entry.followsOvertime && <BayOvertimeInfo hasLinked={entry.hasLinked} onHoverChange={setInfoHovered} />}
+        </Box>
       </Box>
       {/* The work, when it is named, and always when it runs: the bar's edges can't be read to the minute. */}
       {text && (
@@ -207,8 +224,18 @@ export function CalendarEntryCard({
         {segment.rangeLabel}
       </Typography>
 
-      {part.cutBefore && <ContinuationArrow side="left" palette={palette} />}
-      {part.cutAfter && <ContinuationArrow side="right" palette={palette} />}
+      {part.cutBefore &&
+        (entry.isOvertime ? (
+          <OvertimeArrow direction="before" orientation="horizontal" segment={segment} palette={palette} forBay={entry.followsOvertime} />
+        ) : (
+          <ContinuationArrow side="left" palette={palette} />
+        ))}
+      {part.cutAfter &&
+        (entry.isOvertime ? (
+          <OvertimeArrow direction="after" orientation="horizontal" segment={segment} palette={palette} forBay={entry.followsOvertime} />
+        ) : (
+          <ContinuationArrow side="right" palette={palette} />
+        ))}
 
       {/* The menu is portaled, but React still bubbles its pointer events up to the draggable card. */}
       <Menu anchorEl={menuAnchor} open={menuOpen} onClose={handleMenuClose} onPointerDown={(event) => event.stopPropagation()}>
@@ -218,6 +245,49 @@ export function CalendarEntryCard({
         </MenuItem>
       </Menu>
     </Box>
+  )
+
+  if (!entry.isOvertime) {
+    return card
+  }
+
+  // An overtime job can run far past the edge of what is drawn: the tooltip gives the whole span with its dates.
+  const parentLabel =
+    entry.kind === 'appointment' ? t('jobs.entry.appointmentTitle', { number: entry.parentNumber }) : `#${entry.parentNumber}`
+
+  return (
+    <Tooltip
+      title={isDragging || menuOpen || infoHovered ? '' : (
+        <Stack spacing="2px">
+          <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+            {`${segment.startLabel} – ${segment.endLabel}`}
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'text.primary' }}>
+            {entry.rowName}
+          </Typography>
+          <Typography variant="caption">{`${parentLabel} · ${t(entry.followsOvertime ? 'overtime.bayBadge' : 'overtime.badge')}`}</Typography>
+        </Stack>
+      )}
+      enterDelay={500}
+      placement="top-start"
+      slotProps={{
+        tooltip: {
+          sx: {
+            maxWidth: 280,
+            px: 1.5,
+            py: 1,
+            bgcolor: 'background.paper',
+            color: 'text.primary',
+            border: 1,
+            borderColor: 'divider',
+            borderRadius: '8px',
+            boxShadow: 3,
+          },
+        },
+      }}
+    >
+      {card}
+    </Tooltip>
   )
 }
 
