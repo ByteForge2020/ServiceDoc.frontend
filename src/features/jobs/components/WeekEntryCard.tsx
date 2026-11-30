@@ -120,7 +120,11 @@ export function WeekEntryCard({
   const room = height - CARD_CHROME_PX
   const showTime = room >= TITLE_LINE_PX + CAPTION_LINE_PX
   const showDetails = room >= TITLE_LINE_PX + 2 * CAPTION_LINE_PX
-  const isTall = height > TALL_CARD_PX
+  // The full tint marks where the entry begins, and only there: the header of a tall card that starts the entry. A card
+  // that carries on from before (the next day, or the cut-off time) is pale throughout, so it doesn't read as a new start.
+  const startsEntry = !cutBefore
+  const hasHeaderBand = height > TALL_CARD_PX && startsEntry
+  const isPale = height > TALL_CARD_PX || !startsEntry
 
   function handleMenuOpen(event: ReactMouseEvent<HTMLElement>) {
     event.stopPropagation()
@@ -198,7 +202,7 @@ export function WeekEntryCard({
           ...(cutBefore && { borderTopLeftRadius: 0, borderTopRightRadius: 0 }),
           ...(cutAfter && { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }),
           ...entryFaceSx(theme, entry.kind),
-          ...(isTall && { backgroundColor: entryBodyTint(theme, entry.kind) }),
+          ...(isPale && { backgroundColor: entryBodyTint(theme, entry.kind) }),
           overflow: 'hidden',
           cursor: 'grab',
           touchAction: 'none',
@@ -211,7 +215,7 @@ export function WeekEntryCard({
         })}
       >
         {/* The header carries the full tint, so a tall card below it can be paler. */}
-        <Box sx={(theme) => ({ px: 1, py: '4px', ...(isTall && { backgroundColor: entryTint(theme, entry.kind) }) })}>
+        <Box sx={(theme) => ({ px: 1, py: '4px', ...(hasHeaderBand && { backgroundColor: entryTint(theme, entry.kind) }) })}>
           <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '2px', minWidth: 0 }}>
             <Stack direction="row" spacing="4px" sx={{ alignItems: 'center', minWidth: 0 }}>
               <Icon sx={{ fontSize: 16, color: `${palette}.dark`, flexShrink: 0 }} />
