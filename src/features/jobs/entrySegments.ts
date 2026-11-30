@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import type { DaySchedule } from '../../api/appointmentSettingsApi'
+import { MINUTES_PER_DAY } from './gridConstants'
 import type { CalendarEntry } from './types'
 import type { ScheduledSpan, TimeRange } from './workingHours'
 
@@ -18,6 +19,10 @@ export interface EntrySegment {
   continuesBefore: boolean
   /** The entry runs on into a later day. */
   continuesAfter: boolean
+  /** The piece before this one ends at midnight and this one starts at it: on a timeline of days side by side they join up. */
+  joinsPrevious?: boolean
+  /** The piece after this one starts at midnight right where this one ends. */
+  joinsNext?: boolean
   /** The whole span of the entry as text, e.g. "14:40 – 16 нояб., 15:10"; the same on each of its segments. */
   rangeLabel: string
   /** The entry is an overtime job: drawn straight through the closed time, never stretching the time scale. */
@@ -286,6 +291,63 @@ export function placeEntriesOnDay(
                 endMinutes: interval.endMinutes,
                 continuesBefore: index > 0,
                 continuesAfter: index < plan.intervals.length - 1,
+                rangeLabel: plan.rangeLabel,
+                isOvertime: plan.isOvertime,
+                startLabel: plan.startLabel,
+                endLabel: plan.endLabel,
+                startDateIso: plan.startDateIso,
+                endDateIso: plan.endDateIso,
+              },
+            },
+          ]
+        : [],
+    )
+  })
+}
+
+/** A piece of an entry together with the day it is on. */
+export interface PlacedEntryOnDay extends PlacedEntry {
+  dateIso: string
+}
+
+/** Whether two intervals of an entry meet at midnight: the first ends the day, the second starts the next one. */
+function meetAtMidnight(first: WorkInterval | undefined, second: WorkInterval | undefined): boolean {
+  return (
+    !!first &&
+    !!second &&
+    first.endMinutes === MINUTES_PER_DAY &&
+    second.startMinutes === 0 &&
+    DateTime.fromISO(first.dateIso).plus({ days: 1 }).toISODate() === second.dateIso
+  )
+}
+
+/** The pieces of the entries on each of `days` (the day calendar shows several at once), in the order of `entries`. */
+export function placeEntriesInDays(
+  entries: CalendarEntry[],
+  days: string[],
+  plans: Map<string, EntryPlan>,
+): PlacedEntryOnDay[] {
+  const shown = new Set(days)
+
+  return entries.flatMap((entry) => {
+    const plan = plans.get(entry.id)
+    if (!plan) {
+      return []
+    }
+
+    return plan.intervals.flatMap((interval, index) =>
+      shown.has(interval.dateIso)
+        ? [
+            {
+              entry,
+              dateIso: interval.dateIso,
+              segment: {
+                startMinutes: interval.startMinutes,
+                endMinutes: interval.endMinutes,
+                continuesBefore: index > 0,
+                continuesAfter: index < plan.intervals.length - 1,
+                joinsPrevious: meetAtMidnight(plan.intervals[index - 1], interval),
+                joinsNext: meetAtMidnight(interval, plan.intervals[index + 1]),
                 rangeLabel: plan.rangeLabel,
                 isOvertime: plan.isOvertime,
                 startLabel: plan.startLabel,

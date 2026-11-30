@@ -177,13 +177,20 @@ export function JobsCalendar({
       {/* The arrow of an overtime card that goes on past the edge jumps to the day the work ends (or started). */}
       <EntryNavigationContext.Provider value={onSelectedDateChange}>
         {tab === 'technicians' && (
-          <TechniciansTab selectedDate={selectedDate} view={view} filterSlot={hasFilter ? filterSlot : null} {...tabProps} />
+          <TechniciansTab
+            selectedDate={selectedDate}
+            view={view}
+            filterSlot={hasFilter ? filterSlot : null}
+            onSelectedDateChange={onSelectedDateChange}
+            {...tabProps}
+          />
         )}
         {tab === 'serviceBays' && (
           <ServiceBaysCalendarTab
             selectedDate={selectedDate}
             view={view}
             filterSlot={hasFilter ? filterSlot : null}
+            onSelectedDateChange={onSelectedDateChange}
             {...tabProps}
           />
         )}

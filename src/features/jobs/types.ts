@@ -27,8 +27,10 @@ export interface CalendarTabProps {
   selectedDate: string
   /** Only the Jobs screen can show a week; calendars opened for a work order or an appointment are always one day. */
   view?: CalendarView
-  /** Called when a dragged entry rests at a screen edge: moves the calendar one day back (-1) or forward (1). */
+  /** The week view: called when a dragged entry rests at a screen edge, moves the week back (-1) or forward (1). */
   onShiftDate: (direction: -1 | 1) => void
+  /** The day view scrolls through the days: the day that is in view becomes the selected one (and the other way round). */
+  onSelectedDateChange?: (dateIso: string) => void
   /** Where the filter (which technicians / bays to show) is drawn: in the calendar's top bar. None: no filter. */
   filterSlot?: HTMLElement | null
   mode?: CalendarMode

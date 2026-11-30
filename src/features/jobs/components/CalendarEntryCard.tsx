@@ -39,6 +39,8 @@ interface CalendarEntryCardProps {
   entry: CalendarEntry
   /** The part of the entry on the day shown. */
   segment: EntrySegment
+  /** The day the part is on: an entry can have a part on several of the days the timeline shows, each its own draggable. */
+  dateIso: string
   /** The stretch of the day the timeline draws; the card is positioned in it and cut at its edges. */
   range: TimeRange
   /** The working hours the part is cut to (null: not cut, e.g. a day off). */
@@ -96,6 +98,7 @@ function descriptionsText(entry: CalendarEntry): string | null {
 export function CalendarEntryCard({
   entry,
   segment,
+  dateIso,
   range,
   openHours,
   labels,
@@ -113,7 +116,7 @@ export function CalendarEntryCard({
 
   // An entry drawn in several pieces is dragged too: the calendar shows it as one cell while it moves.
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: entry.id,
+    id: `${entry.id}:${dateIso}`,
     data: { entry, segment },
     disabled,
   })
@@ -122,6 +125,12 @@ export function CalendarEntryCard({
   if (!part) {
     return null
   }
+
+  // Pieces that meet at midnight (an overtime job through the night) are one bar across the day line: no arrow, no edge there.
+  const joinedBefore = !!segment.joinsPrevious && part.startMinutes === range.startMinutes
+  const joinedAfter = !!segment.joinsNext && part.endMinutes === range.endMinutes
+  const arrowBefore = part.cutBefore && !joinedBefore
+  const arrowAfter = part.cutAfter && !joinedAfter
 
   const text = descriptionsText(entry)
   const palette = entryPalette(entry)
@@ -172,12 +181,14 @@ export function CalendarEntryCard({
         ...(part.cutBefore && { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }),
         ...(part.cutAfter && { borderTopRightRadius: 0, borderBottomRightRadius: 0 }),
         ...entryFaceSx(theme, entry.kind),
+        ...(joinedBefore && { borderLeftWidth: 0 }),
+        ...(joinedAfter && { borderRightWidth: 0 }),
         overflow: 'hidden',
         px: 1,
         py: '4px',
         // Room for the arrows that show the entry goes on.
-        ...(part.cutBefore && { pl: '20px' }),
-        ...(part.cutAfter && { pr: '20px' }),
+        ...(arrowBefore && { pl: '20px' }),
+        ...(arrowAfter && { pr: '20px' }),
         cursor: disabled ? 'default' : 'grab',
         touchAction: disabled ? 'auto' : 'none',
         transition: 'box-shadow 120ms',
@@ -220,13 +231,13 @@ export function CalendarEntryCard({
         {segment.rangeLabel}
       </Typography>
 
-      {part.cutBefore &&
+      {arrowBefore &&
         (entry.isOvertime ? (
           <OvertimeArrow direction="before" orientation="horizontal" segment={segment} palette={palette} forBay={entry.followsOvertime} />
         ) : (
           <ContinuationArrow side="left" palette={palette} />
         ))}
-      {part.cutAfter &&
+      {arrowAfter &&
         (entry.isOvertime ? (
           <OvertimeArrow direction="after" orientation="horizontal" segment={segment} palette={palette} forBay={entry.followsOvertime} />
         ) : (

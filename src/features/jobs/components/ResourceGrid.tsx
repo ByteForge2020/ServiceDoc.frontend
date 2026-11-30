@@ -1,47 +1,77 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react'
 import { useDndContext, useDroppable } from '@dnd-kit/core'
 import CarRepairIcon from '@mui/icons-material/CarRepair'
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
+import { DateTime } from 'luxon'
+import { useTranslation } from 'react-i18next'
 import {
-  HEADER_HEIGHT,
+  DAY_LABEL_HEIGHT,
+  DAY_WIDTH,
   MINUTES_PER_DAY,
   NAME_COLUMN_WIDTH,
   PX_PER_MINUTE,
   ROW_HEIGHT,
   SLOT_MINUTES,
   SNAP_MINUTES,
+  TICK_ROW_HEIGHT,
+  TIMELINE_HEADER_HEIGHT,
 } from '../gridConstants'
 import { closedTimeColor } from '../entryAppearance'
-import type { PlacedEntry } from '../entrySegments'
+import type { PlacedEntryOnDay } from '../entrySegments'
 import type { CalendarEntry, CalendarRow } from '../types'
 import { ENTRY_ID_ATTRIBUTE, TIMELINE_ATTRIBUTE } from '../technicianUtils'
-import { useNowPlacementReady } from '../useShopNow'
 import { closedSpansOf, isOpenAt, type TimeRange } from '../workingHours'
 import { minutesToLabel, offsetXToMinutes, snapMinutes } from '../../../utils/timeGrid'
 import { AddActionsPopover } from './AddActionsPopover'
 import { CalendarEntryCard, type EntryLabels } from './CalendarEntryCard'
+import { TimelineScrollbar } from './TimelineScrollbar'
 import type { ResourceKind } from './WeekEntryCard'
 
 // Where in the visible width (from the left) the current time is kept when the timeline has to scroll to show it.
 const NOW_VIEW_SHARE = 0.7
+// How far from the left edge of the visible timeline a moment is put when the timeline scrolls to its start.
+const START_PADDING_PX = 24
+// How long a scroll the grid made itself (to a date, a slide) is not taken for the user's: it reports no day meanwhile.
+const SLIDE_MS = 1200
+const JUMP_MS = 150
+// The scroll counts as at an end of the timeline within this many px of it; after the days move, the next end is
+// not acted on for this long, so holding the scroll at an end steps day by day instead of racing through them.
+const EDGE_TOLERANCE_PX = 2
+const SHIFT_COOLDOWN_MS = 300
+
+const FULL_DAY: TimeRange = { startMinutes: 0, endMinutes: MINUTES_PER_DAY }
+const TICK_MINUTES = Array.from({ length: MINUTES_PER_DAY / SLOT_MINUTES }, (_, index) => index * SLOT_MINUTES)
 
 interface HoverState {
   rowId: string
+  dateIso: string
   minutes: number
 }
 
 interface PopoverState {
   rowId: string
+  dateIso: string
   minutes: number
+  inClosedTime: boolean
   top: number
   left: number
 }
 
 export interface DropPlaceholder {
   rowId: string
+  dateIso: string
   minutes: number
   durationMinutes: number
 }
@@ -51,8 +81,10 @@ export interface AddParams {
   /** The row of the click; null in the week view, where the row is chosen in the form. */
   rowId: string | null
   minutes: number
-  /** The day of the click; set by the week view, where the day isn't the calendar's selected date. */
+  /** The day of the click. */
   dateIso?: string
+  /** The click was on time the row is closed (the day view lets overtime be added there). */
+  inClosedTime?: boolean
 }
 
 /** One thing that can be added at a clicked empty slot (e.g. a job for a work order, or for an appointment). */
@@ -62,27 +94,43 @@ export interface CalendarAddAction {
   onSelect: (params: AddParams) => void
 }
 
+/** Where the timeline is to be scrolled to. */
+export interface ScrollTarget {
+  dateIso: string
+  /** Minutes since midnight of that day. */
+  minutes: number
+  /** `now` keeps the moment well into the view (the current time); `start` puts it at the left edge. */
+  align: 'start' | 'now'
+  /** Slides there; otherwise it jumps. */
+  smooth: boolean
+  /** A new value scrolls again, even to the same place. */
+  token: number
+}
+
 interface ResourceGridProps {
   rows: CalendarRow[]
   /** What a row is: decides the icon in front of its name. */
   resourceKind: ResourceKind
-  /** The current time of day when the day shown is today (a "now" line is drawn), otherwise null. */
-  nowMinutes: number | null
-  /** What is drawn: each entry with its part on the day shown. */
-  placed: PlacedEntry[]
-  /** The stretch of the day the grid draws. */
-  timeRange: TimeRange
+  /** The days drawn side by side, consecutive; the timeline runs through all of them, nights included. */
+  days: string[]
+  todayIso: string
+  /** The current time of day (a "now" line is drawn on today when it is among the days). */
+  nowMinutes: number
+  /** What is drawn: each entry's pieces, with the day each is on. */
+  placed: PlacedEntryOnDay[]
   /**
-   * The working hours of a row within it (null: a day off). Time outside them is shaded in that row and can't take a new
-   * entry there.
+   * The working hours of a row on a day (null: a day off). Time outside them is shaded in that row; only an overtime
+   * entry can start there.
    */
-  openHoursOf: (rowId: string) => TimeRange | null
+  openHoursOf: (rowId: string, dateIso: string) => TimeRange | null
   /** Where the dragged entry will land if dropped now; rendered underneath the drag overlay. */
   dropPlaceholder: DropPlaceholder | null
   /** Entries for which this returns false are shown dimmed, with no menu and no dragging. */
   isEntryEditable: (entry: CalendarEntry) => boolean
   /** Whether clicking an empty slot offers to add something there. */
   canAdd: boolean
+  /** Whether it can be added in the closed time too (a job can: it is overtime then). */
+  allowAddInClosedTime: boolean
   /** An entry to scroll into the middle of the view (and pulse) when the grid first appears. */
   focusEntryId?: string
   /** Height the grid may grow to before it scrolls; sized for the full page by default. */
@@ -92,6 +140,9 @@ interface ResourceGridProps {
   /** The buttons offered when an empty slot is clicked, one per kind of thing that can be added. */
   addActions: CalendarAddAction[]
   entryLabels: EntryLabels
+  scrollTarget: ScrollTarget | null
+  /** The user scrolled to the first (-1) or the last (1) end of the timeline: the day on that side is to come to the middle. */
+  onReachEdge: (direction: -1 | 1) => void
   onEdit: (entry: CalendarEntry) => void
   onDelete: (entry: CalendarEntry) => void
 }
@@ -132,42 +183,221 @@ function TimelineDropRow({ rowId, width, clickable, children, onMouseMove, onMou
   )
 }
 
-/** The day grid shared by the calendars: one row per resource, entries positioned by their start time. */
+/** The line that marks where a day begins, drawn inside the day's own box so nothing shifts. */
+function dayStartLine(dayIndex: number) {
+  return dayIndex === 0
+    ? undefined
+    : (theme: { palette: { text: { primary: string } } }) => `inset 1px 0 0 ${alpha(theme.palette.text.primary, 0.25)}`
+}
+
+interface TimelineHeaderProps {
+  days: string[]
+  todayIso: string
+  nowLeft: number | null
+}
+
+/** The top of the timeline: the name of each day (it stays in view while the day is scrolled through) and the hours under it. */
+const TimelineHeader = memo(function TimelineHeader({ days, todayIso, nowLeft }: TimelineHeaderProps) {
+  const { t, i18n } = useTranslation()
+
+  return (
+    <Box sx={{ width: days.length * DAY_WIDTH, height: TIMELINE_HEADER_HEIGHT, position: 'relative', bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider' }}>
+      {days.map((dateIso, dayIndex) => {
+        const isToday = dateIso === todayIso
+        const label = DateTime.fromISO(dateIso).setLocale(i18n.language).toFormat('cccc, d MMMM')
+
+        return (
+          <Box
+            key={dateIso}
+            sx={{ position: 'absolute', top: 0, bottom: 0, left: dayIndex * DAY_WIDTH, width: DAY_WIDTH, boxShadow: dayStartLine(dayIndex) }}
+          >
+            {/* Sticks to the left edge of the visible timeline until the day has scrolled away. */}
+            <Box
+              sx={{
+                position: 'sticky',
+                left: NAME_COLUMN_WIDTH,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 1,
+                height: DAY_LABEL_HEIGHT,
+                px: 1.5,
+              }}
+            >
+              <Typography variant="body2" sx={{ fontWeight: 600, color: isToday ? 'primary.dark' : 'text.primary' }}>
+                {label.charAt(0).toUpperCase() + label.slice(1)}
+              </Typography>
+              {isToday && (
+                <Typography variant="caption" sx={{ color: 'primary.dark' }}>
+                  {t('jobs.view.today')}
+                </Typography>
+              )}
+            </Box>
+            {TICK_MINUTES.map((minutes) => (
+              <Typography
+                key={minutes}
+                variant="caption"
+                sx={{
+                  position: 'absolute',
+                  left: minutes * PX_PER_MINUTE + 4,
+                  top: DAY_LABEL_HEIGHT + TICK_ROW_HEIGHT / 2,
+                  transform: 'translateY(-50%)',
+                  // Whole hours stand out from the half hours between them.
+                  color: minutes % 60 === 0 ? 'text.primary' : 'text.secondary',
+                  fontWeight: minutes % 60 === 0 ? 600 : 400,
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {minutesToLabel(minutes)}
+              </Typography>
+            ))}
+          </Box>
+        )
+      })}
+      {nowLeft !== null && (
+        <Box
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            left: nowLeft,
+            bottom: '-5px',
+            width: '10px',
+            height: '10px',
+            borderRadius: '50%',
+            bgcolor: 'now.main',
+            transform: 'translateX(-5px)',
+            zIndex: 1,
+          }}
+        />
+      )}
+    </Box>
+  )
+})
+
+/**
+ * The calendar's grid: one row per resource, and the time running left to right through whole days side by side (nights
+ * included, so work can be seen and set at any hour). It holds the selected day and one on each side; scrolling to an
+ * end of them is reported, and the days move by one. `scrollTarget` moves the view to a date.
+ */
 export function ResourceGrid({
   rows,
   resourceKind,
+  days,
+  todayIso,
   nowMinutes,
   placed,
-  timeRange,
   openHoursOf,
   dropPlaceholder,
   isEntryEditable,
   canAdd,
+  allowAddInClosedTime,
   focusEntryId,
   maxHeight = 'calc(100vh - 328px)',
   emptyRowsText,
   addActions,
   entryLabels,
+  scrollTarget,
+  onReachEdge,
   onEdit,
   onDelete,
 }: ResourceGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
-  const scrolledToNowRef = useRef(false)
-  const nowPlacementReady = useNowPlacementReady()
+  const scrollingByCodeRef = useRef(false)
+  const releaseTimerRef = useRef<number | undefined>(undefined)
+  const lastEdgeShiftAtRef = useRef(0)
+  const previousFirstDayRef = useRef<string | null>(null)
   const RowIcon = resourceKind === 'serviceBay' ? CarRepairIcon : PersonOutlinedIcon
-  const originMinutes = timeRange.startMinutes
-  const dayWidth = (timeRange.endMinutes - originMinutes) * PX_PER_MINUTE
-  const slotTicks = Array.from(
-    { length: Math.ceil((timeRange.endMinutes - originMinutes) / SLOT_MINUTES) },
-    (_, i) => originMinutes + i * SLOT_MINUTES,
-  )
+  const totalWidth = days.length * DAY_WIDTH
   const [hover, setHover] = useState<HoverState | null>(null)
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const isDragging = useDndContext().active !== null
-  const nowLeft =
-    nowMinutes !== null && nowMinutes >= originMinutes && nowMinutes <= timeRange.endMinutes
-      ? (nowMinutes - originMinutes) * PX_PER_MINUTE
-      : null
+
+  // What the scroll handler and effects read, kept current without making them run again.
+  const latest = useRef({ days, focusEntryId, onReachEdge })
+  useEffect(() => {
+    latest.current = { days, focusEntryId, onReachEdge }
+  })
+
+  const todayIndex = days.indexOf(todayIso)
+  const nowLeft = todayIndex >= 0 ? todayIndex * DAY_WIDTH + nowMinutes * PX_PER_MINUTE : null
+
+  // The pieces of the entries by row and day, so each row draws only its own.
+  const piecesByRowAndDay = useMemo(() => {
+    const map = new Map<string, PlacedEntryOnDay[]>()
+    for (const piece of placed) {
+      const key = `${piece.entry.rowId}|${piece.dateIso}`
+      map.set(key, [...(map.get(key) ?? []), piece])
+    }
+    return map
+  }, [placed])
+
+  // Only at an end of the timeline do the days move: the day on that side becomes the selected one, and the scroll (kept
+  // in place by the effect below) is left in the middle of the days again. Nothing moves while the scroll is in between.
+  function handleScroll() {
+    const container = scrollRef.current
+    if (!container || scrollingByCodeRef.current || performance.now() - lastEdgeShiftAtRef.current < SHIFT_COOLDOWN_MS) {
+      return
+    }
+
+    const atStart = container.scrollLeft <= EDGE_TOLERANCE_PX
+    const atEnd = container.scrollWidth - container.clientWidth - container.scrollLeft <= EDGE_TOLERANCE_PX
+
+    if (atStart || atEnd) {
+      lastEdgeShiftAtRef.current = performance.now()
+      latest.current.onReachEdge(atStart ? -1 : 1)
+    }
+  }
+
+  // The days around the selected one move with it: what the view shows must not move, so the scroll shifts by the same
+  // number of days (a day dropped at one end and added at the other changes nothing on screen).
+  useLayoutEffect(() => {
+    const container = scrollRef.current
+    const first = days[0]
+    const previousFirst = previousFirstDayRef.current
+    previousFirstDayRef.current = first
+
+    if (!container || previousFirst === null || previousFirst === first) {
+      return
+    }
+
+    const shiftedDays = Math.round(DateTime.fromISO(previousFirst).diff(DateTime.fromISO(first), 'days').days)
+
+    // A date far away has nothing in common with the days before: the scroll to it follows.
+    if (Math.abs(shiftedDays) < days.length) {
+      container.scrollLeft += shiftedDays * DAY_WIDTH
+    }
+  }, [days])
+
+  // Moves the view to a date when asked (the date was changed, "Today" was pressed, an arrow of an entry was followed).
+  useEffect(() => {
+    const container = scrollRef.current
+    const { days: shown, focusEntryId: focused } = latest.current
+
+    // An entry being focused has the say on where the timeline stands.
+    if (!container || !scrollTarget || focused) {
+      return
+    }
+
+    const index = shown.indexOf(scrollTarget.dateIso)
+    if (index < 0) {
+      return
+    }
+
+    const x = index * DAY_WIDTH + scrollTarget.minutes * PX_PER_MINUTE
+    const left =
+      scrollTarget.align === 'now' ? NAME_COLUMN_WIDTH + x - container.clientWidth * NOW_VIEW_SHARE : x - START_PADDING_PX
+
+    // Sliding is for a short way (a day or two); a far date is jumped to.
+    const target = Math.max(left, 0)
+    const slides = scrollTarget.smooth && Math.abs(target - container.scrollLeft) < 3 * DAY_WIDTH
+
+    // This scroll is the grid's own: the days it passes through are not the user's choice, so none is reported.
+    scrollingByCodeRef.current = true
+    window.clearTimeout(releaseTimerRef.current)
+    releaseTimerRef.current = window.setTimeout(() => {
+      scrollingByCodeRef.current = false
+    }, slides ? SLIDE_MS : JUMP_MS)
+    container.scrollTo({ left: target, behavior: slides ? 'smooth' : 'auto' })
+  }, [scrollTarget])
 
   useEffect(() => {
     const container = scrollRef.current
@@ -179,7 +409,7 @@ export function ResourceGrid({
       ? container.querySelector<HTMLElement>(`[${ENTRY_ID_ATTRIBUTE}="${CSS.escape(focusEntryId)}"]`)
       : null
 
-    // Nothing to point at: the timeline stays where it is (a new one starts at the left, and may be scrolled to "now" below).
+    // Nothing to point at: the timeline stays where it is.
     if (!card) {
       return
     }
@@ -188,28 +418,23 @@ export function ResourceGrid({
     const containerRect = container.getBoundingClientRect()
     const cardRect = card.getBoundingClientRect()
     const visibleCenterX = containerRect.left + NAME_COLUMN_WIDTH + (containerRect.width - NAME_COLUMN_WIDTH) / 2
-    const visibleCenterY = containerRect.top + HEADER_HEIGHT + (containerRect.height - HEADER_HEIGHT) / 2
+    const visibleCenterY = containerRect.top + TIMELINE_HEADER_HEIGHT + (containerRect.height - TIMELINE_HEADER_HEIGHT) / 2
     container.scrollLeft += cardRect.left + cardRect.width / 2 - visibleCenterX
     container.scrollTop += cardRect.top + cardRect.height / 2 - visibleCenterY
   }, [focusEntryId])
 
-  // Opening on today, the timeline scrolls only as far as it takes to show the current time (once: after that the
-  // scroll is the user's; an entry being focused has the say), so as much of the morning as possible stays in view.
-  useEffect(() => {
-    const container = scrollRef.current
-    if (!container || !nowPlacementReady || scrolledToNowRef.current || focusEntryId) {
-      return
-    }
-    scrolledToNowRef.current = true
-    if (nowLeft !== null) {
-      container.scrollLeft = Math.max(NAME_COLUMN_WIDTH + nowLeft - container.clientWidth * NOW_VIEW_SHARE, 0)
-    }
-  }, [nowLeft, nowPlacementReady, focusEntryId])
-
-  /** The time under the pointer within a row's timeline, snapped. */
-  function minutesAt(event: ReactMouseEvent<HTMLDivElement>): number {
+  /** The day and the time of day under the pointer within a row's timeline, snapped. */
+  function pointAt(event: ReactMouseEvent<HTMLDivElement>): { dateIso: string; minutes: number } {
     const offsetX = event.clientX - event.currentTarget.getBoundingClientRect().left
-    return snapMinutes(originMinutes + offsetXToMinutes(offsetX, PX_PER_MINUTE), SNAP_MINUTES, MINUTES_PER_DAY)
+    const absolute = snapMinutes(offsetXToMinutes(offsetX, PX_PER_MINUTE), SNAP_MINUTES, days.length * MINUTES_PER_DAY)
+    const dayIndex = Math.floor(absolute / MINUTES_PER_DAY)
+
+    return { dateIso: days[dayIndex], minutes: absolute - dayIndex * MINUTES_PER_DAY }
+  }
+
+  /** Whether something can be added at this point of a row: its open hours, or anywhere when overtime is possible. */
+  function canAddAt(rowId: string, dateIso: string, minutes: number): boolean {
+    return allowAddInClosedTime || isOpenAt(openHoursOf(rowId, dateIso), minutes)
   }
 
   function handleMouseMove(event: ReactMouseEvent<HTMLDivElement>, rowId: string) {
@@ -217,9 +442,8 @@ export function ResourceGrid({
       return
     }
 
-    const minutes = minutesAt(event)
-    // Closed time takes no new entries, so there is nothing to point at.
-    setHover(isOpenAt(openHoursOf(rowId), minutes) ? { rowId, minutes } : null)
+    const { dateIso, minutes } = pointAt(event)
+    setHover(canAddAt(rowId, dateIso, minutes) ? { rowId, dateIso, minutes } : null)
   }
 
   function handleMouseLeave() {
@@ -231,23 +455,20 @@ export function ResourceGrid({
       return
     }
 
-    const minutes = minutesAt(event)
-    if (!isOpenAt(openHoursOf(row.id), minutes)) {
+    const { dateIso, minutes } = pointAt(event)
+    if (!canAddAt(row.id, dateIso, minutes)) {
       return
     }
+
+    const inClosedTime = !isOpenAt(openHoursOf(row.id, dateIso), minutes)
 
     // With one thing to add there is nothing to choose from: no menu, straight to the form.
     if (addActions.length === 1) {
-      addActions[0].onSelect({ rowId: row.id, minutes })
+      addActions[0].onSelect({ rowId: row.id, minutes, dateIso, inClosedTime })
       return
     }
 
-    setPopover({
-      rowId: row.id,
-      minutes,
-      top: event.clientY,
-      left: event.clientX,
-    })
+    setPopover({ rowId: row.id, dateIso, minutes, inClosedTime, top: event.clientY, left: event.clientX })
   }
 
   function handlePopoverClose() {
@@ -258,272 +479,257 @@ export function ResourceGrid({
     if (!popover) {
       return
     }
-    action.onSelect({ rowId: popover.rowId, minutes: popover.minutes })
+    action.onSelect({
+      rowId: popover.rowId,
+      minutes: popover.minutes,
+      dateIso: popover.dateIso,
+      inClosedTime: popover.inClosedTime,
+    })
     setPopover(null)
   }
 
+  /** Where a moment of a day lies on the timeline, in px from its start. */
+  function xOf(dateIso: string, minutes: number): number {
+    return days.indexOf(dateIso) * DAY_WIDTH + minutes * PX_PER_MINUTE
+  }
+
   return (
-    <Box
-      ref={scrollRef}
-      sx={{
-        overflow: 'auto',
-        maxHeight,
-        border: '1px solid',
-        borderColor: 'divider',
-        borderRadius: '12px',
-        backgroundColor: 'background.paper',
-      }}
-    >
-      <Box sx={{ display: 'flex', flexDirection: 'column', width: NAME_COLUMN_WIDTH + dayWidth }}>
-        <Box sx={{ display: 'flex', position: 'sticky', top: 0, zIndex: 3 }}>
-          <Box
-            sx={{
-              width: NAME_COLUMN_WIDTH,
-              flexShrink: 0,
-              position: 'sticky',
-              left: 0,
-              zIndex: 4,
-              height: HEADER_HEIGHT,
-              bgcolor: 'background.paper',
-              borderRight: '1px solid',
-              borderBottom: '1px solid',
-              borderColor: 'divider',
-            }}
-          />
-          <Box
-            sx={{
-              width: dayWidth,
-              height: HEADER_HEIGHT,
-              position: 'relative',
-              bgcolor: 'background.paper',
-              borderBottom: '1px solid',
-              borderColor: 'divider',
-            }}
-          >
-            {slotTicks.map((minutes) => (
-              <Typography
-                key={minutes}
-                variant="caption"
-                sx={{
-                  position: 'absolute',
-                  left: (minutes - originMinutes) * PX_PER_MINUTE + 4,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  // Whole hours stand out from the half hours between them.
-                  color: minutes % 60 === 0 ? 'text.primary' : 'text.secondary',
-                  fontWeight: minutes % 60 === 0 ? 600 : 400,
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {minutesToLabel(minutes)}
+    <Box>
+      <Box
+        ref={scrollRef}
+        onScroll={handleScroll}
+        sx={{
+          overflow: 'auto',
+          maxHeight,
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: '12px',
+          backgroundColor: 'background.paper',
+          // The horizontal bar is the timeline's own (below the grid): the browser's would hold on to the mouse. Once the
+          // browser's bars are styled at all the vertical one has to be drawn here too.
+          '&::-webkit-scrollbar': { height: 0, width: 10 },
+          '&::-webkit-scrollbar-thumb': { bgcolor: 'text.disabled', borderRadius: '5px' },
+          '&::-webkit-scrollbar-thumb:hover': { bgcolor: 'text.secondary' },
+        }}
+      >
+        <Box sx={{ display: 'flex', flexDirection: 'column', width: NAME_COLUMN_WIDTH + totalWidth }}>
+          <Box sx={{ display: 'flex', position: 'sticky', top: 0, zIndex: 3 }}>
+            <Box
+              sx={{
+                width: NAME_COLUMN_WIDTH,
+                flexShrink: 0,
+                position: 'sticky',
+                left: 0,
+                zIndex: 4,
+                height: TIMELINE_HEADER_HEIGHT,
+                bgcolor: 'background.paper',
+                borderRight: '1px solid',
+                borderBottom: '1px solid',
+                borderColor: 'divider',
+              }}
+            />
+            <TimelineHeader days={days} todayIso={todayIso} nowLeft={nowLeft} />
+          </Box>
+
+          {rows.length === 0 && (
+            <Box sx={{ p: 4 }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {emptyRowsText}
               </Typography>
-            ))}
-            {nowLeft !== null && (
-              <Box
-                aria-hidden
-                sx={{
-                  position: 'absolute',
-                  left: nowLeft,
-                  bottom: '-5px',
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '50%',
-                  bgcolor: 'now.main',
-                  transform: 'translateX(-5px)',
-                  zIndex: 1,
-                }}
-              />
-            )}
-          </Box>
-        </Box>
+            </Box>
+          )}
 
-        {rows.length === 0 && (
-          <Box sx={{ p: 4 }}>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {emptyRowsText}
-            </Typography>
-          </Box>
-        )}
+          {rows.map((row) => {
+            const isHovered = !isDragging && hover?.rowId === row.id
 
-        {rows.map((row) => {
-          const rowEntries = placed.filter(({ entry }) => entry.rowId === row.id)
-          const isHovered = !isDragging && hover?.rowId === row.id
-          // The shaded parts of this row: before its opening and after its closing, or all of it on its day off.
-          const rowOpen = openHoursOf(row.id)
-          const closedSpans = closedSpansOf(rowOpen, timeRange)
-
-          return (
-            <Box key={row.id} sx={{ display: 'flex' }}>
-              <Box
-                sx={{
-                  width: NAME_COLUMN_WIDTH,
-                  flexShrink: 0,
-                  position: 'sticky',
-                  left: 0,
-                  zIndex: 2,
-                  height: ROW_HEIGHT,
-                  bgcolor: 'background.paper',
-                  borderRight: '1px solid',
-                  borderBottom: '1px solid',
-                  borderColor: 'divider',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1.5,
-                  px: 2,
-                }}
-              >
+            return (
+              <Box key={row.id} sx={{ display: 'flex' }}>
                 <Box
-                  aria-hidden
-                  sx={(theme) => ({
-                    width: 32,
-                    height: 32,
+                  sx={{
+                    width: NAME_COLUMN_WIDTH,
                     flexShrink: 0,
-                    borderRadius: '8px',
+                    position: 'sticky',
+                    left: 0,
+                    zIndex: 2,
+                    height: ROW_HEIGHT,
+                    bgcolor: 'background.paper',
+                    borderRight: '1px solid',
+                    borderBottom: '1px solid',
+                    borderColor: 'divider',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    bgcolor: alpha(theme.palette.primary.main, 0.1),
-                    color: 'primary.dark',
-                  })}
+                    gap: 1.5,
+                    px: 2,
+                  }}
                 >
-                  <RowIcon fontSize="small" />
-                </Box>
-                <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-                  {row.name}
-                </Typography>
-              </Box>
-
-              <TimelineDropRow
-                rowId={row.id}
-                width={dayWidth}
-                clickable={canAdd && isHovered}
-                onMouseMove={(event) => handleMouseMove(event, row.id)}
-                onMouseLeave={handleMouseLeave}
-                onClick={(event) => handleClick(event, row)}
-              >
-                {closedSpans.map((span) => (
                   <Box
-                    key={span.startMinutes}
                     aria-hidden
                     sx={(theme) => ({
-                      position: 'absolute',
-                      top: 0,
-                      bottom: 0,
-                      left: (span.startMinutes - originMinutes) * PX_PER_MINUTE,
-                      width: (span.endMinutes - span.startMinutes) * PX_PER_MINUTE,
-                      bgcolor: closedTimeColor(theme),
-                      pointerEvents: 'none',
+                      width: 32,
+                      height: 32,
+                      flexShrink: 0,
+                      borderRadius: '8px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      bgcolor: alpha(theme.palette.primary.main, 0.1),
+                      color: 'primary.dark',
                     })}
-                  />
-                ))}
-
-                {rowEntries.map(({ entry, segment }) => (
-                  <CalendarEntryCard
-                    key={entry.id}
-                    entry={entry}
-                    segment={segment}
-                    range={timeRange}
-                    openHours={rowOpen}
-                    labels={entryLabels}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onHoverStart={() => setHover(null)}
-                    disabled={!isEntryEditable(entry)}
-                    highlighted={entry.id === focusEntryId}
-                  />
-                ))}
-
-                {/* The current time: one line running down through all the rows (each draws its own part). */}
-                {nowLeft !== null && (
-                  <Box
-                    aria-hidden
-                    sx={{
-                      position: 'absolute',
-                      top: 0,
-                      bottom: '-1px',
-                      left: nowLeft,
-                      width: '2px',
-                      transform: 'translateX(-1px)',
-                      bgcolor: 'now.main',
-                      zIndex: 2,
-                      pointerEvents: 'none',
-                    }}
-                  />
-                )}
-
-                {dropPlaceholder?.rowId === row.id && (
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      top: 0,
-                      bottom: 0,
-                      left: (dropPlaceholder.minutes - originMinutes) * PX_PER_MINUTE,
-                      width: Math.max(dropPlaceholder.durationMinutes * PX_PER_MINUTE, 8),
-                      bgcolor: (theme) => alpha(theme.palette.primary.main, 0.2),
-                      borderLeft: '2px solid',
-                      borderColor: 'primary.main',
-                      pointerEvents: 'none',
-                    }}
                   >
-                    {/* At the bottom so it doesn't sit under the drag overlay's text. */}
-                    <Typography
-                      variant="caption"
-                      sx={{ position: 'absolute', bottom: 0, left: 0, px: '4px', color: 'primary.dark', fontWeight: 600 }}
-                    >
-                      {minutesToLabel(dropPlaceholder.minutes)}
-                    </Typography>
+                    <RowIcon fontSize="small" />
                   </Box>
-                )}
+                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                    {row.name}
+                  </Typography>
+                </Box>
 
-                {isHovered && hover && (
-                  <>
+                <TimelineDropRow
+                  rowId={row.id}
+                  width={totalWidth}
+                  clickable={canAdd && isHovered}
+                  onMouseMove={(event) => handleMouseMove(event, row.id)}
+                  onMouseLeave={handleMouseLeave}
+                  onClick={(event) => handleClick(event, row)}
+                >
+                  {days.map((dateIso, dayIndex) => {
+                    // The shaded parts of this row on this day: before its opening and after its closing, or all of a day off.
+                    const rowOpen = openHoursOf(row.id, dateIso)
+
+                    return (
+                      <Box
+                        key={dateIso}
+                        sx={{ position: 'absolute', top: 0, bottom: 0, left: dayIndex * DAY_WIDTH, width: DAY_WIDTH, boxShadow: dayStartLine(dayIndex) }}
+                      >
+                        {closedSpansOf(rowOpen, FULL_DAY).map((span) => (
+                          <Box
+                            key={span.startMinutes}
+                            aria-hidden
+                            sx={(theme) => ({
+                              position: 'absolute',
+                              top: 0,
+                              bottom: 0,
+                              left: span.startMinutes * PX_PER_MINUTE,
+                              width: (span.endMinutes - span.startMinutes) * PX_PER_MINUTE,
+                              bgcolor: closedTimeColor(theme),
+                              pointerEvents: 'none',
+                            })}
+                          />
+                        ))}
+
+                        {(piecesByRowAndDay.get(`${row.id}|${dateIso}`) ?? []).map(({ entry, segment }) => (
+                          <CalendarEntryCard
+                            key={entry.id}
+                            entry={entry}
+                            segment={segment}
+                            dateIso={dateIso}
+                            range={FULL_DAY}
+                            openHours={rowOpen}
+                            labels={entryLabels}
+                            onEdit={onEdit}
+                            onDelete={onDelete}
+                            onHoverStart={() => setHover(null)}
+                            disabled={!isEntryEditable(entry)}
+                            highlighted={entry.id === focusEntryId}
+                          />
+                        ))}
+                      </Box>
+                    )
+                  })}
+
+                  {/* The current time: one line running down through all the rows (each draws its own part). */}
+                  {nowLeft !== null && (
+                    <Box
+                      aria-hidden
+                      sx={{
+                        position: 'absolute',
+                        top: 0,
+                        bottom: '-1px',
+                        left: nowLeft,
+                        width: '2px',
+                        transform: 'translateX(-1px)',
+                        bgcolor: 'now.main',
+                        zIndex: 2,
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  )}
+
+                  {dropPlaceholder?.rowId === row.id && days.includes(dropPlaceholder.dateIso) && (
                     <Box
                       sx={{
                         position: 'absolute',
                         top: 0,
                         bottom: 0,
-                        left: (hover.minutes - originMinutes) * PX_PER_MINUTE,
-                        width: '2px',
-                        bgcolor: 'primary.main',
-                        pointerEvents: 'none',
-                      }}
-                    />
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        top: '50%',
-                        left: (hover.minutes - originMinutes) * PX_PER_MINUTE,
-                        width: 10,
-                        height: 10,
-                        borderRadius: '50%',
-                        bgcolor: 'primary.main',
-                        transform: 'translate(-50%, -50%)',
-                        pointerEvents: 'none',
-                      }}
-                    />
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        top: 2,
-                        left: (hover.minutes - originMinutes) * PX_PER_MINUTE + 6,
-                        px: '4px',
-                        borderRadius: '6px',
-                        bgcolor: 'primary.main',
-                        color: 'primary.contrastText',
+                        left: xOf(dropPlaceholder.dateIso, dropPlaceholder.minutes),
+                        width: Math.max(dropPlaceholder.durationMinutes * PX_PER_MINUTE, 8),
+                        bgcolor: (theme) => alpha(theme.palette.primary.main, 0.2),
+                        borderLeft: '2px solid',
+                        borderColor: 'primary.main',
                         pointerEvents: 'none',
                       }}
                     >
-                      <Typography variant="caption" sx={{ color: 'inherit' }}>
-                        {minutesToLabel(hover.minutes)}
+                      {/* At the bottom so it doesn't sit under the drag overlay's text. */}
+                      <Typography
+                        variant="caption"
+                        sx={{ position: 'absolute', bottom: 0, left: 0, px: '4px', color: 'primary.dark', fontWeight: 600 }}
+                      >
+                        {minutesToLabel(dropPlaceholder.minutes)}
                       </Typography>
                     </Box>
-                  </>
-                )}
-              </TimelineDropRow>
-            </Box>
-          )
-        })}
+                  )}
+
+                  {isHovered && hover && (
+                    <>
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          top: 0,
+                          bottom: 0,
+                          left: xOf(hover.dateIso, hover.minutes),
+                          width: '2px',
+                          bgcolor: 'primary.main',
+                          pointerEvents: 'none',
+                        }}
+                      />
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          top: '50%',
+                          left: xOf(hover.dateIso, hover.minutes),
+                          width: 10,
+                          height: 10,
+                          borderRadius: '50%',
+                          bgcolor: 'primary.main',
+                          transform: 'translate(-50%, -50%)',
+                          pointerEvents: 'none',
+                        }}
+                      />
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          top: 2,
+                          left: xOf(hover.dateIso, hover.minutes) + 6,
+                          px: '4px',
+                          borderRadius: '6px',
+                          bgcolor: 'primary.main',
+                          color: 'primary.contrastText',
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        <Typography variant="caption" sx={{ color: 'inherit' }}>
+                          {minutesToLabel(hover.minutes)}
+                        </Typography>
+                      </Box>
+                    </>
+                  )}
+                </TimelineDropRow>
+              </Box>
+            )
+          })}
+        </Box>
       </Box>
+
+      <TimelineScrollbar scrollRef={scrollRef} days={days} />
 
       <AddActionsPopover
         position={popover ? { top: popover.top, left: popover.left } : null}

@@ -29,6 +29,7 @@ import { useCalendarPreferencesStore } from '../calendarPreferencesStore'
 import { slotErrorMessage } from '../slotErrorMessage'
 import { appointmentParent, orderParent } from '../slotParent'
 import { useCalendarRange } from '../useCalendarRange'
+import { useTimelineWindow } from '../useTimelineWindow'
 import { useFocusedEntryCheck } from '../useFocusedEntryCheck'
 import { FREE_MODE, type CalendarEntry, type CalendarTabProps } from '../types'
 import { ResourceCalendar } from './ResourceCalendar'
@@ -48,6 +49,7 @@ export function ServiceBaysCalendarTab({
   selectedDate,
   view = 'day',
   onShiftDate,
+  onSelectedDateChange,
   filterSlot,
   mode = FREE_MODE,
   maxHeight,
@@ -71,7 +73,11 @@ export function ServiceBaysCalendarTab({
   const deleteAppointmentMutation = useDeleteAppointmentServiceBayBookingMutation()
   const rescheduleAppointmentMutation = useRescheduleAppointmentServiceBayBookingMutation()
 
-  const { weekStart, from, to } = useCalendarRange(selectedDate, view)
+  // The week view fetches its week; the day view fetches the days its timeline shows, and a few around them.
+  const weekRange = useCalendarRange(selectedDate, view)
+  const timeline = useTimelineWindow(selectedDate)
+  const { weekStart } = weekRange
+  const { from, to } = view === 'week' ? weekRange : timeline
 
   const { data: serviceBays, isPending: isServiceBaysPending } = useServiceBaysQuery()
   const {
@@ -254,7 +260,8 @@ export function ServiceBaysCalendarTab({
           resourceKind="serviceBay"
           entries={entries}
           selectedDate={selectedDate}
-          onShiftDate={onShiftDate}
+          days={timeline.days}
+          onSelectedDateChange={onSelectedDateChange}
           mode={mode}
           maxHeight={maxHeight}
           emptyRowsText={t('jobs.noServiceBays')}

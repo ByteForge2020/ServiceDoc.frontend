@@ -6,6 +6,19 @@ export function paletteOfKind(kind: CalendarEntryKind): 'primary' | 'appointment
   return kind === 'appointment' ? 'appointment' : 'primary'
 }
 
+/** The tint of an entry's face. */
+export function entryTint(theme: Theme, kind: CalendarEntryKind): string {
+  return lighten(theme.palette[paletteOfKind(kind)].main, kind === 'appointment' ? 0.88 : 0.84)
+}
+
+/**
+ * The paler tint of the body of a tall week card, below its header: a long job is not a solid slab of colour that hides
+ * the grid, and still reads as one piece with the header that carries the full tint.
+ */
+export function entryBodyTint(theme: Theme, kind: CalendarEntryKind): string {
+  return lighten(theme.palette[paletteOfKind(kind)].main, kind === 'appointment' ? 0.95 : 0.93)
+}
+
 /**
  * The face every calendar entry shares (cards of the day and the week views, the legend swatches, the drag copy): a
  * solid light tint (so the grid lines don't show through), a soft border and a solid accent bar on the left.
@@ -16,7 +29,7 @@ export function entryFaceSx(theme: Theme, kind: CalendarEntryKind, { dragging = 
   const { main } = theme.palette[paletteOfKind(kind)]
 
   return {
-    backgroundColor: lighten(main, dragging ? 0.7 : isAppointment ? 0.88 : 0.84),
+    backgroundColor: dragging ? lighten(main, 0.7) : entryTint(theme, kind),
     borderWidth: 1,
     borderStyle: isAppointment ? 'dashed' : 'solid',
     borderColor: dragging ? main : lighten(main, 0.5),

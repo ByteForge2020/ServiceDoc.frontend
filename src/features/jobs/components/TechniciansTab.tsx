@@ -23,6 +23,7 @@ import { useCalendarPreferencesStore } from '../calendarPreferencesStore'
 import { appointmentParent, orderParent } from '../slotParent'
 import { technicianDisplayName } from '../technicianUtils'
 import { useCalendarRange } from '../useCalendarRange'
+import { useTimelineWindow } from '../useTimelineWindow'
 import { useFocusedEntryCheck } from '../useFocusedEntryCheck'
 import {
   FREE_MODE,
@@ -43,6 +44,8 @@ interface AddJobRequest {
   technicianId: string | null
   dateIso: string
   minutes: number
+  /** The click was on time the technician doesn't work: the job is offered as overtime. */
+  inClosedTime: boolean
 }
 
 /** The technicians calendar: one row per technician; work orders' jobs and appointments' jobs as entries. */
@@ -50,6 +53,7 @@ export function TechniciansTab({
   selectedDate,
   view = 'day',
   onShiftDate,
+  onSelectedDateChange,
   filterSlot,
   mode = FREE_MODE,
   maxHeight,
@@ -74,7 +78,11 @@ export function TechniciansTab({
   const deleteAppointmentJobMutation = useDeleteAppointmentJobMutation()
   const rescheduleAppointmentJobMutation = useRescheduleAppointmentJobMutation()
 
-  const { weekStart, from, to } = useCalendarRange(selectedDate, view)
+  // The week view fetches its week; the day view fetches the days its timeline shows, and a few around them.
+  const weekRange = useCalendarRange(selectedDate, view)
+  const timeline = useTimelineWindow(selectedDate)
+  const { weekStart } = weekRange
+  const { from, to } = view === 'week' ? weekRange : timeline
   // Each technician has working hours of their own (or follow the location's): their row is drawn from them.
   const rowSchedules = useTechnicianSchedules()
 
@@ -127,8 +135,13 @@ export function TechniciansTab({
       {
         key: 'add',
         label: t('jobs.addJobPopup.addJob'),
-        onSelect: ({ rowId, minutes, dateIso }) =>
-          setAddJobRequest({ technicianId: rowId, dateIso: dateIso ?? selectedDate, minutes }),
+        onSelect: ({ rowId, minutes, dateIso, inClosedTime }) =>
+          setAddJobRequest({
+            technicianId: rowId,
+            dateIso: dateIso ?? selectedDate,
+            minutes,
+            inClosedTime: inClosedTime ?? false,
+          }),
       },
     ],
     [selectedDate, t],
@@ -275,7 +288,9 @@ export function TechniciansTab({
           entries={entries}
           rowSchedules={rowSchedules}
           selectedDate={selectedDate}
-          onShiftDate={onShiftDate}
+          days={timeline.days}
+          onSelectedDateChange={onSelectedDateChange}
+          allowAddInClosedTime
           mode={mode}
           maxHeight={maxHeight}
           emptyRowsText={t('jobs.noTechnicians')}
@@ -293,6 +308,7 @@ export function TechniciansTab({
           technicianId={addJobRequest.technicianId}
           dateIso={addJobRequest.dateIso}
           minutes={addJobRequest.minutes}
+          startsInClosedTime={addJobRequest.inClosedTime}
           lockedParent={lockedParent}
           onCreated={onCreated}
           onClose={() => setAddJobRequest(null)}

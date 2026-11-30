@@ -13,6 +13,8 @@ interface AddJobModalProps {
   technicianId: string | null
   dateIso: string
   minutes: number
+  /** The time was picked where the employee doesn't work: the job starts as overtime. */
+  startsInClosedTime?: boolean
   /** The work order or appointment the job is for, when it is already known: shown as fixed text instead of a picker. */
   lockedParent?: SlotParent
   onCreated?: () => void
@@ -20,7 +22,16 @@ interface AddJobModalProps {
 }
 
 /** Adds an employee's time for a work order or for an appointment, whichever is picked in the form. */
-export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent, onCreated, onClose }: AddJobModalProps) {
+export function AddJobModal({
+  open,
+  technicianId,
+  dateIso,
+  minutes,
+  startsInClosedTime = false,
+  lockedParent,
+  onCreated,
+  onClose,
+}: AddJobModalProps) {
   const { t } = useTranslation()
   const toasters = useToasters()
   const createJobMutation = useCreateJobMutation()
@@ -83,6 +94,7 @@ export function AddJobModal({ open, technicianId, dateIso, minutes, lockedParent
       initialResourceId={technicianId}
       linked={serviceBayField}
       allowOvertime
+      initialIsOvertime={startsInClosedTime}
       initialDateIso={dateIso}
       initialMinutes={minutes}
       initialDurationMinutes={30}

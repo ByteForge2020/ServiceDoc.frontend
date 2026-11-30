@@ -14,7 +14,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { CARD_GAP, SLOT_GUTTER_WIDTH } from '../../appointments/gridConstants'
-import { entryFaceSx, entrySecondaryColor } from '../entryAppearance'
+import { entryBodyTint, entryFaceSx, entrySecondaryColor, entryTint } from '../entryAppearance'
 import type { EntrySegment } from '../entrySegments'
 import { ENTRY_CARD_ATTRIBUTE, entryPalette } from '../technicianUtils'
 import type { CalendarEntry } from '../types'
@@ -26,6 +26,11 @@ import { OvertimeArrow, OvertimeBadge } from './OvertimeArrow'
 const CARD_CHROME_PX = 10
 const TITLE_LINE_PX = 18
 const CAPTION_LINE_PX = 16
+// A card never grows wider than this, however wide the day's column is: a lone job doesn't fill the column edge to edge,
+// and the free strip beside it stays clear for adding the next one.
+const MAX_CARD_WIDTH_PX = 168
+// From this height the card has a paler body under its header (see `entryBodyTint`).
+const TALL_CARD_PX = 120
 
 /** What an entry's row stands for: it decides the icon in front of the name. */
 export type ResourceKind = 'technician' | 'serviceBay'
@@ -115,6 +120,7 @@ export function WeekEntryCard({
   const room = height - CARD_CHROME_PX
   const showTime = room >= TITLE_LINE_PX + CAPTION_LINE_PX
   const showDetails = room >= TITLE_LINE_PX + 2 * CAPTION_LINE_PX
+  const isTall = height > TALL_CARD_PX
 
   function handleMenuOpen(event: ReactMouseEvent<HTMLElement>) {
     event.stopPropagation()
@@ -183,7 +189,7 @@ export function WeekEntryCard({
           position: 'absolute',
           top,
           left: `calc(${CARD_GAP}px + ${columnWidth} * ${column})`,
-          width: `calc(${columnWidth} - ${CARD_GAP}px)`,
+          width: `min(calc(${columnWidth} - ${CARD_GAP}px), ${MAX_CARD_WIDTH_PX}px)`,
           height,
           zIndex: 1,
           display: 'flex',
@@ -192,9 +198,8 @@ export function WeekEntryCard({
           ...(cutBefore && { borderTopLeftRadius: 0, borderTopRightRadius: 0 }),
           ...(cutAfter && { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }),
           ...entryFaceSx(theme, entry.kind),
+          ...(isTall && { backgroundColor: entryBodyTint(theme, entry.kind) }),
           overflow: 'hidden',
-          px: 1,
-          py: '4px',
           cursor: 'grab',
           touchAction: 'none',
           transition: 'box-shadow 120ms',
@@ -205,37 +210,40 @@ export function WeekEntryCard({
           '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         })}
       >
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '2px', minWidth: 0 }}>
-          <Stack direction="row" spacing="4px" sx={{ alignItems: 'center', minWidth: 0 }}>
-            <Icon sx={{ fontSize: 16, color: `${palette}.dark`, flexShrink: 0 }} />
-            <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-              {entry.rowName}
-            </Typography>
-            {entry.isOvertime && !entry.followsOvertime && <OvertimeBadge />}
-          </Stack>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
-            <IconButton
-              size="small"
-              aria-label={labels.menuAria}
-              onClick={handleMenuOpen}
-              sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0, '&:focus-visible': { opacity: 1 } }}
-            >
-              <MoreVertIcon fontSize="inherit" />
-            </IconButton>
-            {/* The booking's time is not the usual one: the corner says why. */}
-            {entry.followsOvertime && <BayOvertimeInfo hasLinked={entry.hasLinked} onHoverChange={setInfoHovered} />}
+        {/* The header carries the full tint, so a tall card below it can be paler. */}
+        <Box sx={(theme) => ({ px: 1, py: '4px', ...(isTall && { backgroundColor: entryTint(theme, entry.kind) }) })}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '2px', minWidth: 0 }}>
+            <Stack direction="row" spacing="4px" sx={{ alignItems: 'center', minWidth: 0 }}>
+              <Icon sx={{ fontSize: 16, color: `${palette}.dark`, flexShrink: 0 }} />
+              <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                {entry.rowName}
+              </Typography>
+              {entry.isOvertime && !entry.followsOvertime && <OvertimeBadge />}
+            </Stack>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
+              <IconButton
+                size="small"
+                aria-label={labels.menuAria}
+                onClick={handleMenuOpen}
+                sx={{ p: '2px', flexShrink: 0, opacity: hovered || menuOpen ? 1 : 0, '&:focus-visible': { opacity: 1 } }}
+              >
+                <MoreVertIcon fontSize="inherit" />
+              </IconButton>
+              {/* The booking's time is not the usual one: the corner says why. */}
+              {entry.followsOvertime && <BayOvertimeInfo hasLinked={entry.hasLinked} onHoverChange={setInfoHovered} />}
+            </Box>
           </Box>
+          {showTime && (
+            <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme), fontVariantNumeric: 'tabular-nums' })}>
+              {segment.rangeLabel}
+            </Typography>
+          )}
+          {showDetails && (
+            <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme) })}>
+              {descriptions ? `${parentLabel} · ${descriptions}` : parentLabel}
+            </Typography>
+          )}
         </Box>
-        {showTime && (
-          <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme), fontVariantNumeric: 'tabular-nums' })}>
-            {segment.rangeLabel}
-          </Typography>
-        )}
-        {showDetails && (
-          <Typography variant="caption" noWrap component="div" sx={(theme) => ({ color: entrySecondaryColor(theme) })}>
-            {descriptions ? `${parentLabel} · ${descriptions}` : parentLabel}
-          </Typography>
-        )}
 
         {/* The entry goes on past this card's edge: into the cut-off time or the neighbouring day. */}
         {cutBefore &&
