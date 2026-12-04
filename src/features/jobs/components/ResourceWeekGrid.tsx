@@ -19,6 +19,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
+import { tableBorder } from '../../../theme'
 import {
   localDateAndMinutesToUtcIso,
   minutesToLabel,
@@ -625,13 +626,12 @@ export function ResourceWeekGrid({
           sx={{
             overflow: 'auto',
             maxHeight,
-            border: '1px solid',
-            borderColor: 'divider',
+            border: tableBorder,
             borderRadius: '12px',
             backgroundColor: 'background.paper',
           }}
         >
-          <Box sx={{ display: 'flex', minWidth, position: 'sticky', top: 0, zIndex: 5, bgcolor: 'background.paper' }}>
+          <Box sx={{ display: 'flex', minWidth, position: 'sticky', top: 0, zIndex: 5, bgcolor: 'background.default' }}>
             <Box
               sx={{
                 width: TIME_COLUMN_WIDTH,
@@ -640,10 +640,10 @@ export function ResourceWeekGrid({
                 left: 0,
                 zIndex: 4,
                 height: HEADER_HEIGHT,
-                bgcolor: 'background.paper',
+                bgcolor: 'background.default',
                 borderRight: '1px solid',
-                borderBottom: '1px solid',
-                borderColor: 'divider',
+                borderRightColor: 'divider',
+                borderBottom: tableBorder,
               }}
             />
 
@@ -663,9 +663,9 @@ export function ResourceWeekGrid({
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '2px',
-                    borderBottom: '1px solid',
+                    borderBottom: tableBorder,
                     borderLeft: columnIndex > 0 ? '1px solid' : 'none',
-                    borderColor: 'divider',
+                    borderLeftColor: 'divider',
                   }}
                 >
                   <Typography

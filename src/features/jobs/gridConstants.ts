@@ -5,8 +5,6 @@ export const ROW_HEIGHT = 64
 export const NAME_COLUMN_WIDTH = 220
 export const HEADER_HEIGHT = 48
 export const MINUTES_PER_DAY = 24 * 60
-// The day calendar is one timeline of whole days side by side: a day is as wide as its 24 hours.
-export const DAY_WIDTH = MINUTES_PER_DAY * PX_PER_MINUTE
 export const DAY_LABEL_HEIGHT = 28
 export const TICK_ROW_HEIGHT = 36
 export const TIMELINE_HEADER_HEIGHT = DAY_LABEL_HEIGHT + TICK_ROW_HEIGHT

@@ -24,6 +24,7 @@
     "workOrders": "Work orders",
     "occupancyCalendar": "Occupancy calendar",
     "appointments": "Appointments",
+    "vehicles": "Vehicles",
     "settings": "Settings"
   },
   "auth": {
@@ -129,6 +130,7 @@
     "vinPlaceholder": "Enter VIN",
     "mileage": "Mileage",
     "mileagePlaceholder": "Enter mileage",
+    "lastKnownMileage": "Last known mileage: {{value}} km",
     "createBrandError": "Failed to create brand.",
     "createModelError": "Failed to create model."
   },
@@ -358,7 +360,6 @@
       "bayLabel": "Service bay",
       "bayPlaceholder": "Don't book a bay",
       "none": "Don't book a bay",
-      "bayHint": "The bay stays booked until the work is finished.",
       "bayOvertimeHint": "The job is overtime, so the bay will be held straight through too, without stopping when the shop closes.",
       "bayRemoved": "The bay booking will be deleted.",
       "techniciansLabel": "Employees",
@@ -720,6 +721,108 @@
       "updateSuccess": "Booking updated.",
       "updateError": "Failed to update the booking.",
       "deleteConfirmMessage": "Are you sure you want to delete the service bay booking for appointment {{number}}? This action cannot be undone."
+    }
+  },
+  "vehicles": {
+    "noPriority": "No priority",
+    "search": "Search",
+    "searchPlaceholder": "Plate, VIN, customer or phone",
+    "priorityFilter": "Priority",
+    "allPriorities": "All priorities",
+    "overdue": "overdue",
+    "table": {
+      "vehicle": "Vehicle",
+      "year": "Year",
+      "plate": "Plate",
+      "customer": "Customer",
+      "phone": "Phone",
+      "lastVisit": "Last visit",
+      "nextService": "Next service",
+      "priority": "Priority"
+    },
+    "noVehicles": "No vehicles yet.",
+    "nothingFound": "Nothing found.",
+    "tooltip": {
+      "months": "By the rule \"{{rule}}\": {{months}} mo. from the last visit on {{date}}",
+      "mileage": "By the rule \"{{rule}}\": {{km}} km at an average of {{avg}} km/day from the last visit on {{date}}",
+      "noRule": "No matching rule",
+      "noVisits": "No visits"
+    }
+  },
+  "serviceRules": {
+    "tabLabel": "Service rules",
+    "title": "Service rules",
+    "description": "After how many months or kilometres a vehicle is due for service. A vehicle follows the most specific rule that fits it: a model outweighs a year, and a year or a brand outweighs the rule for all vehicles.",
+    "newRule": "Add rule",
+    "limitReached": "Limit reached: at most {{max}} rules.",
+    "allVehicles": "All vehicles",
+    "table": {
+      "vehicles": "Vehicles",
+      "months": "Months",
+      "mileage": "Mileage, km"
+    },
+    "noRules": "No rules yet. Without rules the next service date is not calculated.",
+    "menuAria": "Rule options",
+    "addTitle": "Add service rule",
+    "editTitle": "Edit service rule",
+    "brand": "Brand",
+    "anyBrand": "Any brand",
+    "model": "Model",
+    "anyModel": "Any model",
+    "year": "Year",
+    "anyYear": "Any year",
+    "months": "Months",
+    "monthsPlaceholder": "For example, 12",
+    "mileage": "Mileage, km",
+    "mileagePlaceholder": "For example, 10000",
+    "intervalHint": "Fill in at least one (months up to {{maxMonths}}, km up to {{maxKm}}). With both, service is due by whichever comes first.",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirmMessage": "Delete the rule \"{{name}}\"? The next service dates of vehicles will be recalculated.",
+    "duplicate": "A rule for this brand, model and year already exists. Edit it instead of adding another.",
+    "createSuccess": "Rule added.",
+    "updateSuccess": "Rule updated.",
+    "deleteSuccess": "Rule deleted.",
+    "createError": "Could not add the rule.",
+    "updateError": "Could not update the rule.",
+    "deleteError": "Could not delete the rule."
+  },
+  "servicePriorities": {
+    "tabLabel": "Priorities",
+    "title": "Priorities",
+    "description": "How urgent a service is, by the number of days left to the next service date. Overdue vehicles always get the most urgent priority. Until you save your own, the default priorities apply.",
+    "edit": "Edit priorities",
+    "table": {
+      "name": "Name",
+      "interval": "Interval, days",
+      "color": "Colour"
+    },
+    "editTitle": "Edit priorities",
+    "editHint": "Priorities go from the most urgent. \"From\" follows from the row above; the last priority has no upper bound.",
+    "from": "From",
+    "upTo": "To",
+    "namePlaceholder": "Name",
+    "deleteRow": "Delete priority",
+    "addRow": "Add priority",
+    "save": "Save",
+    "saveSuccess": "Priorities saved.",
+    "saveError": "Could not save the priorities.",
+    "hues": {
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "purple": "Purple",
+      "pink": "Pink",
+      "grey": "Grey"
+    },
+    "shades": {
+      "dark": "dark",
+      "light": "light",
+      "pale": "pale"
     }
   }
 }

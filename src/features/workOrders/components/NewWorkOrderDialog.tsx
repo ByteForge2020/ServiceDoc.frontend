@@ -24,7 +24,7 @@ export function NewWorkOrderDialog({ onClose }: NewWorkOrderDialogProps) {
 
   function handleConfirm(orderNumber: string) {
     mutation.mutate(
-      { orderNumber, phaseId: null, notes: null, customer: null, vehicle: null, estimateItems: [], spareParts: [] },
+      { orderNumber, phaseId: null, notes: null, customer: null, vehicle: null, estimateItems: [], spareParts: [], mileage: null },
       {
         onSuccess: (workOrder) => {
           toasters.success(t('workOrderForm.createSuccess', { number: workOrder.orderNumber }))

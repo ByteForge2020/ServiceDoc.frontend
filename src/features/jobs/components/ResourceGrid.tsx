@@ -18,22 +18,21 @@ import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import {
   DAY_LABEL_HEIGHT,
-  DAY_WIDTH,
-  MINUTES_PER_DAY,
   NAME_COLUMN_WIDTH,
   PX_PER_MINUTE,
   ROW_HEIGHT,
   SLOT_MINUTES,
-  SNAP_MINUTES,
   TICK_ROW_HEIGHT,
   TIMELINE_HEADER_HEIGHT,
 } from '../gridConstants'
+import { layoutWidth, pointAtOffset, xOf as layoutXOf, type DayLayout } from '../dayLayout'
 import { closedTimeColor } from '../entryAppearance'
 import type { PlacedEntryOnDay } from '../entrySegments'
 import type { CalendarEntry, CalendarRow } from '../types'
 import { ENTRY_ID_ATTRIBUTE, TIMELINE_ATTRIBUTE } from '../technicianUtils'
 import { closedSpansOf, isOpenAt, type TimeRange } from '../workingHours'
-import { minutesToLabel, offsetXToMinutes, snapMinutes } from '../../../utils/timeGrid'
+import { minutesToLabel } from '../../../utils/timeGrid'
+import { tableBorder } from '../../../theme'
 import { AddActionsPopover } from './AddActionsPopover'
 import { CalendarEntryCard, type EntryLabels } from './CalendarEntryCard'
 import { TimelineScrollbar } from './TimelineScrollbar'
@@ -51,8 +50,10 @@ const JUMP_MS = 150
 const EDGE_TOLERANCE_PX = 2
 const SHIFT_COOLDOWN_MS = 300
 
-const FULL_DAY: TimeRange = { startMinutes: 0, endMinutes: MINUTES_PER_DAY }
-const TICK_MINUTES = Array.from({ length: MINUTES_PER_DAY / SLOT_MINUTES }, (_, index) => index * SLOT_MINUTES)
+/** The times a label stands at in a stretch of a day: every half hour. */
+function tickMinutes(range: TimeRange): number[] {
+  return Array.from({ length: Math.ceil((range.endMinutes - range.startMinutes) / SLOT_MINUTES) }, (_, index) => range.startMinutes + index * SLOT_MINUTES)
+}
 
 interface HoverState {
   rowId: string
@@ -97,7 +98,7 @@ export interface CalendarAddAction {
 /** Where the timeline is to be scrolled to. */
 export interface ScrollTarget {
   dateIso: string
-  /** Minutes since midnight of that day. */
+  /** Minutes since midnight of that day (a day is drawn from its first hour on, so earlier ones mean its start). */
   minutes: number
   /** `now` keeps the moment well into the view (the current time); `start` puts it at the left edge. */
   align: 'start' | 'now'
@@ -111,10 +112,10 @@ interface ResourceGridProps {
   rows: CalendarRow[]
   /** What a row is: decides the icon in front of its name. */
   resourceKind: ResourceKind
-  /** The days drawn side by side, consecutive; the timeline runs through all of them, nights included. */
-  days: string[]
+  /** The days drawn side by side, consecutive, each with the stretch of it that is drawn and where it lies. */
+  layout: DayLayout[]
   todayIso: string
-  /** The current time of day (a "now" line is drawn on today when it is among the days). */
+  /** The current time of day (a "now" line is drawn on today when it falls in the stretch drawn of it). */
   nowMinutes: number
   /** What is drawn: each entry's pieces, with the day each is on. */
   placed: PlacedEntryOnDay[]
@@ -191,25 +192,26 @@ function dayStartLine(dayIndex: number) {
 }
 
 interface TimelineHeaderProps {
-  days: string[]
+  layout: DayLayout[]
   todayIso: string
   nowLeft: number | null
 }
 
 /** The top of the timeline: the name of each day (it stays in view while the day is scrolled through) and the hours under it. */
-const TimelineHeader = memo(function TimelineHeader({ days, todayIso, nowLeft }: TimelineHeaderProps) {
+const TimelineHeader = memo(function TimelineHeader({ layout, todayIso, nowLeft }: TimelineHeaderProps) {
   const { t, i18n } = useTranslation()
 
   return (
-    <Box sx={{ width: days.length * DAY_WIDTH, height: TIMELINE_HEADER_HEIGHT, position: 'relative', bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider' }}>
-      {days.map((dateIso, dayIndex) => {
+    <Box sx={{ width: layoutWidth(layout), height: TIMELINE_HEADER_HEIGHT, position: 'relative', bgcolor: 'background.default', borderBottom: tableBorder }}>
+      {layout.map((day, dayIndex) => {
+        const { dateIso } = day
         const isToday = dateIso === todayIso
         const label = DateTime.fromISO(dateIso).setLocale(i18n.language).toFormat('cccc, d MMMM')
 
         return (
           <Box
             key={dateIso}
-            sx={{ position: 'absolute', top: 0, bottom: 0, left: dayIndex * DAY_WIDTH, width: DAY_WIDTH, boxShadow: dayStartLine(dayIndex) }}
+            sx={{ position: 'absolute', top: 0, bottom: 0, left: day.left, width: day.width, boxShadow: dayStartLine(dayIndex) }}
           >
             {/* Sticks to the left edge of the visible timeline until the day has scrolled away. */}
             <Box
@@ -232,13 +234,13 @@ const TimelineHeader = memo(function TimelineHeader({ days, todayIso, nowLeft }:
                 </Typography>
               )}
             </Box>
-            {TICK_MINUTES.map((minutes) => (
+            {tickMinutes(day).map((minutes) => (
               <Typography
                 key={minutes}
                 variant="caption"
                 sx={{
                   position: 'absolute',
-                  left: minutes * PX_PER_MINUTE + 4,
+                  left: (minutes - day.startMinutes) * PX_PER_MINUTE + 4,
                   top: DAY_LABEL_HEIGHT + TICK_ROW_HEIGHT / 2,
                   transform: 'translateY(-50%)',
                   // Whole hours stand out from the half hours between them.
@@ -274,14 +276,15 @@ const TimelineHeader = memo(function TimelineHeader({ days, todayIso, nowLeft }:
 })
 
 /**
- * The calendar's grid: one row per resource, and the time running left to right through whole days side by side (nights
- * included, so work can be seen and set at any hour). It holds the selected day and one on each side; scrolling to an
- * end of them is reported, and the days move by one. `scrollTarget` moves the view to a date.
+ * The calendar's grid: one row per resource, and the time running left to right through the days side by side. Each day
+ * is drawn only as far as it needs (see `visibleDayRange`), so the nights between are not scrolled through. It holds the
+ * selected day and one on each side; scrolling to an end of them is reported, and the days move by one. `scrollTarget`
+ * moves the view to a date.
  */
 export function ResourceGrid({
   rows,
   resourceKind,
-  days,
+  layout,
   todayIso,
   nowMinutes,
   placed,
@@ -304,21 +307,27 @@ export function ResourceGrid({
   const scrollingByCodeRef = useRef(false)
   const releaseTimerRef = useRef<number | undefined>(undefined)
   const lastEdgeShiftAtRef = useRef(0)
-  const previousFirstDayRef = useRef<string | null>(null)
+  const previousLayoutRef = useRef<DayLayout[] | null>(null)
+  const lastScrollLeftRef = useRef(0)
   const RowIcon = resourceKind === 'serviceBay' ? CarRepairIcon : PersonOutlinedIcon
-  const totalWidth = days.length * DAY_WIDTH
+  const totalWidth = layoutWidth(layout)
+  const days = useMemo(() => layout.map((day) => day.dateIso), [layout])
   const [hover, setHover] = useState<HoverState | null>(null)
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const isDragging = useDndContext().active !== null
 
   // What the scroll handler and effects read, kept current without making them run again.
-  const latest = useRef({ days, focusEntryId, onReachEdge })
+  const latest = useRef({ layout, focusEntryId, onReachEdge })
   useEffect(() => {
-    latest.current = { days, focusEntryId, onReachEdge }
+    latest.current = { layout, focusEntryId, onReachEdge }
   })
 
-  const todayIndex = days.indexOf(todayIso)
-  const nowLeft = todayIndex >= 0 ? todayIndex * DAY_WIDTH + nowMinutes * PX_PER_MINUTE : null
+  // The current time is drawn only where it falls in the stretch of today that is shown: the night outside it is not.
+  const today = layout.find((day) => day.dateIso === todayIso)
+  const nowLeft =
+    today && nowMinutes >= today.startMinutes && nowMinutes <= today.endMinutes
+      ? layoutXOf(layout, todayIso, nowMinutes)
+      : null
 
   // The pieces of the entries by row and day, so each row draws only its own.
   const piecesByRowAndDay = useMemo(() => {
@@ -334,6 +343,10 @@ export function ResourceGrid({
   // in place by the effect below) is left in the middle of the days again. Nothing moves while the scroll is in between.
   function handleScroll() {
     const container = scrollRef.current
+    if (container) {
+      lastScrollLeftRef.current = container.scrollLeft
+    }
+
     if (!container || scrollingByCodeRef.current || performance.now() - lastEdgeShiftAtRef.current < SHIFT_COOLDOWN_MS) {
       return
     }
@@ -347,48 +360,51 @@ export function ResourceGrid({
     }
   }
 
-  // The days around the selected one move with it: what the view shows must not move, so the scroll shifts by the same
-  // number of days (a day dropped at one end and added at the other changes nothing on screen).
+  // What is on screen must not move when the days around the selected one move, or when a day changes its width (an entry
+  // outside the working hours came in, or left): the scroll shifts by as much as the day that was in the middle of the view
+  // has, so that day stays where it was.
   useLayoutEffect(() => {
     const container = scrollRef.current
-    const first = days[0]
-    const previousFirst = previousFirstDayRef.current
-    previousFirstDayRef.current = first
+    const previous = previousLayoutRef.current
+    previousLayoutRef.current = layout
 
-    if (!container || previousFirst === null || previousFirst === first) {
+    if (!container || !previous) {
       return
     }
 
-    const shiftedDays = Math.round(DateTime.fromISO(previousFirst).diff(DateTime.fromISO(first), 'days').days)
+    const middle = lastScrollLeftRef.current + (container.clientWidth - NAME_COLUMN_WIDTH) / 2
+    const before = previous.find((day) => middle >= day.left && middle < day.left + day.width)
+    const after = before ? layout.find((day) => day.dateIso === before.dateIso) : undefined
 
-    // A date far away has nothing in common with the days before: the scroll to it follows.
-    if (Math.abs(shiftedDays) < days.length) {
-      container.scrollLeft += shiftedDays * DAY_WIDTH
+    // A date far away has no day in common with the ones before: the scroll to it follows.
+    if (before && after && after.left !== before.left) {
+      container.scrollLeft += after.left - before.left
+      lastScrollLeftRef.current = container.scrollLeft
     }
-  }, [days])
+  }, [layout])
 
   // Moves the view to a date when asked (the date was changed, "Today" was pressed, an arrow of an entry was followed).
   useEffect(() => {
     const container = scrollRef.current
-    const { days: shown, focusEntryId: focused } = latest.current
+    const { layout: shown, focusEntryId: focused } = latest.current
 
     // An entry being focused has the say on where the timeline stands.
     if (!container || !scrollTarget || focused) {
       return
     }
 
-    const index = shown.indexOf(scrollTarget.dateIso)
-    if (index < 0) {
+    const day = shown.find((item) => item.dateIso === scrollTarget.dateIso)
+    if (!day) {
       return
     }
 
-    const x = index * DAY_WIDTH + scrollTarget.minutes * PX_PER_MINUTE
+    const x = day.left + Math.max(scrollTarget.minutes - day.startMinutes, 0) * PX_PER_MINUTE
     const left =
       scrollTarget.align === 'now' ? NAME_COLUMN_WIDTH + x - container.clientWidth * NOW_VIEW_SHARE : x - START_PADDING_PX
 
     // Sliding is for a short way (a day or two); a far date is jumped to.
     const target = Math.max(left, 0)
-    const slides = scrollTarget.smooth && Math.abs(target - container.scrollLeft) < 3 * DAY_WIDTH
+    const slides = scrollTarget.smooth && Math.abs(target - container.scrollLeft) < 3 * (day.width || 1)
 
     // This scroll is the grid's own: the days it passes through are not the user's choice, so none is reported.
     scrollingByCodeRef.current = true
@@ -425,11 +441,7 @@ export function ResourceGrid({
 
   /** The day and the time of day under the pointer within a row's timeline, snapped. */
   function pointAt(event: ReactMouseEvent<HTMLDivElement>): { dateIso: string; minutes: number } {
-    const offsetX = event.clientX - event.currentTarget.getBoundingClientRect().left
-    const absolute = snapMinutes(offsetXToMinutes(offsetX, PX_PER_MINUTE), SNAP_MINUTES, days.length * MINUTES_PER_DAY)
-    const dayIndex = Math.floor(absolute / MINUTES_PER_DAY)
-
-    return { dateIso: days[dayIndex], minutes: absolute - dayIndex * MINUTES_PER_DAY }
+    return pointAtOffset(layout, event.clientX - event.currentTarget.getBoundingClientRect().left)
   }
 
   /** Whether something can be added at this point of a row: its open hours, or anywhere when overtime is possible. */
@@ -490,7 +502,7 @@ export function ResourceGrid({
 
   /** Where a moment of a day lies on the timeline, in px from its start. */
   function xOf(dateIso: string, minutes: number): number {
-    return days.indexOf(dateIso) * DAY_WIDTH + minutes * PX_PER_MINUTE
+    return layoutXOf(layout, dateIso, minutes)
   }
 
   return (
@@ -501,8 +513,7 @@ export function ResourceGrid({
         sx={{
           overflow: 'auto',
           maxHeight,
-          border: '1px solid',
-          borderColor: 'divider',
+          border: tableBorder,
           borderRadius: '12px',
           backgroundColor: 'background.paper',
           // The horizontal bar is the timeline's own (below the grid): the browser's would hold on to the mouse. Once the
@@ -522,13 +533,13 @@ export function ResourceGrid({
                 left: 0,
                 zIndex: 4,
                 height: TIMELINE_HEADER_HEIGHT,
-                bgcolor: 'background.paper',
+                bgcolor: 'background.default',
                 borderRight: '1px solid',
-                borderBottom: '1px solid',
-                borderColor: 'divider',
+                borderRightColor: 'divider',
+                borderBottom: tableBorder,
               }}
             />
-            <TimelineHeader days={days} todayIso={todayIso} nowLeft={nowLeft} />
+            <TimelineHeader layout={layout} todayIso={todayIso} nowLeft={nowLeft} />
           </Box>
 
           {rows.length === 0 && (
@@ -591,16 +602,17 @@ export function ResourceGrid({
                   onMouseLeave={handleMouseLeave}
                   onClick={(event) => handleClick(event, row)}
                 >
-                  {days.map((dateIso, dayIndex) => {
+                  {layout.map((day, dayIndex) => {
+                    const { dateIso } = day
                     // The shaded parts of this row on this day: before its opening and after its closing, or all of a day off.
                     const rowOpen = openHoursOf(row.id, dateIso)
 
                     return (
                       <Box
                         key={dateIso}
-                        sx={{ position: 'absolute', top: 0, bottom: 0, left: dayIndex * DAY_WIDTH, width: DAY_WIDTH, boxShadow: dayStartLine(dayIndex) }}
+                        sx={{ position: 'absolute', top: 0, bottom: 0, left: day.left, width: day.width, boxShadow: dayStartLine(dayIndex) }}
                       >
-                        {closedSpansOf(rowOpen, FULL_DAY).map((span) => (
+                        {closedSpansOf(rowOpen, day).map((span) => (
                           <Box
                             key={span.startMinutes}
                             aria-hidden
@@ -608,7 +620,7 @@ export function ResourceGrid({
                               position: 'absolute',
                               top: 0,
                               bottom: 0,
-                              left: span.startMinutes * PX_PER_MINUTE,
+                              left: (span.startMinutes - day.startMinutes) * PX_PER_MINUTE,
                               width: (span.endMinutes - span.startMinutes) * PX_PER_MINUTE,
                               bgcolor: closedTimeColor(theme),
                               pointerEvents: 'none',
@@ -622,7 +634,7 @@ export function ResourceGrid({
                             entry={entry}
                             segment={segment}
                             dateIso={dateIso}
-                            range={FULL_DAY}
+                            range={day}
                             openHours={rowOpen}
                             labels={entryLabels}
                             onEdit={onEdit}

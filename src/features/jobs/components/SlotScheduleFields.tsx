@@ -11,7 +11,6 @@ import { AppTimeField } from '../../../components/form/AppTimeField'
 import { useAppointmentSettingsQuery } from '../../settings/appointments/queries'
 import { workSpan } from '../entrySegments'
 import { useStartInClosedTime } from '../useStartInClosedTime'
-import { openHoursOf } from '../workingHours'
 
 interface SlotScheduleFieldsProps {
   startDate: DateTime
@@ -77,17 +76,6 @@ export function SlotScheduleFields({
   const endsAt = clockLabel(heldBy?.end ?? end, startDate)
   const startsInClosedTime = useStartInClosedTime(startDate, startMinutes, schedule, overtime)
 
-  // A short job (it fits in the open hours of its day) that begins in open hours but runs past closing goes on later:
-  // the usual "stay late and finish it" case, where overtime is offered.
-  const dayOpen = openHoursOf(hours?.find((day) => day.dayOfWeek === start.weekday % 7))
-  const runsPastClosing =
-    !overtime &&
-    !startsInClosedTime &&
-    dayOpen !== null &&
-    duration > 0 &&
-    duration <= dayOpen.endMinutes - dayOpen.startMinutes &&
-    !end.hasSame(start, 'day')
-
   return (
     <>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
@@ -145,12 +133,6 @@ export function SlotScheduleFields({
           {t(`jobs.addJobModal.startClosed.${schedule ? 'employee' : 'shop'}${overtimeHint ? 'WithOvertime' : ''}`, {
             overtime: t('overtime.label'),
           })}
-        </Typography>
-      )}
-
-      {runsPastClosing && overtimeHint && (
-        <Typography variant="caption" sx={{ color: 'warning.dark', mt: -2 }}>
-          {t('overtime.suggest', { time: clockLabel(end, startDate), overtime: t('overtime.label') })}
         </Typography>
       )}
     </>

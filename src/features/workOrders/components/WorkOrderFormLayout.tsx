@@ -180,6 +180,7 @@ export function WorkOrderFormLayout({
                     <VehicleInformationCard
                       value={vehicle}
                       onChange={onVehicleChange}
+                      visitMileage
                       customerId={customer.customerId}
                       compact
                     />

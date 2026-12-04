@@ -15,7 +15,7 @@ Do not use arbitrary values like `13px`, `18px`, etc.
 
 ## Radii
 - Small elements (badges, tags): `6px`
-- Inputs: `8px`
+- Inputs: `8px` 
 - Buttons: set by size in `theme.ts` (small `10px`, medium `12px`, large `14px`) — see Buttons below
 - Cards, modals: `12px`
 - Large containers: `16px`
@@ -73,11 +73,18 @@ The app bar (`src/components/layout/AppLayout.tsx`) must **not** show the produc
 - Placement: a switch that filters a table or list goes in a row right above that table, at its right edge, quiet (body2). Keep it in place when it has nothing to do (disabled) rather than hiding it: controls that appear and disappear move the content below. A setting inside a form goes with its field, label on the right of the switch.
 - When the switch hides something the user just did (a row that was rejected disappears), say where it went (a toast).
 
+## Tables and calendar grids — one frame, one header style
+Every new table (MUI `Table`) and every calendar grid repeats the style below; do not invent another.
+- **Table**: wrap it in `<TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '12px' }}>` and use `TableHead` / `TableCell` as usual. The frame (`MuiTableContainer`) and the header (`MuiTableCell` `head`: page-background fill `background.default`, bold text, a line under it) come from `theme.ts`; add no `sx` for them and no header colour of your own.
+- **The border is the token `tableBorder`** (`1px solid #d4d4d8`, a neutral grey to match the neutral page background; exported from `theme.ts`): the frame of the table and the line under its header are the same border, so change it only there.
+- **Calendar grid** (not an MUI `Table`): the header row and its corner cell get `bgcolor: 'background.default'` and `borderBottom: tableBorder`; the outer frame is `border: tableBorder` with `borderRadius: '12px'` on the scrolling box. The name/time columns and the cells stay white (`background.paper`). Thin lines between columns inside the header stay `divider`. See `ResourceGrid`, `ResourceWeekGrid`, `AppointmentsWeekGrid`.
+- Do not put a white (`background.paper`) fill on a header or hardcode the border colour or width.
+
 ## Pagination — one style only
 - Page every long list or table with `Pagination` (`src/components/Pagination.tsx`) and nothing else: `‹ 1 2 3 4 5 … 1271 ›` — round items, the current page a solid blue disc, grey arrows. Never MUI `TablePagination`, "rows per page" selectors, "1–10 of 50" labels, "Load more" buttons or a hand-made pager. The look lives in `MuiPaginationItem` in `theme.ts`.
 - Placement: **below** the table, **outside** its frame (not inside `TableContainer`), **centred**, with the page's normal `Stack` spacing. It renders nothing when everything fits on one page.
 - Paging is on the server: the endpoint takes `page` (1-based) and `pageSize` and returns `{ items, totalCount, page, pageSize }`; the server moves a page past the end back to the last page, so show `data.page`, not the requested one. Keep the previous rows while the next page loads (`placeholderData: keepPreviousData`). Reset to page 1 when a search or filter changes.
-- Page sizes are fixed per screen, not chosen by the user: work orders `9`, work catalog `10`.
+- Page sizes are fixed per screen, not chosen by the user: work orders `9`, work catalog `10`, vehicles `10`.
 
 ## Where to look for specifics
 - Colors, palette tokens, component overrides (buttons, inputs, paper, app bar, table cells): `theme.ts`

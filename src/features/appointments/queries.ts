@@ -4,6 +4,7 @@ import { shopSettingsKey } from '../../app/shop/queries'
 import { appointmentSettingsKey } from '../settings/appointments/queries'
 import { appointmentBookingKeys, appointmentJobKeys } from '../appointmentSlots/keys'
 import { jobsKeys, serviceBayBookingKeys } from '../jobs/keys'
+import { vehicleKeys } from '../vehicles/queries'
 import { workOrderKeys } from '../workOrders/queries'
 import type { AppointmentStatus, CreateAppointmentRequest, UpdateAppointmentRequest } from './types'
 
@@ -73,6 +74,7 @@ export function useCreateAppointmentMutation() {
       queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
       // The shop's next appointment number moved on.
       queryClient.invalidateQueries({ queryKey: appointmentSettingsKey })
+      queryClient.invalidateQueries({ queryKey: vehicleKeys.all })
     },
   })
 }
@@ -84,6 +86,8 @@ export function useUpdateAppointmentMutation(id: string) {
     mutationFn: (request: UpdateAppointmentRequest) => appointmentsApi.update(id, request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: appointmentKeys.all })
+      // The vehicle's brand, model or year may have changed, which can change its service rule.
+      queryClient.invalidateQueries({ queryKey: vehicleKeys.all })
     },
   })
 }
@@ -127,6 +131,7 @@ export function useConvertAppointmentMutation() {
       queryClient.invalidateQueries({ queryKey: jobsKeys.all })
       queryClient.invalidateQueries({ queryKey: serviceBayBookingKeys.all })
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
+      queryClient.invalidateQueries({ queryKey: vehicleKeys.all })
     },
   })
 }

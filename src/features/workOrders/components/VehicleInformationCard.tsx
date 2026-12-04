@@ -26,6 +26,8 @@ export interface VehicleFormState {
   vin: string
   licensePlate: string
   mileage: string
+  /** The vehicle's last known mileage, shown as a hint next to the field when it is the order's own reading. */
+  knownMileage?: number | null
 }
 
 interface VehicleInformationCardProps {
@@ -34,13 +36,15 @@ interface VehicleInformationCardProps {
   customerId: string | null
   /** The surrounding section carries the heading, and the short fields sit two to a row (the appointment form). */
   compact?: boolean
+  /** The mileage field is the visit's own reading (a work order), not the vehicle's: picking a vehicle does not fill it in. */
+  visitMileage?: boolean
 }
 
 const CURRENT_YEAR = new Date().getFullYear()
 const YEARS = Array.from({ length: CURRENT_YEAR + 1 - 1950 + 1 }, (_, i) => CURRENT_YEAR + 1 - i)
 
-export function VehicleInformationCard({ value, onChange, customerId, compact }: VehicleInformationCardProps) {
-  const { t } = useTranslation()
+export function VehicleInformationCard({ value, onChange, customerId, compact, visitMileage }: VehicleInformationCardProps) {
+  const { t, i18n } = useTranslation()
   const toasters = useToasters()
   const [isSearching, setIsSearching] = useState(false)
   const { data: vehicles } = useCustomerVehiclesQuery(customerId)
@@ -65,7 +69,8 @@ export function VehicleInformationCard({ value, onChange, customerId, compact }:
       year: vehicle.year,
       vin: vehicle.vin ?? '',
       licensePlate: vehicle.licensePlate ?? '',
-      mileage: vehicle.mileage != null ? String(vehicle.mileage) : '',
+      mileage: !visitMileage && vehicle.mileage != null ? String(vehicle.mileage) : '',
+      knownMileage: vehicle.mileage,
     })
     setIsSearching(false)
   }
@@ -189,23 +194,24 @@ export function VehicleInformationCard({ value, onChange, customerId, compact }:
           onChange={(event) => onChange({ ...value, licensePlate: event.target.value })}
         />
 
-        <Box sx={fullRow}>
-          <FormTextField
-            label={t('vehicleInformation.vin')}
-            placeholder={t('vehicleInformation.vinPlaceholder')}
-            value={value.vin}
-            onChange={(event) => onChange({ ...value, vin: event.target.value })}
-          />
-        </Box>
+        <FormTextField
+          label={t('vehicleInformation.vin')}
+          placeholder={t('vehicleInformation.vinPlaceholder')}
+          value={value.vin}
+          onChange={(event) => onChange({ ...value, vin: event.target.value })}
+        />
 
-        <Box sx={fullRow}>
-          <FormTextField
-            label={t('vehicleInformation.mileage')}
-            placeholder={t('vehicleInformation.mileagePlaceholder')}
-            value={value.mileage}
-            onChange={(event) => onChange({ ...value, mileage: event.target.value.replace(/[^0-9]/g, '') })}
-          />
-        </Box>
+        <FormTextField
+          label={t('vehicleInformation.mileage')}
+          placeholder={t('vehicleInformation.mileagePlaceholder')}
+          value={value.mileage}
+          onChange={(event) => onChange({ ...value, mileage: event.target.value.replace(/[^0-9]/g, '') })}
+          helperText={
+            visitMileage && value.knownMileage != null
+              ? t('vehicleInformation.lastKnownMileage', { value: value.knownMileage.toLocaleString(i18n.language) })
+              : undefined
+          }
+        />
       </Box>
     </Stack>
   )

@@ -125,23 +125,19 @@ export function CustomerInformationCard({ value, onChange, compact }: CustomerIn
           onChange={(event) => onChange({ ...value, lastName: event.target.value })}
         />
 
-        <Box sx={fullRow}>
-          <FormTextField
-            label={t('customerInformation.email')}
-            placeholder={t('customerInformation.emailPlaceholder')}
-            value={value.email}
-            onChange={(event) => onChange({ ...value, email: event.target.value })}
-          />
-        </Box>
+        <FormTextField
+          label={t('customerInformation.email')}
+          placeholder={t('customerInformation.emailPlaceholder')}
+          value={value.email}
+          onChange={(event) => onChange({ ...value, email: event.target.value })}
+        />
 
-        <Box sx={fullRow}>
-          <FormTextField
-            label={t('customerInformation.mobile')}
-            placeholder={t('customerInformation.mobilePlaceholder')}
-            value={value.phone}
-            onChange={(event) => onChange({ ...value, phone: event.target.value })}
-          />
-        </Box>
+        <FormTextField
+          label={t('customerInformation.mobile')}
+          placeholder={t('customerInformation.mobilePlaceholder')}
+          value={value.phone}
+          onChange={(event) => onChange({ ...value, phone: event.target.value })}
+        />
       </Box>
     </Stack>
   )

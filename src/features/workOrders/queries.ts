@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { workOrdersApi } from '../../api/workOrdersApi'
 import { shopSettingsKey } from '../../app/shop/queries'
+import { vehicleKeys } from '../vehicles/queries'
 import type { UpdateWorkOrderRequest } from './types'
 
 export const workOrderKeys = {
@@ -37,6 +38,8 @@ export function useCreateWorkOrderMutation() {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
       // The shop's next order number moved on.
       queryClient.invalidateQueries({ queryKey: shopSettingsKey })
+      // A visit moves the vehicle's last and next service dates.
+      queryClient.invalidateQueries({ queryKey: vehicleKeys.all })
     },
   })
 }
@@ -67,6 +70,7 @@ export function useUpdateWorkOrderMutation(id: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
       queryClient.invalidateQueries({ queryKey: workOrderKeys.detail(id) })
+      queryClient.invalidateQueries({ queryKey: vehicleKeys.all })
     },
   })
 }

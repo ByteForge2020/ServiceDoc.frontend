@@ -23,12 +23,13 @@ import {
   buildCustomerPayload,
   buildEstimateItemsPayload,
   buildSparePartsPayload,
+  buildOrderMileage,
   buildVehiclePayload,
   customerToFormState,
   estimateItemsToFormState,
   isSparePartRowMissingName,
   sparePartsToFormState,
-  vehicleToFormState,
+  orderVehicleToFormState,
   type EstimateItemRow,
   type SparePartRow,
 } from './workOrderForm'
@@ -66,7 +67,7 @@ export function EditWorkOrderPage() {
     setNotes(workOrder.notes ?? '')
     setPhaseId(workOrder.phaseId)
     setCustomer(customerToFormState(workOrder.customer))
-    setVehicle(vehicleToFormState(workOrder.vehicle))
+    setVehicle(orderVehicleToFormState(workOrder.vehicle, workOrder.mileage))
     setEstimateItems(estimateItemsToFormState(workOrder.estimateItems))
     setSpareParts(sparePartsToFormState(workOrder.spareParts))
   }
@@ -101,6 +102,7 @@ export function EditWorkOrderPage() {
         notes: notes.trim() ? notes.trim() : null,
         customer: buildCustomerPayload(customer),
         vehicle: buildVehiclePayload(vehicle),
+        mileage: buildOrderMileage(vehicle),
         estimateItems: buildEstimateItemsPayload(estimateItems),
         spareParts: buildSparePartsPayload(spareParts),
       },

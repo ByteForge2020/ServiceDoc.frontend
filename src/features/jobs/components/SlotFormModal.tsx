@@ -130,7 +130,6 @@ export function SlotFormModal({
   const [isOvertime, setIsOvertime] = useState<boolean>(allowOvertime && initialIsOvertime)
   // Until the user sets the duration themselves, a new job's follows the hours of the services picked for it.
   const [durationTouched, setDurationTouched] = useState(isEditing)
-  const [durationFromEstimate, setDurationFromEstimate] = useState(false)
   // The draft's `estimateItemId` carries the id of what the description was picked from (the order's service, or the
   // appointment's reason): the field only needs an opaque id to tell the picked options apart.
   const [descriptions, setDescriptions] = useState<JobDescriptionDraft[]>(() =>
@@ -185,13 +184,11 @@ export function SlotFormModal({
     if (withDescriptions && !durationTouched) {
       const minutes = suggestedMinutes(next)
       setDurationMinutes(minutes ?? initialDurationMinutes)
-      setDurationFromEstimate(minutes !== null)
     }
   }
 
   function handleDurationChange(minutes: number) {
     setDurationTouched(true)
-    setDurationFromEstimate(false)
     setDurationMinutes(minutes)
   }
 
@@ -315,9 +312,9 @@ export function SlotFormModal({
                 options={[{ value: '', label: t('slotForm.linked.none') }, ...linked.options]}
               />
             )}
-            {linkedIds.length > 0 && (
+            {linked.multiple && linkedIds.length > 0 && (
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                {t(linkedKind === 'bay' && allowOvertime && isOvertime ? 'slotForm.linked.bayOvertimeHint' : `slotForm.linked.${linkedKind}Hint`)}
+                {t('slotForm.linked.techniciansHint')}
               </Typography>
             )}
             {hasRemovedLinked && (
@@ -348,11 +345,6 @@ export function SlotFormModal({
               onStartMinutesChange={setStartMinutes}
               onDurationMinutesChange={handleDurationChange}
             />
-            {durationFromEstimate && (
-              <Typography variant="caption" sx={{ color: 'text.secondary', mt: -2 }}>
-                {t('slotForm.durationFromEstimate')}
-              </Typography>
-            )}
             {allowOvertime && (
               <Box sx={{ mt: -1 }}>
                 <FormControlLabel
@@ -361,11 +353,6 @@ export function SlotFormModal({
                   }
                   label={t('overtime.label')}
                 />
-                {isOvertime && (
-                  <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
-                    {t(linkedIds.length > 0 ? 'overtime.hintLinked' : 'overtime.hint')}
-                  </Typography>
-                )}
               </Box>
             )}
           </Box>

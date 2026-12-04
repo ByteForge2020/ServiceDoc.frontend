@@ -10,3 +10,46 @@ export interface Vehicle {
   licensePlate: string | null
   mileage: number | null
 }
+
+export type NextServiceBasis = 'Months' | 'Mileage'
+
+/** What the vehicles grid shows; `nextServiceDate` and `lastServiceDate` are plain dates (yyyy-MM-dd), not instants. */
+export interface VehicleListItem {
+  id: string
+  brandName: string | null
+  modelName: string | null
+  year: number | null
+  licensePlate: string | null
+  vin: string | null
+  customerName: string | null
+  customerPhone: string | null
+  lastServiceDate: string | null
+  nextServiceDate: string | null
+  avgKmPerDay: number | null
+  nextServiceRuleId: string | null
+  nextServiceBasis: NextServiceBasis | null
+  /** The shop's name for the priority; null when there is no next service date. */
+  priorityName: string | null
+  /** A key of the fixed priority palette. */
+  priorityColor: string | null
+  overdue: boolean
+}
+
+export interface VehiclePage {
+  items: VehicleListItem[]
+  totalCount: number
+  page: number
+  pageSize: number
+}
+
+/** The order of one of the shop's priorities (as text), or 'none' for vehicles without a date. */
+export type VehiclePriorityFilter = string
+export type SortDir = 'asc' | 'desc'
+
+export interface VehicleSearchParams {
+  page: number
+  pageSize: number
+  priority?: VehiclePriorityFilter
+  search?: string
+  sortDir: SortDir
+}

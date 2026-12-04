@@ -3,17 +3,14 @@ import { DateTime } from 'luxon'
 import { useAppointmentSettingsQuery } from '../settings/appointments/queries'
 import { MINUTES_PER_DAY } from './gridConstants'
 import type { CalendarRow } from './types'
-import { openHoursOf, unionOpenSpan, weekOpenSpan, type RowSchedules, type TimeRange } from './workingHours'
+import { openHoursOf, weekOpenSpan, type RowSchedules, type TimeRange } from './workingHours'
 
 const WHOLE_DAY: TimeRange = { startMinutes: 0, endMinutes: MINUTES_PER_DAY }
-const FALLBACK_OPENING_MINUTES = 8 * 60
-// The timeline opens this long before the earliest opening of the day, so the first hour isn't pressed against the edge.
-const LEAD_MINUTES = 60
 
 /**
  * The working hours of the rows of the day calendar on any date. A row follows its own hours when `rowSchedules` has
- * them, otherwise the location's. `openOn` is the hours a row can take new entries in (null: a day off); `focusMinutesOn`
- * where the timeline starts on a date; `ready` whether the hours are known (until then nothing is closed).
+ * them, otherwise the location's. `openOn` is the hours a row can take new entries in (null: a day off); `usualSpan` the
+ * hours the days usually run; `ready` whether the hours are known (until then nothing is closed).
  */
 export function useRowOpenHours(rows: CalendarRow[], rowSchedules?: RowSchedules) {
   const { data: settings } = useAppointmentSettingsQuery()
@@ -34,18 +31,14 @@ export function useRowOpenHours(rows: CalendarRow[], rowSchedules?: RowSchedules
     [settings, rowSchedules],
   )
 
-  const focusMinutesOn = useMemo(
-    () => (dateIso: string): number => {
-      const open = unionOpenSpan(rows.map((row) => openOn(row.id, dateIso)))
-      // A day nobody works starts where the week usually does.
-      const opening =
-        open?.startMinutes ??
-        (settings ? weekOpenSpan(settings.schedule).startMinutes : FALLBACK_OPENING_MINUTES)
-
-      return Math.max(opening - LEAD_MINUTES, 0)
-    },
-    [rows, openOn, settings],
+  // Where the days usually run: what a day nobody works is drawn as (all of it grey).
+  const usualSpan = useMemo(
+    () =>
+      settings
+        ? weekOpenSpan((rows.length > 0 ? rows.map((row) => rowSchedules?.get(row.id) ?? settings.schedule) : [settings.schedule]).flat())
+        : WHOLE_DAY,
+    [rows, rowSchedules, settings],
   )
 
-  return { ready, openOn, focusMinutesOn }
+  return { ready, openOn, usualSpan }
 }

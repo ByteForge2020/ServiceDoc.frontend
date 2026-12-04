@@ -7,6 +7,7 @@ import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import type { AppointmentSettings } from '../../../api/appointmentSettingsApi'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
+import { tableBorder } from '../../../theme'
 import AddIcon from '@mui/icons-material/Add'
 import { minutesToLabel, utcIsoToMinutesOfDay } from '../../../utils/timeGrid'
 import { layoutOverlappingItems } from '../appointmentLayout'
@@ -129,8 +130,7 @@ export function AppointmentsWeekGrid({
       sx={{
         overflow: 'auto',
         maxHeight: 'calc(100vh - 196px)',
-        border: '1px solid',
-        borderColor: 'divider',
+        border: tableBorder,
         borderRadius: '12px',
         backgroundColor: 'background.paper',
       }}
@@ -144,10 +144,10 @@ export function AppointmentsWeekGrid({
             left: 0,
             zIndex: 4,
             height: HEADER_HEIGHT,
-            bgcolor: 'background.paper',
+            bgcolor: 'background.default',
             borderRight: '1px solid',
-            borderBottom: '1px solid',
-            borderColor: 'divider',
+            borderRightColor: 'divider',
+            borderBottom: tableBorder,
           }}
         />
 
@@ -165,18 +165,34 @@ export function AppointmentsWeekGrid({
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderBottom: '1px solid',
+                bgcolor: 'background.default',
+                borderBottom: tableBorder,
                 borderLeft: columnIndex > 0 ? '1px solid' : 'none',
-                borderColor: 'divider',
+                borderLeftColor: 'divider',
+                gap: '2px',
                 color: isToday ? 'primary.main' : 'text.primary',
               }}
             >
-              <Typography variant="body2" sx={{ fontWeight: 600, color: 'inherit' }}>
+              <Typography variant="caption" sx={{ fontWeight: 600, color: 'inherit', lineHeight: 1.2 }}>
                 {t(DAY_LABEL_KEYS[dayOfWeek])}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'inherit', fontWeight: isToday ? 700 : 400 }}>
-                {date.toFormat('d')}
-              </Typography>
+              <Box
+                component="span"
+                sx={{
+                  minWidth: 28,
+                  height: 28,
+                  borderRadius: '14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: isToday ? 'confirmed.main' : 'transparent',
+                  color: isToday ? 'confirmed.contrastText' : 'text.primary',
+                }}
+              >
+                <Typography variant="body1" component="span" sx={{ fontWeight: 600, color: 'inherit', lineHeight: 1 }}>
+                  {date.toFormat('d')}
+                </Typography>
+              </Box>
             </Box>
           )
         })}

@@ -77,6 +77,8 @@ export interface CreateWorkOrderRequest {
   vehicle: VehiclePayload | null
   estimateItems: EstimateItemPayload[]
   spareParts: SparePartPayload[]
+  /** The vehicle's odometer reading at this visit, in km. */
+  mileage: number | null
 }
 
 /** The order number is not part of it: a saved work order's number can't be changed. */
@@ -87,6 +89,7 @@ export interface UpdateWorkOrderRequest {
   vehicle: VehiclePayload | null
   estimateItems: EstimateItemPayload[]
   spareParts: SparePartPayload[]
+  mileage: number | null
 }
 
 export interface JobSummary {
@@ -130,6 +133,8 @@ export interface WorkOrder {
   notes: string | null
   openedAt: string
   closedAt: string | null
+  /** The vehicle's odometer reading at this visit, in km. */
+  mileage: number | null
   /** Who closed the order; null for an open one, and for one closed before this was recorded. */
   closedByName: string | null
   /** In the "Closed Order" phase: the order accepts no changes until it is returned to work. */

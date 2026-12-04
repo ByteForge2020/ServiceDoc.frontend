@@ -14,6 +14,11 @@ const slate = {
   50: '#f8fafc',
 }
 
+// The page behind the cards (and the fill of table and calendar headers).
+const pageBackground = slate[50]
+
+const status = { success: '#22c55e', warning: '#f59e0b', error: '#ef4444' }
+
 const blue = {
   800: '#1e40af',
   700: '#1d4ed8',
@@ -25,6 +30,8 @@ const blue = {
 // The border of a secondary button: a soft grey. It is deliberately lighter than 3:1; the button is still read as one
 // thanks to its white face, the thin shadow, the dark label and the blue icon.
 const buttonBorder = '#d0d5dd'
+// The frame of a table or calendar grid and the line under its header: one border, so they always match.
+export const tableBorder = '1px solid #d4d4d8'
 
 // Destructive actions: a muted red. 600 is the face and the text colour (white on it, and it on white, both 4.6:1).
 const red = {
@@ -62,8 +69,47 @@ function solidStyle(face: string, hover: string, press: string) {
   }
 }
 
+// The fixed palette a shop picks from for its maintenance priorities: a hue and one of four shades of it. The server
+// stores only the keys ("red", "red-dark", "red-light", "red-pale"; the plain hue is the middle shade), the colours live here.
+const PRIORITY_HUES = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'grey'] as const
+const PRIORITY_SHADES = ['dark', 'base', 'light', 'pale'] as const
+type PriorityHue = (typeof PRIORITY_HUES)[number]
+type PriorityShade = (typeof PRIORITY_SHADES)[number]
+
+export type PriorityColorKey = PriorityHue | `${PriorityHue}-${Exclude<PriorityShade, 'base'>}`
+
+const priorityScales: Record<PriorityHue, [string, string, string, string]> = {
+  red: ['#b91c1c', '#ef4444', '#f87171', '#fca5a5'],
+  orange: ['#c2410c', '#f97316', '#fb923c', '#fdba74'],
+  yellow: ['#a16207', '#eab308', '#facc15', '#fde047'],
+  green: ['#15803d', '#22c55e', '#4ade80', '#86efac'],
+  teal: ['#0f766e', '#14b8a6', '#2dd4bf', '#5eead4'],
+  blue: ['#1d4ed8', '#3b82f6', '#60a5fa', '#93c5fd'],
+  purple: ['#7e22ce', '#a855f7', '#c084fc', '#d8b4fe'],
+  pink: ['#be185d', '#ec4899', '#f472b6', '#f9a8d4'],
+  grey: ['#334155', '#64748b', '#94a3b8', '#cbd5e1'],
+}
+
+function priorityKey(hue: PriorityHue, shade: PriorityShade): PriorityColorKey {
+  return (shade === 'base' ? hue : `${hue}-${shade}`) as PriorityColorKey
+}
+
+/** The picker's layout: a row per shade (dark to pale), a column per hue. */
+export const PRIORITY_COLOR_GRID: PriorityColorKey[][] = PRIORITY_SHADES.map((shade) =>
+  PRIORITY_HUES.map((hue) => priorityKey(hue, shade)),
+)
+export const PRIORITY_COLOR_KEYS: PriorityColorKey[] = PRIORITY_COLOR_GRID.flat()
+
+const priorityColors = Object.fromEntries(
+  PRIORITY_HUES.flatMap((hue) =>
+    PRIORITY_SHADES.map((shade, index) => [priorityKey(hue, shade), priorityScales[hue][index]] as const),
+  ),
+) as Record<PriorityColorKey, string>
+
 declare module '@mui/material/styles' {
   interface Palette {
+    /** Colours of the maintenance priority chips, by palette key. */
+    priority: Record<PriorityColorKey, string>
     appointment: Palette['primary']
     /** "Nothing decided yet": the grey of an unconfirmed appointment. */
     neutral: Palette['primary']
@@ -73,6 +119,7 @@ declare module '@mui/material/styles' {
     now: Palette['primary']
   }
   interface PaletteOptions {
+    priority?: Record<PriorityColorKey, string>
     appointment?: PaletteOptions['primary']
     neutral?: PaletteOptions['primary']
     confirmed?: PaletteOptions['primary']
@@ -93,7 +140,7 @@ export const theme = createTheme({
   palette: {
     mode: 'light',
     background: {
-      default: slate[50],
+      default: pageBackground,
       paper: '#ffffff',
     },
     primary: {
@@ -108,9 +155,9 @@ export const theme = createTheme({
       disabled: slate[400],
     },
     divider: slate[200],
-    success: { main: '#22c55e' },
-    error: { main: '#ef4444' },
-    warning: { main: '#f59e0b' },
+    success: { main: status.success },
+    error: { main: status.error },
+    warning: { main: status.warning },
     appointment: {
       main: violet[500],
       light: violet[400],
@@ -135,6 +182,7 @@ export const theme = createTheme({
       dark: orange[600],
       contrastText: '#ffffff',
     },
+    priority: priorityColors,
   },
   typography: {
     fontFamily: 'Inter, system-ui, sans-serif',
@@ -455,13 +503,21 @@ export const theme = createTheme({
         },
       },
     },
+    MuiTableContainer: {
+      styleOverrides: {
+        root: {
+          border: tableBorder,
+        },
+      },
+    },
     MuiTableCell: {
       styleOverrides: {
-        head: {
-          borderBottom: `2px solid ${slate[300]}`,
+        head: ({ theme }) => ({
+          backgroundColor: theme.palette.background.default,
+          borderBottom: tableBorder,
           fontWeight: 600,
           color: slate[900],
-        },
+        }),
         root: {
           borderBottom: `1px solid ${slate[200]}`,
         },

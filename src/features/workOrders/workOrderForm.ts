@@ -35,6 +35,26 @@ export const EMPTY_VEHICLE: VehicleFormState = {
   mileage: '',
 }
 
+/**
+ * The form's mileage field is the visit's own reading: it starts empty for a picked vehicle (its last known mileage is only a
+ * hint), so an order never silently repeats the previous reading.
+ */
+export function orderVehicleToFormState(vehicle: Vehicle | null, orderMileage: number | null): VehicleFormState {
+  if (!vehicle) {
+    return EMPTY_VEHICLE
+  }
+
+  return {
+    ...vehicleToFormState(vehicle),
+    mileage: orderMileage != null ? String(orderMileage) : '',
+    knownMileage: vehicle.mileage,
+  }
+}
+
+export function buildOrderMileage(vehicle: VehicleFormState): number | null {
+  return vehicle.mileage.trim() ? Number(vehicle.mileage) : null
+}
+
 export function customerToFormState(customer: Customer | null): CustomerFormState {
   if (!customer) {
     return EMPTY_CUSTOMER

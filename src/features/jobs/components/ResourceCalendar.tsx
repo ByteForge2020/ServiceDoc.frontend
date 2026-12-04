@@ -15,14 +15,15 @@ import { useTheme } from '@mui/material/styles'
 import { DateTime } from 'luxon'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { compactDrag } from '../compactDrag'
-import { MINUTES_PER_DAY, PX_PER_MINUTE, SLOT_MINUTES, SNAP_MINUTES } from '../gridConstants'
+import { buildDayLayout, pointAtOffset, visibleDayRange } from '../dayLayout'
+import { PX_PER_MINUTE, SLOT_MINUTES, SNAP_MINUTES } from '../gridConstants'
 import { ENTRY_CARD_ATTRIBUTE, TIMELINE_ATTRIBUTE } from '../technicianUtils'
 import { isMultiPiece, placeEntriesInDays, type EntrySegment } from '../entrySegments'
 import { useEntryPlans } from '../useEntryPlans'
 import { useRowOpenHours } from '../useRowOpenHours'
 import { useNowPlacementReady, useShopNow } from '../useShopNow'
-import { isOpenAt, type RowSchedules } from '../workingHours'
-import { localDateAndMinutesToUtcIso, offsetXToMinutes, snapMinutes } from '../../../utils/timeGrid'
+import { isOpenAt, unionOpenSpan, type RowSchedules, type TimeRange } from '../workingHours'
+import { localDateAndMinutesToUtcIso } from '../../../utils/timeGrid'
 import type { CalendarEntry, CalendarMode, CalendarRow } from '../types'
 import { CalendarEntryCardPreview, type EntryLabels } from './CalendarEntryCard'
 import {
@@ -68,9 +69,10 @@ export interface ResourceCalendarProps {
 
 /**
  * The day calendar: one timeline through several days at once, with drag-and-drop between rows and times, and a
- * placeholder showing where a dropped entry lands. The timeline can be scrolled through the nights; it holds the
- * selected day with one on each side, and scrolling to an end of them moves the days by one. It holds no data of its own: the technicians and service bays calendars feed it rows and entries and
- * react to add / edit / delete / move.
+ * placeholder showing where a dropped entry lands. It holds the selected day with one on each side, each drawn only as
+ * far as it needs (its working hours, and the entries outside them, with four hours of grey around), and scrolling to an end
+ * of them moves the days by one. It holds no data of its own: the technicians and service bays calendars feed it rows and
+ * entries and react to add / edit / delete / move.
  */
 export function ResourceCalendar({
   rows,
@@ -114,7 +116,35 @@ export function ResourceCalendar({
   // working day(s); each day draws its own part of it, and the timeline runs through the nights between.
   const plans = useEntryPlans(entries, rowSchedules)
   const placed = useMemo(() => placeEntriesInDays(entries, days, plans), [entries, days, plans])
-  const { openOn, focusMinutesOn } = useRowOpenHours(rows, rowSchedules)
+  const { ready, openOn, usualSpan } = useRowOpenHours(rows, rowSchedules)
+
+  // The stretch drawn of each day: the hours the rows of the day work (the usual ones when nobody does), widened to the
+  // entries of these rows that lie outside them.
+  const layout = useMemo(() => {
+    const rowIds = new Set(rows.map((row) => row.id))
+    const outermost = new Map<string, TimeRange>()
+
+    for (const { entry, segment, dateIso } of placed) {
+      if (!rowIds.has(entry.rowId)) {
+        continue
+      }
+
+      const current = outermost.get(dateIso)
+      outermost.set(dateIso, {
+        startMinutes: Math.min(current?.startMinutes ?? segment.startMinutes, segment.startMinutes),
+        endMinutes: Math.max(current?.endMinutes ?? segment.endMinutes, segment.endMinutes),
+      })
+    }
+
+    const ranges = new Map(
+      days.map((dateIso) => {
+        const base = ready ? (unionOpenSpan(rows.map((row) => openOn(row.id, dateIso))) ?? usualSpan) : usualSpan
+        return [dateIso, visibleDayRange(base, outermost.get(dateIso) ?? null)] as const
+      }),
+    )
+
+    return buildDayLayout(days, ranges)
+  }, [days, rows, placed, ready, openOn, usualSpan])
 
   // Opening, or moving to another date: the timeline goes to the start of its working day (to the current time on today).
   useEffect(() => {
@@ -135,17 +165,19 @@ export function ResourceCalendar({
     }
 
     const isFirst = scrolledForDateRef.current === null
-    const isToday = selectedDate === todayIso
+    const day = layout.find((item) => item.dateIso === selectedDate)
+    // Today opens on the current time when that is among the hours drawn, otherwise (it is night) on the start of the day.
+    const showsNow = selectedDate === todayIso && !!day && nowMinutes >= day.startMinutes && nowMinutes <= day.endMinutes
     scrolledForDateRef.current = selectedDate
     scrollTokenRef.current += 1
     setScrollTarget({
       dateIso: selectedDate,
-      minutes: isToday ? nowMinutes : focusMinutesOn(selectedDate),
-      align: isToday ? 'now' : 'start',
+      minutes: showsNow ? nowMinutes : (day?.startMinutes ?? 0),
+      align: showsNow ? 'now' : 'start',
       smooth: !isFirst,
       token: scrollTokenRef.current,
     })
-  }, [selectedDate, nowPlacementReady, todayIso, nowMinutes, focusMinutesOn])
+  }, [selectedDate, nowPlacementReady, todayIso, nowMinutes, layout])
 
   function handleReachEdge(direction: -1 | 1) {
     if (!onSelectedDateChange) {
@@ -178,15 +210,7 @@ export function ResourceCalendar({
     }
 
     const cardLeft = pointerX - grabOffsetXRef.current
-    // Minutes from the start of the first day shown; the day and the time of day come from it.
-    const absolute = snapMinutes(
-      offsetXToMinutes(cardLeft - timeline.getBoundingClientRect().left, PX_PER_MINUTE),
-      SNAP_MINUTES,
-      days.length * MINUTES_PER_DAY,
-    )
-    const dayIndex = Math.floor(absolute / MINUTES_PER_DAY)
-    const dateIso = days[dayIndex]
-    const minutes = absolute - dayIndex * MINUTES_PER_DAY
+    const { dateIso, minutes } = pointAtOffset(layout, cardLeft - timeline.getBoundingClientRect().left)
 
     // Closed time takes no entries, except an overtime one: it is counted on the clock, so it may start there.
     return draggedEntry?.isOvertime || isOpenAt(openOn(overId, dateIso), minutes) ? { rowId: overId, dateIso, minutes } : null
@@ -299,9 +323,10 @@ export function ResourceCalendar({
       return { ...target, durationMinutes: SLOT_MINUTES }
     }
 
-    // An overtime entry runs on the clock through the nights: all of it shows, as far as the loaded days go.
+    // An overtime entry runs on the clock, through closing: it shows as far as the stretch drawn of the day goes.
     if (entry.isOvertime) {
-      const remaining = (days.length - days.indexOf(target.dateIso)) * MINUTES_PER_DAY - target.minutes
+      const day = layout.find((item) => item.dateIso === target.dateIso)
+      const remaining = day ? day.endMinutes - target.minutes : entry.scheduledDurationMinutes
       return { ...target, durationMinutes: Math.min(entry.scheduledDurationMinutes, Math.max(remaining, SNAP_MINUTES)) }
     }
 
@@ -329,7 +354,7 @@ export function ResourceCalendar({
       <ResourceGrid
         rows={rows}
         resourceKind={resourceKind}
-        days={days}
+        layout={layout}
         todayIso={todayIso}
         nowMinutes={nowMinutes}
         placed={placed}

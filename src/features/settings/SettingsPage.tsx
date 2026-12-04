@@ -7,6 +7,8 @@ import { AppointmentsTab } from './appointments/AppointmentsTab'
 import { LocationTab } from './location/LocationTab'
 import { PhasesTab } from './phases/PhasesTab'
 import { ServiceBaysTab } from './serviceBays/ServiceBaysTab'
+import { ServicePrioritiesTab } from './servicePriorities/ServicePrioritiesTab'
+import { ServiceRulesTab } from './serviceRules/ServiceRulesTab'
 import { TeamMembersTab } from './teamMembers/TeamMembersTab'
 import { WorkOrdersTab } from './workOrders/WorkOrdersTab'
 import { WorkCatalogTab } from './workCatalog/WorkCatalogTab'
@@ -17,7 +19,7 @@ export function SettingsPage() {
 
   return (
     <Stack spacing={3}>
-      <Tabs value={tab} onChange={(_event, newValue: number) => setTab(newValue)}>
+      <Tabs variant="scrollable" scrollButtons="auto" value={tab} onChange={(_event, newValue: number) => setTab(newValue)}>
         <Tab label={t('teamMembers.tabLabel')} value={0} />
         <Tab label={t('locationInfo.tabLabel')} value={1} />
         <Tab label={t('appointments.tabLabel')} value={2} />
@@ -25,6 +27,8 @@ export function SettingsPage() {
         <Tab label={t('workCatalog.tabLabel')} value={4} />
         <Tab label={t('workOrderSettings.tabLabel')} value={5} />
         <Tab label={t('serviceBays.tabLabel')} value={6} />
+        <Tab label={t('serviceRules.tabLabel')} value={7} />
+        <Tab label={t('servicePriorities.tabLabel')} value={8} />
       </Tabs>
 
       {tab === 0 && <TeamMembersTab />}
@@ -34,6 +38,8 @@ export function SettingsPage() {
       {tab === 4 && <WorkCatalogTab />}
       {tab === 5 && <WorkOrdersTab />}
       {tab === 6 && <ServiceBaysTab />}
+      {tab === 7 && <ServiceRulesTab />}
+      {tab === 8 && <ServicePrioritiesTab />}
     </Stack>
   )
 }
