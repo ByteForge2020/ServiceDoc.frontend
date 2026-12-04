@@ -35,11 +35,20 @@ export interface VehicleListItem {
   overdue: boolean
 }
 
+/** How many vehicles one priority (or "none") holds, for the current search. `key` is what the priority filter takes. */
+export interface VehiclePrioritySummary {
+  key: string
+  name: string | null
+  colorKey: string | null
+  count: number
+}
+
 export interface VehiclePage {
   items: VehicleListItem[]
   totalCount: number
   page: number
   pageSize: number
+  summary: VehiclePrioritySummary[]
 }
 
 /** The order of one of the shop's priorities (as text), or 'none' for vehicles without a date. */

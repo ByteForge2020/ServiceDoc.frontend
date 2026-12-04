@@ -729,15 +729,10 @@
     "noPriority": "Без приоритета",
     "search": "Поиск",
     "searchPlaceholder": "Госномер, VIN, клиент или телефон",
-    "priorityFilter": "Приоритет",
-    "allPriorities": "Все приоритеты",
-    "overdue": "просрочено",
     "table": {
       "vehicle": "Автомобиль",
-      "year": "Год",
       "plate": "Госномер",
       "customer": "Клиент",
-      "phone": "Телефон",
       "lastVisit": "Последний визит",
       "nextService": "Следующее ТО",
       "priority": "Приоритет"
@@ -749,7 +744,17 @@
       "mileage": "По правилу «{{rule}}»: {{km}} км при среднем пробеге {{avg}} км/день от последнего визита {{date}}",
       "noRule": "Нет подходящего правила",
       "noVisits": "Нет визитов"
-    }
+    },
+    "tiles": {
+      "all": "Все автомобили"
+    },
+    "noCustomer": "Без клиента",
+    "found": "Найдено: {{count}}",
+    "vin": "VIN {{vin}}",
+    "today": "сегодня",
+    "daysAgo": "{{count}} дн. назад",
+    "inDays": "через {{count}} дн.",
+    "overdueBy": "просрочено на {{count}} дн."
   },
   "serviceRules": {
     "tabLabel": "Правила ТО",

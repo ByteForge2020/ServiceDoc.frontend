@@ -727,15 +727,10 @@
     "noPriority": "No priority",
     "search": "Search",
     "searchPlaceholder": "Plate, VIN, customer or phone",
-    "priorityFilter": "Priority",
-    "allPriorities": "All priorities",
-    "overdue": "overdue",
     "table": {
       "vehicle": "Vehicle",
-      "year": "Year",
       "plate": "Plate",
       "customer": "Customer",
-      "phone": "Phone",
       "lastVisit": "Last visit",
       "nextService": "Next service",
       "priority": "Priority"
@@ -747,7 +742,17 @@
       "mileage": "By the rule \"{{rule}}\": {{km}} km at an average of {{avg}} km/day from the last visit on {{date}}",
       "noRule": "No matching rule",
       "noVisits": "No visits"
-    }
+    },
+    "tiles": {
+      "all": "All vehicles"
+    },
+    "noCustomer": "No customer",
+    "found": "Found: {{count}}",
+    "vin": "VIN {{vin}}",
+    "today": "today",
+    "daysAgo": "{{count}} d ago",
+    "inDays": "in {{count}} d",
+    "overdueBy": "{{count}} d overdue"
   },
   "serviceRules": {
     "tabLabel": "Service rules",
