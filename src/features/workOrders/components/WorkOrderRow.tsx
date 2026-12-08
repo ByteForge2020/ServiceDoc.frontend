@@ -4,6 +4,7 @@ import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import IconButton from '@mui/material/IconButton'
+import Stack from '@mui/material/Stack'
 import TableCell from '@mui/material/TableCell'
 import TableRow from '@mui/material/TableRow'
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight'
@@ -13,6 +14,7 @@ import { extractErrorMessage } from '../../../api/errorMessage'
 import { useSlotDeleteConfirm } from '../../jobs/useSlotDeleteConfirm'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { BrandLogo } from '../../../components/BrandLogo'
 import { formatShopDateTime } from '../../../utils/formatShopDateTime'
 import { JobsCalendarDialog, type JobsCalendarDialogTarget } from '../../jobs/components/JobsCalendarDialog'
 import { useDeleteJobMutation } from '../../jobs/queries'
@@ -123,7 +125,16 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
           <Chip size="small" label={workOrder.phaseName} />
         </TableCell>
         <TableCell>{workOrder.customerName ?? '—'}</TableCell>
-        <TableCell>{workOrder.vehicleDescription ?? '—'}</TableCell>
+        <TableCell>
+          {workOrder.vehicleDescription ? (
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <BrandLogo name={workOrder.vehicle?.brandName} size="small" />
+              <span>{workOrder.vehicleDescription}</span>
+            </Stack>
+          ) : (
+            '—'
+          )}
+        </TableCell>
         <TableCell>{workOrder.notes ?? '—'}</TableCell>
         <TableCell>{formatShopDateTime(workOrder.openedAt, zone)}</TableCell>
         <TableCell>{formatShopDateTime(workOrder.closedAt, zone)}</TableCell>

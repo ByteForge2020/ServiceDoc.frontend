@@ -52,6 +52,7 @@ export function EditAppointmentJobModal({ open, job, onUpdated, onClose }: EditA
 
   return (
     <SlotFormModal
+      existing
       open={open}
       title={t('appointmentSlots.jobs.editTitle')}
       initialParent={appointmentParent({ id: job.appointmentId, number: job.appointmentNumber })}

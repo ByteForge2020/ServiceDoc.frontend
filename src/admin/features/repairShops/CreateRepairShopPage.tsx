@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { useUnsavedChangesGuard } from '../../../app/unsavedChanges/useUnsavedChangesGuard'
 import { RepairShopFormLayout } from './components/RepairShopFormLayout'
 import { useCreateRepairShopMutation, useLanguagesQuery, useTimeZonesQuery } from './queries'
 import { EMPTY_REPAIR_SHOP, buildRepairShopPayload, isValidSubdomain } from './repairShopForm'
@@ -16,6 +17,9 @@ export function CreateRepairShopPage() {
 
   const [value, setValue] = useState(EMPTY_REPAIR_SHOP)
   const [subdomainConflict, setSubdomainConflict] = useState(false)
+
+  const [openedKey] = useState(JSON.stringify(value))
+  const { allowLeaving } = useUnsavedChangesGuard(JSON.stringify(value) !== openedKey, 'en')
 
   const timeZoneOptions = (timeZones ?? []).map((tz) => ({ value: tz.id, label: tz.name }))
   const languageOptions = (languages ?? []).map((language) => ({ value: language.id, label: language.name }))
@@ -41,6 +45,7 @@ export function CreateRepairShopPage() {
     mutation.mutate(buildRepairShopPayload(value), {
       onSuccess: () => {
         toasters.success('Repair shop created')
+        allowLeaving()
         navigate('/shops', { replace: true })
       },
       onError: (error) => {

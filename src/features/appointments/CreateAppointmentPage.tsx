@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
+import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
 import { localDateAndMinutesToUtcIso } from '../../utils/timeGrid'
 import { useAppointmentSettingsQuery } from '../settings/appointments/queries'
 import { EMPTY_CUSTOMER, EMPTY_VEHICLE, buildCustomerPayload, buildVehiclePayload } from '../workOrders/workOrderForm'
@@ -40,6 +41,18 @@ export function CreateAppointmentPage() {
     prefill ? DateTime.fromISO(prefill.dateIso, { zone }) : DateTime.local().setZone(zone).startOf('day'),
   )
   const [minutes, setMinutes] = useState<number | null>(prefill?.minutes ?? null)
+
+  // A slot picked on the calendar is the starting point, not an edit, so the form is compared with how it opened.
+  const formKey = JSON.stringify({
+    number,
+    customer,
+    vehicle,
+    reasonIds: reasons.map((reason) => reason.id),
+    date: date?.toISODate() ?? null,
+    minutes,
+  })
+  const [openedKey] = useState(formKey)
+  const { allowLeaving } = useUnsavedChangesGuard(formKey !== openedKey)
 
   if (isSettingsPending || !settings) {
     return (
@@ -87,6 +100,7 @@ export function CreateAppointmentPage() {
         onSuccess: (appointment) => {
           // The server picks the number on save, so it can differ from the preview if someone saved in between.
           toasters.success(t('appointmentForm.createSuccess', { number: appointment.number }))
+          allowLeaving()
           navigate('/appointments', { replace: true })
         },
         onError: (error) => {

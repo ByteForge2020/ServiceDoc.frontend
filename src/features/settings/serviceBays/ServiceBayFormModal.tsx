@@ -7,6 +7,7 @@ import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import { useTranslation } from 'react-i18next'
+import { useConfirmedClose } from '../../../app/unsavedChanges/useUnsavedChangesGuard'
 import { FormTextField } from '../../../components/form/FormTextField'
 
 const MAX_NAME_LENGTH = 100
@@ -26,7 +27,10 @@ export function ServiceBayFormModal({ open, title, initialName, isSaving, onClos
   const [name, setName] = useState(initialName)
 
   const trimmed = name.trim()
-  const canSave = trimmed.length > 0 && !isSaving
+  const isRenaming = initialName !== ''
+  const isDirty = name !== initialName
+  const requestClose = useConfirmedClose(isDirty, onClose)
+  const canSave = trimmed.length > 0 && !isSaving && (!isRenaming || isDirty)
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -37,10 +41,10 @@ export function ServiceBayFormModal({ open, title, initialName, isSaving, onClos
   }
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: '12px' } } }}>
+    <Dialog open={open} onClose={requestClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: '12px' } } }}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {title}
-        <IconButton onClick={onClose} size="small" aria-label={t('common.cancel')}>
+        <IconButton onClick={requestClose} size="small" aria-label={t('common.cancel')}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
@@ -59,7 +63,7 @@ export function ServiceBayFormModal({ open, title, initialName, isSaving, onClos
             />
 
             <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-              <Button variant="outlined" onClick={onClose}>
+              <Button variant="outlined" onClick={requestClose}>
                 {t('common.cancel')}
               </Button>
               <Button type="submit" variant="contained" disabled={!canSave} loading={isSaving}>

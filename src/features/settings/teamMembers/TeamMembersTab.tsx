@@ -1,10 +1,8 @@
 import AddIcon from '@mui/icons-material/Add'
-import RefreshIcon from '@mui/icons-material/Refresh'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
-import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -21,7 +19,7 @@ import { useTeamMembersQuery } from './queries'
 export function TeamMembersTab() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { data: teamMembers, isPending, refetch, isFetching } = useTeamMembersQuery()
+  const { data: teamMembers, isPending } = useTeamMembersQuery()
 
   return (
     <Stack spacing={3}>
@@ -29,18 +27,9 @@ export function TeamMembersTab() {
         <Typography variant="h3" component="h2">
           {t('teamMembers.title')}
         </Typography>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <IconButton onClick={() => refetch()} disabled={isFetching} aria-label={t('teamMembers.refreshAria')}>
-            <RefreshIcon />
-          </IconButton>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => navigate('/settings/team-members/new')}
-          >
-            {t('teamMembers.newTeamMember')}
-          </Button>
-        </Stack>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/directories/team-members/new')}>
+          {t('teamMembers.newTeamMember')}
+        </Button>
       </Stack>
 
       {isPending && (
@@ -73,7 +62,7 @@ export function TeamMembersTab() {
                 <TableRow
                   key={teamMember.id}
                   hover
-                  onClick={() => navigate(`/settings/team-members/${teamMember.id}`)}
+                  onClick={() => navigate(`/directories/team-members/${teamMember.id}`)}
                   sx={{ cursor: 'pointer' }}
                 >
                   <TableCell>{[teamMember.firstName, teamMember.lastName].filter(Boolean).join(' ') || '—'}</TableCell>

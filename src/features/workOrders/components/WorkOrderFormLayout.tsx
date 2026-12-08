@@ -55,6 +55,8 @@ interface WorkOrderFormLayoutProps {
   saving: boolean
   saveLabel: string
   canSave: boolean
+  /** Save stays disabled until the form differs from what was loaded; the create screen has nothing loaded, so it is always true there. */
+  isDirty?: boolean
   /** A closed order: every field is locked, Save is gone and the Close button turns into "Return to work". */
   readOnly?: boolean
   /** Asks to save and close the order (with its own confirmation). */
@@ -89,6 +91,7 @@ export function WorkOrderFormLayout({
   saving,
   saveLabel,
   canSave,
+  isDirty = true,
   readOnly = false,
   onCloseOrder,
   onReopen,
@@ -126,7 +129,7 @@ export function WorkOrderFormLayout({
                 {readOnly ? t('common.back') : t('common.cancel')}
               </FormCancelButton>
               {!readOnly && (
-                <FormSaveButton loading={saving} disabled={!canSave}>
+                <FormSaveButton loading={saving} disabled={!canSave || !isDirty}>
                   {saveLabel}
                 </FormSaveButton>
               )}

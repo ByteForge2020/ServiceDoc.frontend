@@ -24,7 +24,9 @@ export function PriorityColorSelect({ value, onChange, ariaLabel }: PriorityColo
       inputProps={{ 'aria-label': ariaLabel }}
       renderValue={(key) => <PriorityDot colorKey={key} />}
       MenuProps={{
-        slotProps: { list: { sx: { display: 'grid', gridTemplateColumns: `repeat(${PRIORITY_COLOR_GRID[0].length}, auto)`, gap: 1, p: 1 } } },
+        anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+        transformOrigin: { vertical: 'top', horizontal: 'left' },
+        slotProps: { paper: { sx: { mt: 0.5 } }, list: { sx: { display: 'grid', gridTemplateColumns: `repeat(${PRIORITY_COLOR_GRID[0].length}, auto)`, gap: 1, p: 1 } } },
       }}
     >
       {PRIORITY_COLOR_GRID.flat().map((key) => (

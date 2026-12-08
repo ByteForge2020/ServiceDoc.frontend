@@ -39,6 +39,8 @@ interface AppointmentFormLayoutProps {
   saving: boolean
   saveLabel: string
   canSave: boolean
+  /** False while nothing was changed since the form opened: there is nothing to save yet. */
+  isDirty?: boolean
 }
 
 export function AppointmentFormLayout({
@@ -61,6 +63,7 @@ export function AppointmentFormLayout({
   saving,
   saveLabel,
   canSave,
+  isDirty = true,
 }: AppointmentFormLayoutProps) {
   const { t } = useTranslation()
 
@@ -77,7 +80,7 @@ export function AppointmentFormLayout({
               <FormCancelButton onClick={onCancel} disabled={saving}>
                 {t('common.cancel')}
               </FormCancelButton>
-              <FormSaveButton loading={saving} disabled={!canSave}>
+              <FormSaveButton loading={saving} disabled={!canSave || !isDirty}>
                 {saveLabel}
               </FormSaveButton>
             </FormPageActions>

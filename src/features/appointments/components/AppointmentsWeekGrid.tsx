@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import type { AppointmentSettings } from '../../../api/appointmentSettingsApi'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { tableBorder } from '../../../theme'
+import { closedTimeColor } from '../../jobs/entryAppearance'
 import AddIcon from '@mui/icons-material/Add'
 import { minutesToLabel, utcIsoToMinutesOfDay } from '../../../utils/timeGrid'
 import { layoutOverlappingItems } from '../appointmentLayout'
@@ -261,7 +262,7 @@ export function AppointmentsWeekGrid({
                       height: SLOT_HEIGHT_PX,
                       borderBottom: '1px solid',
                       borderColor: 'divider',
-                      bgcolor: isActive ? 'transparent' : 'action.hover',
+                      bgcolor: (theme) => (isActive ? 'transparent' : closedTimeColor(theme)),
                       cursor: isActive ? 'pointer' : 'default',
                       '&:hover .schedule-slot-button, &:hover .schedule-slot-gutter': isActive ? { opacity: 1 } : undefined,
                     }}

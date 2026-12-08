@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import CloseIcon from '@mui/icons-material/Close'
 import Button from '@mui/material/Button'
@@ -12,11 +12,13 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { AxiosError } from 'axios'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { extractErrorMessage } from '../../../api/errorMessage'
+import { useConfirm } from '../../../app/confirm/useConfirm'
 import { useShopSettingsQuery } from '../../../app/shop/queries'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { BrandLogo } from '../../../components/BrandLogo'
 import { formatScheduledRange } from '../../../utils/timeGrid'
 import { OrderNumberDialog } from '../../workOrders/components/OrderNumberDialog'
 import { useConvertAppointmentMutation } from '../queries'
@@ -34,6 +36,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
   const navigate = useNavigate()
   const zone = useShopTimeZone()
   const toasters = useToasters()
+  const confirm = useConfirm()
   const convertMutation = useConvertAppointmentMutation()
   const { data: shopSettings, refetch: refetchShopSettings } = useShopSettingsQuery()
   const [checkingNumbering, setCheckingNumbering] = useState(false)
@@ -49,7 +52,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
       { id: appointment.id, orderNumber },
       {
         onSuccess: (updated) => {
-          toasters.success(t('appointmentsPage.details.convertSuccess'))
+          toasters.success(t('appointmentsPage.details.createOrderSuccess'))
           onClose()
           if (updated.convertedWorkOrderId) {
             navigate(`/orders/${updated.convertedWorkOrderId}`)
@@ -61,11 +64,11 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
             if (numberDialogOpen) {
               setOrderNumberInUse(true)
             } else {
-              toasters.error(t('appointmentsPage.details.convertConflict'))
+              toasters.error(t('appointmentsPage.details.createOrderConflict'))
             }
             return
           }
-          toasters.error(extractErrorMessage(error, t('appointmentsPage.details.convertError')))
+          toasters.error(extractErrorMessage(error, t('appointmentsPage.details.createOrderError')))
         },
       },
     )
@@ -74,6 +77,16 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
   // Automatic work order numbering on: convert at once. Off: the order number is asked for first. The setting is read
   // afresh, since someone else may have switched it since this page loaded.
   async function handleConvert() {
+    const confirmed = await confirm({
+      title: t('appointmentsPage.details.createOrderConfirmTitle'),
+      message: t('appointmentsPage.details.createOrderConfirmMessage'),
+      confirmLabel: t('appointmentsPage.details.createOrder'),
+    })
+
+    if (!confirmed) {
+      return
+    }
+
     setCheckingNumbering(true)
 
     try {
@@ -116,7 +129,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
                 <Chip
                   size="small"
                   variant="outlined"
-                  label={t('appointmentsPage.details.convertedBadge', { number: appointment.convertedOrderNumber })}
+                  label={t('appointmentsPage.details.orderCreatedBadge', { number: appointment.convertedOrderNumber })}
                 />
               )}
             </Stack>
@@ -136,6 +149,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
               label={t('appointmentsPage.details.vehicle')}
               value={appointment.vehicleDescription ?? t('appointmentsPage.details.noVehicle')}
               secondary={appointment.vehicle?.licensePlate ?? undefined}
+              leading={appointment.vehicle ? <BrandLogo name={appointment.vehicle.brandName} size="small" /> : undefined}
             />
 
             <Stack spacing={0.5}>
@@ -157,6 +171,12 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
           <Button variant="outlined" onClick={onClose}>
             {t('common.close')}
           </Button>
+          {/* A converted appointment is locked: its data lives on in the work order (the server refuses the update too). */}
+          {!isConverted && (
+            <Button component={RouterLink} to={`/appointments/${appointment.id}`} variant="outlined">
+              {t('appointmentsPage.details.edit')}
+            </Button>
+          )}
           {isConverted ? (
             // The arrow says the button leaves this dialog for the order's own page.
             <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={handleViewOrder}>
@@ -169,7 +189,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
               loading={convertMutation.isPending || checkingNumbering}
               disabled={!shopSettings}
             >
-              {t('appointmentsPage.details.convertToOrder')}
+              {t('appointmentsPage.details.createOrder')}
             </Button>
           )}
         </DialogActions>
@@ -178,7 +198,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
       {numberDialogOpen && (
         <OrderNumberDialog
           title={t('appointmentsPage.details.orderNumberDialogTitle')}
-          confirmLabel={t('appointmentsPage.details.convertToOrder')}
+          confirmLabel={t('appointmentsPage.details.createOrder')}
           pending={convertMutation.isPending}
           numberInUse={orderNumberInUse}
           onNumberChange={() => setOrderNumberInUse(false)}
@@ -190,18 +210,33 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
   )
 }
 
-function DetailRow({ label, value, secondary }: { label: string; value: string; secondary?: string }) {
+function DetailRow({
+  label,
+  value,
+  secondary,
+  leading,
+}: {
+  label: string
+  value: string
+  secondary?: string
+  leading?: ReactNode
+}) {
   return (
     <Stack spacing={0.5}>
       <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
         {label}
       </Typography>
-      <Typography variant="body1">{value}</Typography>
-      {secondary && (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {secondary}
-        </Typography>
-      )}
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+        {leading}
+        <Stack spacing={0.5}>
+          <Typography variant="body1">{value}</Typography>
+          {secondary && (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {secondary}
+            </Typography>
+          )}
+        </Stack>
+      </Stack>
     </Stack>
   )
 }

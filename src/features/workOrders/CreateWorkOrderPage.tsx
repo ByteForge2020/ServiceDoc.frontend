@@ -7,6 +7,7 @@ import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
 import { useShopSettingsQuery } from '../../app/shop/queries'
 import { useToasters } from '../../app/toasters/useToasters'
+import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
 import { usePhasesQuery } from '../settings/phases/queries'
 import { WorkOrderFormLayout } from './components/WorkOrderFormLayout'
 import { useCreateWorkOrderMutation } from './queries'
@@ -22,6 +23,15 @@ import {
   type EstimateItemRow,
   type SparePartRow,
 } from './workOrderForm'
+
+const EMPTY_FORM = JSON.stringify({
+  notes: '',
+  phaseId: '',
+  customer: EMPTY_CUSTOMER,
+  vehicle: EMPTY_VEHICLE,
+  estimateItems: [],
+  spareParts: [],
+})
 
 export function CreateWorkOrderPage() {
   const { t } = useTranslation()
@@ -44,6 +54,8 @@ export function CreateWorkOrderPage() {
   const [spareParts, setSpareParts] = useState<SparePartRow[]>([])
 
   const canSave = !spareParts.some(isSparePartRowMissingName) && !mutation.isPending
+  const isDirty = JSON.stringify({ notes, phaseId, customer, vehicle, estimateItems, spareParts }) !== EMPTY_FORM
+  const { allowLeaving } = useUnsavedChangesGuard(isDirty)
 
   // `closePhaseId`: create the order straight into "Closed Order", i.e. save and close it in one go.
   function submit(closePhaseId?: string) {
@@ -66,6 +78,7 @@ export function CreateWorkOrderPage() {
               ? t('workOrderForm.closeSuccess')
               : t('workOrderForm.createSuccess', { number: workOrder.orderNumber }),
           )
+          allowLeaving()
           navigate('/orders', { replace: true })
         },
         onError: (error) => {

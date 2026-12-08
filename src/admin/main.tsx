@@ -11,8 +11,10 @@ import { Provider } from 'react-redux'
 import AdminApp from './AdminApp.tsx'
 import { adminStore } from './app/adminStore'
 import { getToasterInstance } from '../app/toasters/toasterInstance'
+import { ConfirmProvider } from '../app/confirm/ConfirmProvider'
 import { ToasterProvider } from '../app/toasters/ToasterProvider'
 import { extractErrorMessage } from './api/errorMessage'
+import '../i18n'
 import '../index.css'
 import { theme } from '../theme'
 
@@ -45,7 +47,9 @@ createRoot(document.getElementById('root')!).render(
         <ThemeProvider theme={theme}>
           <CssBaseline />
           <ToasterProvider>
-            <AdminApp />
+            <ConfirmProvider>
+              <AdminApp />
+            </ConfirmProvider>
           </ToasterProvider>
         </ThemeProvider>
       </QueryClientProvider>

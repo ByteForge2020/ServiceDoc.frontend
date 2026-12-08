@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
@@ -7,10 +8,12 @@ import { useTranslation } from 'react-i18next'
 interface SelectedEntityFieldProps {
   label: string
   displayText: string
+  /** An emblem or avatar before the text. */
+  leading?: ReactNode
   onChange: () => void
 }
 
-export function SelectedEntityField({ label, displayText, onChange }: SelectedEntityFieldProps) {
+export function SelectedEntityField({ label, displayText, leading, onChange }: SelectedEntityFieldProps) {
   const { t } = useTranslation()
 
   return (
@@ -34,9 +37,12 @@ export function SelectedEntityField({ label, displayText, onChange }: SelectedEn
           pr: '8px',
         }}
       >
-        <Typography variant="body1" noWrap sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {displayText}
-        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+          {leading}
+          <Typography variant="body1" noWrap sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {displayText}
+          </Typography>
+        </Stack>
         <Button
           variant="text"
           onClick={onChange}

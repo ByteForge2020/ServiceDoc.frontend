@@ -32,6 +32,8 @@ interface RepairShopFormLayoutProps {
   saving: boolean
   saveLabel: string
   canSave: boolean
+  /** False while nothing was changed since the form opened: there is nothing to save yet. */
+  isDirty?: boolean
 }
 
 export function RepairShopFormLayout({
@@ -48,6 +50,7 @@ export function RepairShopFormLayout({
   saving,
   saveLabel,
   canSave,
+  isDirty = true,
 }: RepairShopFormLayoutProps) {
   return (
     <Stack spacing={3}>
@@ -117,7 +120,7 @@ export function RepairShopFormLayout({
             <Button variant="outlined" onClick={onCancel} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" variant="contained" loading={saving} disabled={!canSave}>
+            <Button type="submit" variant="contained" loading={saving} disabled={!canSave || !isDirty}>
               {saveLabel}
             </Button>
           </Stack>

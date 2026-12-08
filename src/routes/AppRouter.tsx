@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '../components/layout/AppLayout'
 import { LoginPage } from '../features/auth/LoginPage'
+import { DirectoriesPage } from '../features/directories/DirectoriesPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { CreateTeamMemberPage } from '../features/settings/teamMembers/CreateTeamMemberPage'
 import { EditTeamMemberPage } from '../features/settings/teamMembers/EditTeamMemberPage'
@@ -31,9 +32,10 @@ export function AppRouter() {
           <Route path="/appointments/new" element={<CreateAppointmentPage />} />
           <Route path="/appointments/:id" element={<EditAppointmentPage />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
+          <Route path="/directories" element={<DirectoriesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/team-members/new" element={<CreateTeamMemberPage />} />
-          <Route path="/settings/team-members/:id" element={<EditTeamMemberPage />} />
+          <Route path="/directories/team-members/new" element={<CreateTeamMemberPage />} />
+          <Route path="/directories/team-members/:id" element={<EditTeamMemberPage />} />
           <Route path="/" element={<Navigate to="/orders" replace />} />
         </Route>
       </Route>

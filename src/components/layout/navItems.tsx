@@ -2,6 +2,7 @@ import type { ElementType } from 'react'
 import AssignmentIcon from '@mui/icons-material/Assignment'
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth'
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar'
+import MenuBookIcon from '@mui/icons-material/MenuBook'
 import SettingsIcon from '@mui/icons-material/Settings'
 import ViewTimelineIcon from '@mui/icons-material/ViewTimeline'
 
@@ -18,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
   { labelKey: 'nav.occupancyCalendar', path: '/calendar', icon: ViewTimelineIcon },
   { labelKey: 'nav.appointments', path: '/appointments', icon: CalendarMonthIcon },
   { labelKey: 'nav.vehicles', path: '/vehicles', icon: DirectionsCarIcon },
+  { labelKey: 'nav.directories', path: '/directories', icon: MenuBookIcon },
   { labelKey: 'nav.settings', path: '/settings', icon: SettingsIcon },
 ]
 

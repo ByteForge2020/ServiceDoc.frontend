@@ -1,9 +1,7 @@
 import AddIcon from '@mui/icons-material/Add'
-import RefreshIcon from '@mui/icons-material/Refresh'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -23,7 +21,7 @@ function formatDate(value: string): string {
 
 export function RepairShopsPage() {
   const navigate = useNavigate()
-  const { data: repairShops, isPending, refetch, isFetching } = useRepairShopsQuery()
+  const { data: repairShops, isPending } = useRepairShopsQuery()
 
   return (
     <Stack spacing={3}>
@@ -31,14 +29,9 @@ export function RepairShopsPage() {
         <Typography variant="h2" component="h1">
           Repair Shops
         </Typography>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <IconButton onClick={() => refetch()} disabled={isFetching} aria-label="Refresh">
-            <RefreshIcon />
-          </IconButton>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/shops/new')}>
-            New repair shop
-          </Button>
-        </Stack>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/shops/new')}>
+          New repair shop
+        </Button>
       </Stack>
 
       {isPending && (

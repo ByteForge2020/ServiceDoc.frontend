@@ -51,6 +51,7 @@ export function EditServiceBayBookingModal({ open, booking, onUpdated, onClose }
 
   return (
     <SlotFormModal
+      existing
       open={open}
       title={t('serviceBayBookings.editModal.title')}
       initialParent={orderParent({ id: booking.orderId, orderNumber: booking.orderNumber })}

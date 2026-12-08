@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
-import RefreshIcon from '@mui/icons-material/Refresh'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
@@ -36,7 +35,7 @@ export function ServiceBaysTab() {
   const { t } = useTranslation()
   const toasters = useToasters()
   const confirm = useConfirm()
-  const { data: serviceBays, isPending, refetch, isFetching } = useServiceBaysQuery()
+  const { data: serviceBays, isPending } = useServiceBaysQuery()
   const createMutation = useCreateServiceBayMutation()
   const renameMutation = useRenameServiceBayMutation()
   const deleteMutation = useDeleteServiceBayMutation()
@@ -113,14 +112,9 @@ export function ServiceBaysTab() {
             {t('serviceBays.description')}
           </Typography>
         </Stack>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <IconButton onClick={() => refetch()} disabled={isFetching} aria-label={t('serviceBays.refreshAria')}>
-            <RefreshIcon />
-          </IconButton>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding(true)}>
-            {t('serviceBays.newServiceBay')}
-          </Button>
-        </Stack>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding(true)}>
+          {t('serviceBays.newServiceBay')}
+        </Button>
       </Stack>
 
       {isPending && (

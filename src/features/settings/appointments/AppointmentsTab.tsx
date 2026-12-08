@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -11,6 +10,8 @@ import type { AppointmentSettings } from '../../../api/appointmentSettingsApi'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { FormSelect, type FormSelectOption } from '../../../components/form/FormSelect'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { useUnsavedChanges } from '../settingsSaveContext'
+import { SettingsSaveButton } from '../SettingsSaveSlot'
 import { NumberingSettingsCard } from '../numbering/NumberingSettingsCard'
 import {
   buildNumberingUpdate,
@@ -20,6 +21,7 @@ import {
 } from '../numbering/numberingForm'
 import { useAppointmentSettingsQuery, useUpdateAppointmentSettingsMutation } from './queries'
 
+const FORM_ID = 'appointment-settings-form'
 const DURATION_OPTIONS_MINUTES = [5, 10, 15, 20, 30, 45, 60, 90, 120]
 
 /** The appointment settings; the shop's working hours live in the location info tab. */
@@ -50,6 +52,9 @@ function AppointmentSettingsForm({ settings }: { settings: AppointmentSettings }
   const invalid = isStartMissing(numberingForm)
   const dirty =
     duration !== settings.defaultAppointmentDurationMinutes || isNumberingDirty(numberingForm, numbering)
+
+
+  useUnsavedChanges(dirty)
 
   const durationOptions: FormSelectOption<number>[] = DURATION_OPTIONS_MINUTES.map((minutes) => ({
     value: minutes,
@@ -82,7 +87,13 @@ function AppointmentSettingsForm({ settings }: { settings: AppointmentSettings }
   }
 
   return (
-    <Box component="form" onSubmit={handleSubmit} noValidate>
+    <Box component="form" id={FORM_ID} onSubmit={handleSubmit} noValidate>
+      <SettingsSaveButton
+        form={FORM_ID}
+        label={t('appointments.saveLabel')}
+        disabled={!dirty || invalid}
+        loading={mutation.isPending}
+      />
       <Stack spacing={3}>
         <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
           <Stack spacing={3}>
@@ -112,12 +123,6 @@ function AppointmentSettingsForm({ settings }: { settings: AppointmentSettings }
           saved={numbering}
           startRefused={startRefused}
         />
-
-        <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-          <Button type="submit" variant="contained" disabled={!dirty || invalid} loading={mutation.isPending}>
-            {t('appointments.saveLabel')}
-          </Button>
-        </Stack>
       </Stack>
     </Box>
   )

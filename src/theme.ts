@@ -465,6 +465,17 @@ export const theme = createTheme({
         },
       },
     },
+    // MUI opens a select's list over the field so the picked item sits on it; the list goes under the field instead, like the
+    // search dropdowns (`Autocomplete`), and a long one (years) stops at 40% of the screen and scrolls.
+    MuiSelect: {
+      defaultProps: {
+        MenuProps: {
+          anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+          transformOrigin: { vertical: 'top', horizontal: 'left' },
+          slotProps: { paper: { sx: { mt: 0.5, maxHeight: '40vh' } } },
+        },
+      },
+    },
     MuiAutocomplete: {
       styleOverrides: {
         inputRoot: {

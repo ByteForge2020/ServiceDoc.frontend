@@ -15,6 +15,7 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { useConfirmedClose } from '../../../app/unsavedChanges/useUnsavedChangesGuard'
 import { CellField } from '../../../components/form/CellField'
 import { PriorityColorSelect } from '../../../components/form/PriorityColorSelect'
 import { PRIORITY_COLOR_GRID } from '../../../theme'
@@ -77,7 +78,12 @@ export function ServicePrioritiesModal({ priorities, isSaving, onClose, onSave }
     return { name: nameInvalid, upTo: upTo == null || upTo > MAX_PRIORITY_DAYS || (previous != null && upTo <= previous) }
   })
 
-  const canSave = !isSaving && errors.every((error) => !error.name && !error.upTo)
+  // Rows carry random keys, so what is compared is their content.
+  const rowsKey = JSON.stringify(rows.map(({ name, upTo, colorKey }) => ({ name, upTo, colorKey })))
+  const [openedKey] = useState(rowsKey)
+  const isDirty = rowsKey !== openedKey
+  const requestClose = useConfirmedClose(isDirty, onClose)
+  const canSave = !isSaving && isDirty && errors.every((error) => !error.name && !error.upTo)
 
   function update(index: number, patch: Partial<Row>) {
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)))
@@ -116,10 +122,10 @@ export function ServicePrioritiesModal({ priorities, isSaving, onClose, onSave }
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="md" slotProps={{ paper: { sx: { borderRadius: '12px' } } }}>
+    <Dialog open onClose={requestClose} fullWidth maxWidth="md" slotProps={{ paper: { sx: { borderRadius: '12px' } } }}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {t('servicePriorities.editTitle')}
-        <IconButton onClick={onClose} size="small" aria-label={t('common.cancel')}>
+        <IconButton onClick={requestClose} size="small" aria-label={t('common.cancel')}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
@@ -218,7 +224,7 @@ export function ServicePrioritiesModal({ priorities, isSaving, onClose, onSave }
                 {t('servicePriorities.addRow')}
               </Button>
               <Stack direction="row" spacing={2}>
-                <Button variant="outlined" onClick={onClose}>
+                <Button variant="outlined" onClick={requestClose}>
                   {t('common.cancel')}
                 </Button>
                 <Button type="submit" variant="contained" disabled={!canSave} loading={isSaving}>

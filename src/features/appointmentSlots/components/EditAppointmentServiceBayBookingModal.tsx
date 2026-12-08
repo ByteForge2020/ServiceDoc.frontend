@@ -56,6 +56,7 @@ export function EditAppointmentServiceBayBookingModal({
 
   return (
     <SlotFormModal
+      existing
       open={open}
       title={t('appointmentSlots.bookings.editTitle')}
       initialParent={appointmentParent({ id: booking.appointmentId, number: booking.appointmentNumber })}

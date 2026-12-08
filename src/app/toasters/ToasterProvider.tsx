@@ -1,13 +1,15 @@
 import Alert from '@mui/material/Alert'
 import Snackbar from '@mui/material/Snackbar'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ToasterContext, type ToastSeverity } from './ToasterContext'
+import Button from '@mui/material/Button'
+import { ToasterContext, type ToastAction, type ToastSeverity } from './ToasterContext'
 import { setToasterInstance } from './toasterInstance'
 
 interface Toast {
   key: number
   message: string
   severity: ToastSeverity
+  action?: ToastAction
 }
 
 export function ToasterProvider({ children }: { children: ReactNode }) {
@@ -19,9 +21,9 @@ export function ToasterProvider({ children }: { children: ReactNode }) {
   // transition can deadlock when two toasts are raised in the same tick (the first is never drawn, so it never
   // "exits"), and after that no toast would show until a page reload. It also means that when a global handler and
   // a caller both report the same failure, the caller's (later, more specific) message is the one the user sees.
-  const show = useCallback((message: string, severity: ToastSeverity) => {
+  const show = useCallback((message: string, severity: ToastSeverity, action?: ToastAction) => {
     nextKey.current += 1
-    setToast({ key: nextKey.current, message, severity })
+    setToast({ key: nextKey.current, message, severity, action })
     setOpen(true)
   }, [])
 
@@ -36,7 +38,7 @@ export function ToasterProvider({ children }: { children: ReactNode }) {
     () => ({
       success: (message: string) => show(message, 'success'),
       error: (message: string) => show(message, 'error'),
-      info: (message: string) => show(message, 'info'),
+      info: (message: string, action?: ToastAction) => show(message, 'info', action),
       warning: (message: string) => show(message, 'warning'),
     }),
     [show],
@@ -58,7 +60,26 @@ export function ToasterProvider({ children }: { children: ReactNode }) {
         onClose={handleClose}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       >
-        <Alert onClose={handleClose} severity={toast?.severity} variant="filled" sx={{ width: '100%' }}>
+        <Alert
+          onClose={handleClose}
+          severity={toast?.severity}
+          variant="filled"
+          sx={{ width: '100%' }}
+          action={
+            toast?.action && (
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => {
+                  toast.action?.onClick()
+                  setOpen(false)
+                }}
+              >
+                {toast.action.label}
+              </Button>
+            )
+          }
+        >
           {toast?.message}
         </Alert>
       </Snackbar>

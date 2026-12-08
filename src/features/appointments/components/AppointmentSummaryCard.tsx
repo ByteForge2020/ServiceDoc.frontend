@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import type { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { AutoNumberField } from '../../../components/form/AutoNumberField'
+import { BrandLogo } from '../../../components/BrandLogo'
 import { FormTextField } from '../../../components/form/FormTextField'
 import { minutesToLabel } from '../../../utils/timeGrid'
 import { MANUAL_NUMBER_MAX_LENGTH } from '../../../utils/numbering'
@@ -36,7 +37,17 @@ interface AppointmentSummaryCardProps {
   durationMinutes: number
 }
 
-function SummaryRow({ label, primary, secondary }: { label: string; primary: ReactNode; secondary?: ReactNode }) {
+function SummaryRow({
+  label,
+  primary,
+  secondary,
+  leading,
+}: {
+  label: string
+  primary: ReactNode
+  secondary?: ReactNode
+  leading?: ReactNode
+}) {
   const { t } = useTranslation()
 
   return (
@@ -45,9 +56,12 @@ function SummaryRow({ label, primary, secondary }: { label: string; primary: Rea
         {label}
       </Typography>
       {primary ? (
-        <Typography variant="body1" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
-          {primary}
-        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          {leading}
+          <Typography variant="body1" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
+            {primary}
+          </Typography>
+        </Stack>
       ) : (
         <Typography variant="body1" sx={{ color: 'text.secondary' }}>
           {t('appointmentForm.summaryEmpty')}
@@ -147,6 +161,7 @@ export function AppointmentSummaryCard({
             label={t('appointmentForm.summaryVehicle')}
             primary={vehicleName}
             secondary={vehicle.licensePlate}
+            leading={<BrandLogo name={vehicle.brandName} size="small" />}
           />
           <SummaryRow
             label={t('appointmentForm.reasonTitle')}

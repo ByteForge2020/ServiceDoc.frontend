@@ -5,8 +5,10 @@ import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
+import { useShopSettingsQuery } from '../../app/shop/queries'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
+import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
 import { usePhasesQuery } from '../settings/phases/queries'
 import { WorkOrderFormLayout } from './components/WorkOrderFormLayout'
 import { downloadBlob } from '../../utils/downloadBlob'
@@ -42,6 +44,7 @@ export function EditWorkOrderPage() {
   const { data: workOrder, isPending: isLoadingWorkOrder } = useWorkOrderQuery(id)
   const confirm = useConfirm()
   const zone = useShopTimeZone()
+  const { data: shopSettings, refetch: refetchShopSettings } = useShopSettingsQuery()
   const mutation = useUpdateWorkOrderMutation(id ?? '')
   const reopenMutation = useReopenWorkOrderMutation(id ?? '')
   const pdfMutation = useDownloadWorkOrderPdfMutation(id ?? '')
@@ -56,6 +59,8 @@ export function EditWorkOrderPage() {
   const [estimateItems, setEstimateItems] = useState<EstimateItemRow[]>([])
   const [spareParts, setSpareParts] = useState<SparePartRow[]>([])
   const [initializedKey, setInitializedKey] = useState<string | undefined>(undefined)
+  // What the form held when it was filled from the order; rows carry random keys, so it cannot be rebuilt from `workOrder` later.
+  const [savedState, setSavedState] = useState<string | undefined>(undefined)
   // The phase is part of the key: returning a closed order to work changes it, which refills the form from the reopened order.
   const initKey = workOrder ? `${workOrder.id}:${workOrder.phaseId}` : undefined
   const initialized = initializedKey === initKey
@@ -63,16 +68,28 @@ export function EditWorkOrderPage() {
   // Adjusting state when the query result arrives, per React's "you might not need an Effect"
   // guidance: setting state during render (guarded by the key check) avoids an extra effect pass.
   if (workOrder && !initialized) {
+    const initial = {
+      notes: workOrder.notes ?? '',
+      phaseId: workOrder.phaseId,
+      customer: customerToFormState(workOrder.customer),
+      vehicle: orderVehicleToFormState(workOrder.vehicle, workOrder.mileage),
+      estimateItems: estimateItemsToFormState(workOrder.estimateItems),
+      spareParts: sparePartsToFormState(workOrder.spareParts),
+    }
+
     setInitializedKey(initKey)
-    setNotes(workOrder.notes ?? '')
-    setPhaseId(workOrder.phaseId)
-    setCustomer(customerToFormState(workOrder.customer))
-    setVehicle(orderVehicleToFormState(workOrder.vehicle, workOrder.mileage))
-    setEstimateItems(estimateItemsToFormState(workOrder.estimateItems))
-    setSpareParts(sparePartsToFormState(workOrder.spareParts))
+    setSavedState(JSON.stringify(initial))
+    setNotes(initial.notes)
+    setPhaseId(initial.phaseId)
+    setCustomer(initial.customer)
+    setVehicle(initial.vehicle)
+    setEstimateItems(initial.estimateItems)
+    setSpareParts(initial.spareParts)
   }
 
+  const isDirty = JSON.stringify({ notes, phaseId, customer, vehicle, estimateItems, spareParts }) !== savedState
   const canSave = !spareParts.some(isSparePartRowMissingName) && !mutation.isPending
+  const { allowLeaving } = useUnsavedChangesGuard(initialized && isDirty)
 
   // A closed order is read-only, so say so (and who closed it) when it is opened.
   useEffect(() => {
@@ -109,6 +126,7 @@ export function EditWorkOrderPage() {
       {
         onSuccess: () => {
           toasters.success(t(closePhaseId ? 'workOrderForm.closeSuccess' : 'workOrderForm.updateSuccess'))
+          allowLeaving()
           navigate('/orders', { replace: true })
         },
         onError: (error) => {
@@ -151,8 +169,33 @@ export function EditWorkOrderPage() {
     }
   }
 
-  // Back to the phase it was in when it was closed; the reopened order refills the form and unlocks it.
-  function handleReopen() {
+  // Back to the phase it was in when it was closed; the reopened order refills the form and unlocks it. An open order follows
+  // the shop's current tax rate, so the user is told before it happens when that rate differs from the order's.
+  async function handleReopen() {
+    if (!workOrder) {
+      return
+    }
+
+    // Read afresh: this is the rate the order takes, and someone may have changed it since this page loaded.
+    const fresh = (await refetchShopSettings()).data ?? shopSettings
+    const shopRate = fresh?.priceIncludesTax ? (fresh.taxPercent ?? null) : null
+    const formatRate = (rate: number | null) => (rate === null ? t('workOrderForm.reopenNoTax') : `${rate}%`)
+    const lines = [t('workOrderForm.reopenConfirmMessage')]
+
+    if (fresh && shopRate !== workOrder.taxPercent) {
+      lines.push(t('workOrderForm.reopenTaxChange', { from: formatRate(workOrder.taxPercent), to: formatRate(shopRate) }))
+    }
+
+    const confirmed = await confirm({
+      title: t('workOrderForm.reopenConfirmTitle'),
+      message: lines.join('\n\n'),
+      confirmLabel: t('workOrderForm.reopenOrder'),
+    })
+
+    if (!confirmed) {
+      return
+    }
+
     reopenMutation.mutate(undefined, {
       onSuccess: () => toasters.success(t('workOrderForm.reopenSuccess')),
       onError: (error) => toasters.error(extractErrorMessage(error, t('workOrderForm.reopenError'))),
@@ -203,6 +246,7 @@ export function EditWorkOrderPage() {
       saving={mutation.isPending}
       saveLabel={t('workOrderForm.saveLabel')}
       canSave={canSave}
+      isDirty={isDirty}
       readOnly={workOrder.isClosed}
       onCloseOrder={handleCloseOrder}
       onReopen={handleReopen}

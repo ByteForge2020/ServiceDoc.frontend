@@ -7,6 +7,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
+import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
 import { localDateAndMinutesToUtcIso, utcIsoToMinutesOfDay } from '../../utils/timeGrid'
 import { useAppointmentSettingsQuery } from '../settings/appointments/queries'
 import {
@@ -20,6 +21,16 @@ import {
 import { AppointmentFormLayout } from './components/AppointmentFormLayout'
 import { useAppointmentQuery, useUpdateAppointmentMutation } from './queries'
 import type { AppointmentReason } from './types'
+
+function formSnapshot(
+  customer: typeof EMPTY_CUSTOMER,
+  vehicle: typeof EMPTY_VEHICLE,
+  reasons: AppointmentReason[],
+  date: DateTime | null,
+  minutes: number | null,
+) {
+  return JSON.stringify({ customer, vehicle, reasonIds: reasons.map((reason) => reason.id), date: date?.toISODate() ?? null, minutes })
+}
 
 export function EditAppointmentPage() {
   const { t } = useTranslation()
@@ -37,18 +48,29 @@ export function EditAppointmentPage() {
   const [date, setDate] = useState<DateTime | null>(null)
   const [minutes, setMinutes] = useState<number | null>(null)
   const [initializedId, setInitializedId] = useState<string | undefined>(undefined)
+  // What the form held when it was filled from the appointment, to tell whether anything was changed since.
+  const [savedState, setSavedState] = useState<string | undefined>(undefined)
   const initialized = initializedId === appointment?.id
 
   // Adjusting state when the query result arrives, per React's "you might not need an Effect"
   // guidance: setting state during render (guarded by the id check) avoids an extra effect pass.
   if (appointment && !initialized) {
+    const initialCustomer = customerToFormState(appointment.customer)
+    const initialVehicle = vehicleToFormState(appointment.vehicle)
+    const initialDate = DateTime.fromISO(appointment.scheduledTime, { zone: 'utc' }).setZone(zone).startOf('day')
+    const initialMinutes = utcIsoToMinutesOfDay(appointment.scheduledTime, zone)
+
     setInitializedId(appointment.id)
-    setCustomer(customerToFormState(appointment.customer))
-    setVehicle(vehicleToFormState(appointment.vehicle))
+    setSavedState(formSnapshot(initialCustomer, initialVehicle, appointment.reasons, initialDate, initialMinutes))
+    setCustomer(initialCustomer)
+    setVehicle(initialVehicle)
     setReasons(appointment.reasons)
-    setDate(DateTime.fromISO(appointment.scheduledTime, { zone: 'utc' }).setZone(zone).startOf('day'))
-    setMinutes(utcIsoToMinutesOfDay(appointment.scheduledTime, zone))
+    setDate(initialDate)
+    setMinutes(initialMinutes)
   }
+
+  const isDirty = initialized && formSnapshot(customer, vehicle, reasons, date, minutes) !== savedState
+  const { allowLeaving } = useUnsavedChangesGuard(isDirty)
 
   if (isLoadingAppointment || isSettingsPending || !settings || !initialized) {
     return (
@@ -89,6 +111,7 @@ export function EditAppointmentPage() {
       {
         onSuccess: () => {
           toasters.success(t('appointmentForm.updateSuccess'))
+          allowLeaving()
           navigate('/appointments', { replace: true })
         },
         onError: (error) => {
@@ -119,6 +142,7 @@ export function EditAppointmentPage() {
       saving={mutation.isPending}
       saveLabel={t('appointmentForm.saveLabel')}
       canSave={canSave}
+      isDirty={isDirty}
     />
   )
 }

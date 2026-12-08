@@ -52,6 +52,7 @@ export function EditJobModal({ open, job, onUpdated, onClose }: EditJobModalProp
 
   return (
     <SlotFormModal
+      existing
       open={open}
       title={t('jobs.editJobModal.title')}
       initialParent={orderParent({ id: job.orderId, orderNumber: job.orderNumber })}

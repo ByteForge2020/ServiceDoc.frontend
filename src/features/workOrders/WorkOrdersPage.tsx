@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
-import RefreshIcon from '@mui/icons-material/Refresh'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -28,7 +26,7 @@ export function WorkOrdersPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [requestedPage, setRequestedPage] = useState(1)
-  const { data, isPending, refetch, isFetching } = useWorkOrdersPageQuery(requestedPage, PAGE_SIZE)
+  const { data, isPending } = useWorkOrdersPageQuery(requestedPage, PAGE_SIZE)
   const { data: shopSettings, refetch: refetchShopSettings } = useShopSettingsQuery()
   const [numberDialogOpen, setNumberDialogOpen] = useState(false)
   const workOrders = data?.items
@@ -52,14 +50,9 @@ export function WorkOrdersPage() {
     <Stack spacing={3}>
       {/* The page is named by the app bar, so the actions sit alone at the right. */}
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <IconButton onClick={() => refetch()} disabled={isFetching} aria-label={t('workOrders.refreshAria')}>
-            <RefreshIcon />
-          </IconButton>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={handleNewWorkOrder} disabled={!shopSettings}>
-            {t('workOrders.newWorkOrder')}
-          </Button>
-        </Stack>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={handleNewWorkOrder} disabled={!shopSettings}>
+          {t('workOrders.newWorkOrder')}
+        </Button>
       </Stack>
 
       {numberDialogOpen && <NewWorkOrderDialog onClose={() => setNumberDialogOpen(false)} />}

@@ -1,5 +1,8 @@
 # Design System — Slate (Grey-Blue)
 
+## Project stage: in development, not in production
+The project is still under development and has not been released: there are no production users or production data. Screens, flows and API usage may be reworked freely; don't keep old behaviour or add compatibility shims for a release that does not exist. When this changes, update this section.
+
 The single source of truth for all colors, typography, and component styles is `theme.ts` (MUI theme, light mode, slate/grey-blue palette with blue accent). Claude Code must not hardcode hex values in components — always reference theme tokens instead.
 
 ## Rules for Claude Code
@@ -43,13 +46,13 @@ Font family: `Inter, system-ui, sans-serif`.
 The whole look lives in `MuiButton` (and `solidStyle()`) in `theme.ts`; a button in a component is just `<Button variant=... color=...>` with no look of its own. Style: flat faces, rounded corners, one thin soft shadow, feedback from colour and a small press. No gradients, bevels or hard "3D" edges (that is the 2010 skeuomorphic look).
 
 - **Hierarchy** — three tiers plus danger. Keep hierarchy (what the action is) apart from state (what is happening now).
-  - **Primary** — `variant="contained"`: solid blue. **One per decision point** (a page header, a dialog, a form section): the action that completes the task (Save, Create, Convert). A selected segment of a switch is not a button: use `ToggleButtonGroup`, whose selected item is tinted, not solid.
+  - **Primary** — `variant="contained"`: solid blue. **One per decision point** (a page header, a dialog, a form section): the action that completes the task (Save, Create work order). A selected segment of a switch is not a button: use `ToggleButtonGroup`, whose selected item is tinted, not solid.
   - **Secondary** — `variant="outlined"`: white face, a soft grey border (`buttonBorder` in `theme.ts`, #D0D5DD), dark label, blue icon. Everything that supports or leaves the task: Cancel, Close, Back, "Add item", "Today". Cancel in a header, dialog or form is always this one.
   - **Tertiary** — `variant="text"`: plain text in the muted `solidBlue.face` (not the saturated brand blue-600, which shouts among the fields; the icon of a secondary button uses the same shade). Optional/inline actions inside content ("Change", "+ Discount").
   - **Destructive** — `variant="outlined" color="error"` (red text and border) for the button that starts a delete/discard; `variant="contained" color="error"` only as the final confirm button of the confirmation dialog (`useConfirm`, `destructive: true`). Irreversible actions always go through that confirmation (or offer undo). Name the risk in the label ("Delete order", not "OK").
 - **Look clickable and be readable**: label text ≥ 4.5:1 (the solid faces — `solidBlue` and `red` in `theme.ts` — are muted shades chosen to stay just above that; never white on the brand blue-500, and don't make them lighter without re-checking the contrast), solid faces ≥ 3:1 against the page (the secondary button is the deliberate exception: its soft #D0D5DD border is lighter, so it relies on the white face, the thin shadow, the dark label and the blue icon; its label still meets 4.5:1). Dark mode, if added, needs its own button tokens, not inverted ones.
 - **Sizes**: medium 40px (default; as tall as the inputs of a table row), small 32px, large 48px (login only). On touch screens (`pointer: coarse`) the target is 44px: medium grows, small gets an invisible hit area. Font 13px / weight 600 (the one place a size outside the typography variants is allowed). Labels never wrap. Keep 8px or more between neighbouring buttons.
-- **Labels**: say the outcome with a verb and, where it helps, the object ("Save order", "Convert to order"), not "OK", "Submit", "Next". Sentence case.
+- **Labels**: say the outcome with a verb and, where it helps, the object ("Save order", "Create work order"), not "OK", "Submit", "Next". Sentence case.
 - **Icons**: only when they add meaning: a leading icon names the action (`AddIcon`, `LockOutlinedIcon`); a trailing `ArrowForwardIcon` means the button leaves the current screen; a trailing dropdown arrow opens a menu. No decorative icons. Icon-only buttons need an `aria-label` (and a tooltip when the icon is not obvious).
 - **All six states come from the theme**: enabled; hover (face darkens, shadow grows a little); focus (`:focus-visible` 2px blue ring with a gap — never removed, never hidden under a sticky header/bar); pressed (darker face, shadow off, 2% shrink; none with `prefers-reduced-motion`); disabled (native `disabled`, half opacity; when the reason is not obvious, say why in helper text or a tooltip); loading (`loading` prop: the button keeps its colour and its label, a spinner shows at the start — never a bare spinner; a good label is "Saving…" while pending).
 - **Semantics**: `<Button>` for actions on the page; in new code, navigation to another route is a link (`<Button component={RouterLink} to="...">`) rather than a button that calls `navigate` (older screens still use `navigate`). Never a `div`/`Box` made to look like a button.
@@ -57,7 +60,7 @@ The whole look lives in `MuiButton` (and `solidStyle()`) in `theme.ts`; a button
 - Header buttons of full-page forms go through `FormPageActions` / `FormCancelButton` / `FormSaveButton` (`src/components/form/FormPageHeader.tsx`), which only add spacing and `type="submit"`.
 
 ## App bar title — never "ServiceDoc"
-The app bar (`src/components/layout/AppLayout.tsx`) must **not** show the product name "ServiceDoc" anywhere inside the signed-in app (the login page is the only place for it). It shows the title of the **nearest left side menu item** to the current page, taken from `NAV_ITEMS` / `findNavItem()` in `src/components/layout/navItems.tsx` (the same list the side menu is built from): `/orders`, `/orders/new`, `/orders/:id` → "Заказ-наряды"; `/appointments*` → "Записи"; `/calendar` → "Календарь занятости"; `/settings*` → "Настройки".
+The app bar (`src/components/layout/AppLayout.tsx`) must **not** show the product name "ServiceDoc" anywhere inside the signed-in app (the login page is the only place for it). It shows the title of the **nearest left side menu item** to the current page, taken from `NAV_ITEMS` / `findNavItem()` in `src/components/layout/navItems.tsx` (the same list the side menu is built from): `/orders`, `/orders/new`, `/orders/:id` → "Заказ-наряды"; `/appointments*` → "Записи"; `/calendar` → "Календарь занятости"; `/directories*` → "Справочники"; `/settings*` → "Настройки".
 - A section's **own page** (list, calendar, settings) has no `h1` in its body: the app bar is its title (it renders as the `h1`). Don't add a "Заказ-наряды" / "Записи" heading above the content again; the page's actions (e.g. "New work order") sit alone at the right.
 - A page **below** a section (new / edit / details: "Детали заказ-наряда № …", "Новая запись", "Редактировать запись") keeps its own title with the back arrow in the page header (`FormPageHeader`); the app bar then shows the section name.
 - A new top-level page means a new entry in `NAV_ITEMS` (and a `nav.*` string in both locales), not a new title string in the app bar.
@@ -85,6 +88,15 @@ Every new table (MUI `Table`) and every calendar grid repeats the style below; d
 - Placement: **below** the table, **outside** its frame (not inside `TableContainer`), **centred**, with the page's normal `Stack` spacing. It renders nothing when everything fits on one page.
 - Paging is on the server: the endpoint takes `page` (1-based) and `pageSize` and returns `{ items, totalCount, page, pageSize }`; the server moves a page past the end back to the last page, so show `data.page`, not the requested one. Keep the previous rows while the next page loads (`placeholderData: keepPreviousData`). Reset to page 1 when a search or filter changes.
 - Page sizes are fixed per screen, not chosen by the user: work orders `9`, work catalog `10`, vehicles `10`.
+
+## Edit forms — Save waits for a change, leaving asks first
+Every form that edits something that already exists (a full page or a modal) follows two rules. Do not make a new one without them.
+- **Save is disabled until something was changed.** The form is compared with how it was filled (a snapshot taken when the data was adopted, e.g. `JSON.stringify` of the fields; rows with random keys are compared by their content), so changing a value back to what it was disables Save again. A form layout takes an `isDirty` prop for this (`FormSaveButton ... disabled={!canSave || !isDirty}`; default `true`). A form that **creates** something needs no such rule: Save already waits for the required fields.
+- **Leaving with unsaved changes asks first** (`unsavedChanges.*` strings, dialog via `useConfirm`, `destructive: true`, buttons "Leave" / "Cancel"). Applies to create forms too, compared with how the form opened (a slot picked on the calendar is the starting point, not an edit).
+  - Full page: `useUnsavedChangesGuard(isDirty)` (`src/app/unsavedChanges/`) guards the side menu, links, back arrows, Cancel and the browser's back, and warns when the tab is closed. Call the `allowLeaving()` it returns right before `navigate` after a successful save, or it asks about the edits that were just saved. Call the hook before any early `return` (loading spinner) and pass `initialized && isDirty`.
+  - Modal: `useConfirmedClose(isDirty, onClose)` returns the function for every user-initiated close (Cancel, the cross, Esc, a click beside the dialog). After a successful save call the plain `onClose`. A modal is mounted only while open, so its state starts fresh: take the snapshot with `useState(formKey)` on mount.
+  - Settings tabs use their own save slot and `useUnsavedChanges` (`src/features/settings/`); the admin panel (English only) passes `'en'` as the hook's second argument.
+- A new form that does not fit these two rules (nothing to compare, an action that saves at once) says why in a comment.
 
 ## Where to look for specifics
 - Colors, palette tokens, component overrides (buttons, inputs, paper, app bar, table cells): `theme.ts`
@@ -128,3 +140,4 @@ Do not leave comments that merely restate what the code already says (`// open t
 5. New pages/routes → register via `React Router`, wrap protected ones in the auth guard component.
 6. New colors/styles → add to `theme.ts` first, then reference — never hardcode.
 7. New form field, dialog, or provider/hook → check `src/components/form/` and `src/app/` first; reuse what's there, or add it there if missing — never duplicate inside a `features/*` folder.
+8. New or changed edit form (page or modal) with a Save button → Save disabled until changed, and a confirmation before leaving with unsaved changes (see "Edit forms").

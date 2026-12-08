@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { useUnsavedChangesGuard } from '../../../app/unsavedChanges/useUnsavedChangesGuard'
 import { resolveSubdomain } from '../../auth/subdomain'
 import { useAppointmentSettingsQuery } from '../appointments/queries'
 import { TeamMemberFormLayout } from './components/TeamMemberFormLayout'
@@ -16,6 +17,7 @@ import {
 } from './scheduleForm'
 import { useUpdateEmployeeScheduleMutation } from './scheduleQueries'
 import { EMPTY_TEAM_MEMBER, buildCreateTeamMemberPayload } from './teamMemberForm'
+import { TEAM_MEMBERS_PATH } from '../../directories/DirectoriesPage'
 
 const subdomainName = resolveSubdomain()
 
@@ -40,6 +42,10 @@ export function CreateTeamMemberPage() {
   const [schedule, setSchedule] = useState<EmployeeScheduleFormState>(DEFAULT_EMPLOYEE_SCHEDULE)
   const [emailConflict, setEmailConflict] = useState(false)
   const [savingSchedule, setSavingSchedule] = useState(false)
+
+  const formKey = JSON.stringify({ value, schedule })
+  const [openedKey] = useState(formKey)
+  const { allowLeaving } = useUnsavedChangesGuard(formKey !== openedKey)
 
   const scheduleInvalid = isEmployeeScheduleInvalid(schedule)
   const saving = mutation.isPending || savingSchedule
@@ -99,10 +105,12 @@ export function CreateTeamMemberPage() {
     }
 
     toasters.success(t('teamMemberForm.createSuccess'))
+    // The employee exists from here on, whichever page the schedule step ends on.
+    allowLeaving()
 
     // On the location's hours there is nothing to send: that is what a new employee has.
     if (schedule.useShopSchedule) {
-      navigate('/settings', { replace: true })
+      navigate(TEAM_MEMBERS_PATH, { replace: true })
       return
     }
 
@@ -111,20 +119,20 @@ export function CreateTeamMemberPage() {
     setSavingSchedule(false)
 
     if (saved) {
-      navigate('/settings', { replace: true })
+      navigate(TEAM_MEMBERS_PATH, { replace: true })
       return
     }
 
     // The employee exists, so go to their page, where the schedule can be saved again.
     toasters.error(t('teamMemberForm.schedule.createdWithoutSchedule'))
-    navigate(`/settings/team-members/${created.id}`, { replace: true })
+    navigate(`/directories/team-members/${created.id}`, { replace: true })
   }
 
   return (
     <TeamMemberFormLayout
       title={t('teamMemberForm.newTitle')}
-      onBack={() => navigate('/settings')}
-      onCancel={() => navigate('/settings')}
+      onBack={() => navigate(TEAM_MEMBERS_PATH)}
+      onCancel={() => navigate(TEAM_MEMBERS_PATH)}
       value={value}
       onChange={(next) => {
         setValue(next)

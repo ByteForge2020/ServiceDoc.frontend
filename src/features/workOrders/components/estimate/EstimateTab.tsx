@@ -1,6 +1,6 @@
-import CancelIcon from '@mui/icons-material/Cancel'
-import CheckCircleIcon from '@mui/icons-material/CheckCircle'
+import BlockIcon from '@mui/icons-material/Block'
 import DeleteOutlineIcon from '@mui/icons-material/Delete'
+import RestoreIcon from '@mui/icons-material/Restore'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
@@ -12,6 +12,7 @@ import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +22,6 @@ import { useToasters } from '../../../../app/toasters/useToasters'
 import { useConfirm } from '../../../../app/confirm/useConfirm'
 import type { DiscountType } from '../../../../app/shop/shopApi'
 import { formatFixedDecimal } from '../../../../utils/decimalInput'
-import type { EstimateStatus } from '../../types'
 import {
   calculateDiscountAmount,
   calculateTax,
@@ -50,12 +50,11 @@ interface EstimateTabProps {
 const COLUMN_WIDTH = {
   name: 220,
   executors: 280,
-  status: 88,
   cost: 340,
   quantity: 96,
   discount: 150,
   total: 240,
-  actions: 90,
+  actions: 96,
 }
 // A numeric column's title ends where its numbers end: the cell padding plus the input's own padding.
 const NUMERIC_HEAD_SX = { textAlign: 'right', pr: '30px' } as const
@@ -100,6 +99,14 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
     })
   }
 
+  function confirmReject(name: string): Promise<boolean> {
+    return confirm({
+      title: t('estimate.rejectTitle'),
+      message: t('estimate.rejectConfirm', { name: name.trim() || t('estimate.unnamedItem') }),
+      confirmLabel: t('estimate.rejectConfirmLabel'),
+    })
+  }
+
   function updateItem(key: string, patch: Partial<EstimateItemRow>) {
     onItemsChange(items.map((item) => (item.key === key ? { ...item, ...patch } : item)))
   }
@@ -126,7 +133,6 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
               <Table size="small" sx={{ tableLayout: 'fixed', minWidth: TABLE_MIN_WIDTH, ...QUIET_INPUTS_SX }}>
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ width: COLUMN_WIDTH.status }}>{t('estimate.status')}</TableCell>
                     <TableCell sx={{ width: COLUMN_WIDTH.name }}>{t('estimate.name')}</TableCell>
                     <TableCell sx={{ width: COLUMN_WIDTH.executors }}>{t('estimate.executors.title')}</TableCell>
                     <TableCell sx={{ width: COLUMN_WIDTH.cost }}>
@@ -151,13 +157,20 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
                       row={item}
                       discountType={discountType}
                       taxPercent={taxPercent}
-                      onStatusChange={(status) => {
-                        updateItem(item.key, { status })
-                        // The row leaves the list at once: say where it went.
-                        if (status === 'Rejected' && !showRejected) {
-                          toasters.info(t('estimate.rejectedHidden'))
+                      onReject={async () => {
+                        if (!(await confirmReject(item.name))) {
+                          return
+                        }
+                        updateItem(item.key, { status: 'Rejected' })
+                        // The row leaves the list at once: say where it went, and let the click be taken back.
+                        if (!showRejected) {
+                          toasters.info(t('estimate.rejectedHidden'), {
+                            label: t('estimate.undo'),
+                            onClick: () => updateItem(item.key, { status: 'Draft' }),
+                          })
                         }
                       }}
+                      onRestore={() => updateItem(item.key, { status: 'Draft' })}
                       onChange={(patch) => updateItem(item.key, patch)}
                       onRemove={async () => {
                         if (await confirmRemove(item.name)) {
@@ -175,7 +188,7 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
 
       {/* The button and the sums share one line, centred on it, so they read as one footer. */}
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 3 }}>
-        <Box>
+        <Box sx={{ width: 360, maxWidth: '100%' }}>
           <SearchInputDropdown
             excludedNames={items.map((item) => item.name)}
             onSelect={(picked) => onItemsChange([...items, createEstimateItemRow(picked.name, picked)])}
@@ -193,7 +206,8 @@ interface EstimateItemRowViewProps {
   taxPercent: number | null
   onChange: (patch: Partial<EstimateItemRow>) => void
   onRemove: () => void | Promise<void>
-  onStatusChange: (status: EstimateStatus) => void
+  onReject: () => void | Promise<void>
+  onRestore: () => void
 }
 
 function EstimateItemRowView({
@@ -202,11 +216,12 @@ function EstimateItemRowView({
   taxPercent,
   onChange,
   onRemove,
-  onStatusChange,
+  onReject,
+  onRestore,
 }: EstimateItemRowViewProps) {
-  const status = row.status
+  const isRejected = !isCountedItem(row)
   // A rejected row is counted nowhere, so its figures are struck through, "0,00 р." included.
-  const strike = status === 'Rejected' ? 'line-through' : 'none'
+  const strike = isRejected ? 'line-through' : 'none'
   const { t, i18n } = useTranslation()
   // "1 221,00 р.": one format for every amount in the column; a non-breaking space keeps the unit with its number.
   const formatAmount = (value: string) => {
@@ -226,26 +241,6 @@ function EstimateItemRowView({
 
   return (
     <TableRow>
-      <TableCell>
-        <Stack direction="row" spacing={0}>
-          <IconButton
-            size="small"
-            onClick={() => onStatusChange(status === 'Approved' ? 'Draft' : 'Approved')}
-            color={status === 'Approved' ? 'success' : 'default'}
-            aria-label={t('estimate.approveAria')}
-          >
-            <CheckCircleIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            onClick={() => onStatusChange(status === 'Rejected' ? 'Draft' : 'Rejected')}
-            color={status === 'Rejected' ? 'error' : 'default'}
-            aria-label={t('estimate.rejectAria')}
-          >
-            <CancelIcon fontSize="small" />
-          </IconButton>
-        </Stack>
-      </TableCell>
       <TableCell>
         <TextField
           size="small"
@@ -302,7 +297,7 @@ function EstimateItemRowView({
               fontWeight: 600,
               lineHeight: '22px',
               textDecoration: strike,
-              color: filledTotalText === null || status === 'Rejected' ? 'text.disabled' : 'text.primary',
+              color: filledTotalText === null || isRejected ? 'text.disabled' : 'text.primary',
             }}
           >
             {totalText}
@@ -314,11 +309,27 @@ function EstimateItemRowView({
             </Typography>
           )}
         </Box>
-      </TableCell>      <TableCell>
+      </TableCell>
+      <TableCell>
         <Stack direction="row" spacing={0}>
-          <IconButton size="small" onClick={onRemove} aria-label={t('estimate.removeAria')}>
-            <DeleteOutlineIcon fontSize="small" />
-          </IconButton>
+          {isRejected ? (
+            <Tooltip title={t('estimate.restoreTooltip')}>
+              <IconButton size="small" onClick={onRestore} aria-label={t('estimate.restoreAria')}>
+                <RestoreIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          ) : (
+            <Tooltip title={t('estimate.rejectTooltip')}>
+              <IconButton size="small" onClick={onReject} aria-label={t('estimate.rejectAria')}>
+                <BlockIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+          <Tooltip title={t('estimate.removeTooltip')}>
+            <IconButton size="small" onClick={onRemove} aria-label={t('estimate.removeAria')}>
+              <DeleteOutlineIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Stack>
       </TableCell>
     </TableRow>

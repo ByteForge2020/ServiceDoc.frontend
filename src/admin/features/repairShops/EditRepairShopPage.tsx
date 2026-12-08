@@ -5,6 +5,7 @@ import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { useUnsavedChangesGuard } from '../../../app/unsavedChanges/useUnsavedChangesGuard'
 import { RepairShopFormLayout } from './components/RepairShopFormLayout'
 import { useLanguagesQuery, useRepairShopQuery, useTimeZonesQuery, useUpdateRepairShopMutation } from './queries'
 import { EMPTY_REPAIR_SHOP, buildRepairShopPayload, isValidSubdomain, repairShopToFormState } from './repairShopForm'
@@ -21,12 +22,20 @@ export function EditRepairShopPage() {
   const [value, setValue] = useState(EMPTY_REPAIR_SHOP)
   const [subdomainConflict, setSubdomainConflict] = useState(false)
   const [initializedId, setInitializedId] = useState<string | undefined>(undefined)
+  // What the form held when it was filled from the repair shop, to tell whether anything was changed since.
+  const [savedState, setSavedState] = useState<string | undefined>(undefined)
   const initialized = initializedId === repairShop?.id
 
   if (repairShop && !initialized) {
+    const initialValue = repairShopToFormState(repairShop)
+
     setInitializedId(repairShop.id)
-    setValue(repairShopToFormState(repairShop))
+    setSavedState(JSON.stringify(initialValue))
+    setValue(initialValue)
   }
+
+  const isDirty = initialized && JSON.stringify(value) !== savedState
+  const { allowLeaving } = useUnsavedChangesGuard(isDirty, 'en')
 
   const timeZoneOptions = (timeZones ?? []).map((tz) => ({ value: tz.id, label: tz.name }))
   const languageOptions = (languages ?? []).map((language) => ({ value: language.id, label: language.name }))
@@ -52,6 +61,7 @@ export function EditRepairShopPage() {
     mutation.mutate(buildRepairShopPayload(value), {
       onSuccess: () => {
         toasters.success('Repair shop updated')
+        allowLeaving()
         navigate('/shops', { replace: true })
       },
       onError: (error) => {
@@ -91,6 +101,7 @@ export function EditRepairShopPage() {
       saving={mutation.isPending}
       saveLabel="Save"
       canSave={canSave}
+      isDirty={isDirty}
     />
   )
 }

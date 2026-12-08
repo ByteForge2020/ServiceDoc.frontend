@@ -9,6 +9,7 @@
     "signOut": "Sign out",
     "openMenu": "Open menu",
     "createOption": "Create \"{{name}}\"",
+    "noOptions": "Nothing found",
     "areYouSure": "Are you sure?",
     "confirm": "Confirm",
     "ok": "OK",
@@ -20,11 +21,18 @@
       "minutesUnit": "min"
     }
   },
+  "unsavedChanges": {
+    "title": "Changes not saved",
+    "message": "Your changes will be lost.",
+    "leave": "Leave",
+    "stay": "Cancel"
+  },
   "nav": {
     "workOrders": "Work orders",
     "occupancyCalendar": "Occupancy calendar",
     "appointments": "Appointments",
     "vehicles": "Vehicles",
+    "directories": "Directories",
     "settings": "Settings"
   },
   "auth": {
@@ -48,7 +56,6 @@
   "workOrders": {
     "title": "Work orders",
     "newWorkOrder": "New work order",
-    "refreshAria": "Refresh",
     "noWorkOrders": "No work orders yet.",
     "table": {
       "orderNumber": "Order #",
@@ -94,6 +101,10 @@
     "reopenOrder": "Return to work",
     "reopenSuccess": "Work order returned to work.",
     "reopenError": "Failed to return the work order to work.",
+    "reopenConfirmTitle": "Return the work order to work?",
+    "reopenConfirmMessage": "The work order can be edited again.",
+    "reopenTaxChange": "The tax rate will change from {{from}} to {{to}}: an open work order follows the current rate from the settings, so the tax amounts will be recalculated.",
+    "reopenNoTax": "no tax",
     "closedInfoTitle": "Work order closed",
     "closedInfoBy": "Closed by {{name}} on {{date}}.",
     "closedInfoAt": "Closed on {{date}}."
@@ -179,7 +190,6 @@
     }
   },
   "estimate": {
-    "status": "Approved",
     "addItem": "Add",
     "searchPlaceholder": "Start typing…",
     "noResults": "No services found",
@@ -210,8 +220,15 @@
     "removeConfirmLabel": "Remove",
     "unnamedItem": "Unnamed service",
     "createItemError": "Failed to create service.",
-    "approveAria": "Approve",
-    "rejectAria": "Reject",
+    "rejectAria": "Reject service",
+    "rejectTooltip": "Reject",
+    "rejectTitle": "Reject service",
+    "rejectConfirm": "Reject the service “{{name}}”? It will be left out of the estimate but kept on the vehicle's card for future repairs. It stays in the rejected list and can be put back.",
+    "rejectConfirmLabel": "Reject",
+    "removeTooltip": "Remove",
+    "restoreAria": "Put service back in the estimate",
+    "restoreTooltip": "Put back in the estimate",
+    "undo": "Undo",
     "executors": {
       "title": "Executors",
       "add": "Executor",
@@ -247,8 +264,8 @@
     "removeAria": "Remove product"
   },
   "phases": {
-    "tabLabel": "Phases",
-    "title": "Phases",
+    "tabLabel": "Work order statuses",
+    "title": "Work order statuses",
     "description": "Phases show where a work order is in your workflow. Drag custom phases to change their order.",
     "newPhase": "New phase",
     "nameLabel": "Phase name",
@@ -271,7 +288,6 @@
     "title": "Service bays",
     "description": "The places in your shop where a vehicle can be booked in. Deleting a bay hides it from the calendar; bookings made for it are kept.",
     "newServiceBay": "Add service bay",
-    "refreshAria": "Refresh service bays",
     "table": {
       "name": "Name"
     },
@@ -294,6 +310,7 @@
     "deleteError": "Failed to delete service bay."
   },
   "workOrderSettings": {
+    "generalTab": "General",
     "tabLabel": "Work orders",
     "discountTypeTitle": "Discount type",
     "discountTypeHint": "Applies to new work orders. Work orders that already exist keep their discount type.",
@@ -301,14 +318,9 @@
     "discountTypeFixed": "Fixed amount",
     "save": "Save",
     "saveSuccess": "Settings saved.",
-    "saveError": "Failed to save settings."
-  },
-  "workCatalog": {
-    "tabLabel": "Service Catalog",
-    "title": "Service Catalog",
-    "description": "Services you can pick when creating an appointment or a work order. Hours and price are copied into the work order when you pick a service, and can then be changed per order.",
-    "newItem": "New service",
+    "saveError": "Failed to save settings.",
     "tax": {
+      "title": "Tax",
       "priceIncludesTax": "Price includes tax",
       "rateAria": "Tax rate, percent",
       "rateRange": "Enter a rate from {{min}} to {{max}}.",
@@ -317,9 +329,14 @@
       "confirmMessage": "A tax rate of {{percent}}% will be applied to every work order that isn't closed. Closed work orders keep their previous rate.",
       "confirmMessageOff": "Tax will be removed from every work order that isn't closed. Closed work orders keep their previous rate.",
       "confirmLabel": "Change",
-      "saveSuccess": "Tax settings saved.",
       "saveError": "Failed to save tax settings."
-    },
+    }
+  },
+  "workCatalog": {
+    "tabLabel": "Service Catalog",
+    "title": "Service Catalog",
+    "description": "Services you can pick when creating an appointment or a work order. Hours and price are copied into the work order when you pick a service, and can then be changed per order.",
+    "newItem": "New service",
     "namePlaceholder": "Enter name",
     "empty": "No services yet.",
     "searchPlaceholder": "Search by name",
@@ -459,7 +476,6 @@
     "tabLabel": "Team Members",
     "title": "Team Members",
     "newTeamMember": "New team member",
-    "refreshAria": "Refresh",
     "noTeamMembers": "No team members yet.",
     "table": {
       "name": "Name",
@@ -648,18 +664,21 @@
       "vehicle": "Vehicle",
       "noVehicle": "No vehicle",
       "reason": "Reason for visit",
-      "convertToOrder": "Convert to order",
+      "edit": "Edit",
+      "createOrder": "Create work order",
+      "createOrderConfirmTitle": "Create work order?",
+      "createOrderConfirmMessage": "Once the work order is created, this appointment can no longer be edited.",
       "orderNumberDialogTitle": "Work order number",
       "viewOrder": "View order",
-      "convertedBadge": "Converted to order #{{number}}",
-      "convertSuccess": "Appointment converted to a work order.",
-      "convertError": "Failed to convert appointment to a work order.",
-      "convertConflict": "An order with this number already exists.",
+      "orderCreatedBadge": "Work order #{{number}} created",
+      "createOrderSuccess": "Work order created.",
+      "createOrderError": "Failed to create the work order.",
+      "createOrderConflict": "A work order with this number already exists.",
       "plannedWork": {
         "title": "Planned work",
         "addJob": "Add job",
         "bookServiceBay": "Book service bay",
-        "empty": "Nothing planned yet. Jobs and bays booked here become the work order’s jobs and bookings when the appointment is converted."
+        "empty": "Nothing planned yet. Jobs and bays booked here become the work order’s jobs and bookings when the work order is created from the appointment."
       }
     }
   },
@@ -763,6 +782,7 @@
     "allVehicles": "All vehicles",
     "table": {
       "vehicles": "Vehicles",
+    "directories": "Directories",
       "months": "Months",
       "mileage": "Mileage, km"
     },

@@ -13,6 +13,10 @@ const INTERACTIVE = [
   '[role="slider"]',
   '[role="switch"]',
   '[tabindex]',
+  // The box around an input is clickable too: a click on it opens an Autocomplete's list although its own input takes none.
+  '.MuiAutocomplete-root',
+  '.MuiInputBase-root',
+  '.MuiPickersInputBase-root',
 ]
   .map((selector) => `& ${selector}`)
   .join(', ')

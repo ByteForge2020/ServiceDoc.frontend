@@ -4,6 +4,7 @@ import ScheduleIcon from '@mui/icons-material/Schedule'
 import Box from '@mui/material/Box'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { EstimateType } from '../../../../api/estimateMasterListApi'
@@ -51,9 +52,11 @@ export function CostCell({ row, onChange }: CostCellProps) {
         aria-label={t('estimate.costType')}
       >
         {typeOptions.map((option) => (
-          <ToggleButton key={option.value} value={option.value} title={option.label} aria-label={option.label} sx={{ flex: 1, height: 40, px: 0 }}>
-            {TYPE_ICON[option.value]}
-          </ToggleButton>
+          <Tooltip key={option.value} title={option.label}>
+            <ToggleButton value={option.value} aria-label={option.label} sx={{ flex: 1, height: 40, px: 0 }}>
+              {TYPE_ICON[option.value]}
+            </ToggleButton>
+          </Tooltip>
         ))}
       </ToggleButtonGroup>
 

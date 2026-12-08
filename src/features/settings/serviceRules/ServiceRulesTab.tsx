@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useConfirm } from '../../../app/confirm/useConfirm'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { BrandLogo } from '../../../components/BrandLogo'
 import { ServiceRuleFormModal } from './ServiceRuleFormModal'
 import {
   useCreateServiceRuleMutation,
@@ -148,7 +149,12 @@ export function ServiceRulesTab() {
               )}
               {rules.map((rule) => (
                 <TableRow key={rule.id} hover>
-                  <TableCell>{serviceRuleName(rule, t)}</TableCell>
+                  <TableCell>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      {rule.brandName && <BrandLogo name={rule.brandName} size="small" />}
+                      <span>{serviceRuleName(rule, t)}</span>
+                    </Stack>
+                  </TableCell>
                   <TableCell>{rule.months ?? '—'}</TableCell>
                   <TableCell>{rule.mileageKm != null ? rule.mileageKm.toLocaleString(i18n.language) : '—'}</TableCell>
                   <TableCell align="right">

@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { BrandLogo } from '../../../components/BrandLogo'
 import { FormCreatableAutocomplete, type CreatableOption } from '../../../components/form/FormCreatableAutocomplete'
 import { FormSelect } from '../../../components/form/FormSelect'
 import { FormTextField } from '../../../components/form/FormTextField'
@@ -139,6 +140,14 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
               isOptionEqualToValue={(option, val) => option.id === val.id}
               fullWidth
               sx={{ flex: 1, minWidth: 0 }}
+              renderOption={(props, option) => (
+                <li {...props} key={option.id}>
+                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+                    <BrandLogo name={option.brandName} size="small" />
+                    <span>{[option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')}</span>
+                  </Stack>
+                </li>
+              )}
               renderInput={(params) => (
                 <FormTextField
                   {...params}
@@ -151,6 +160,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
             <SelectedEntityField
               label={t('vehicleInformation.searchVehicle')}
               displayText={[value.brandName, value.modelName, value.licensePlate].filter(Boolean).join(' ')}
+              leading={<BrandLogo name={value.brandName} size="small" />}
               onChange={() => setIsSearching(true)}
             />
           )}
@@ -163,6 +173,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           options={(brands ?? []).map((brand) => ({ id: brand.id, label: brand.name }))}
           loading={brandsLoading}
           creating={createBrandMutation.isPending}
+          renderLeading={(option) => <BrandLogo name={option.label} size="small" />}
           onChange={handleBrandChange}
           onCreate={handleCreateBrand}
         />

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import AddIcon from '@mui/icons-material/Add'
 import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete'
 import CircularProgress from '@mui/material/CircularProgress'
+import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
 import { useTranslation } from 'react-i18next'
 import { FormTextField } from './FormTextField'
@@ -29,8 +30,11 @@ interface FormCreatableAutocompleteProps {
   loading?: boolean
   creating?: boolean
   disabled?: boolean
+  /** An emblem or avatar before the option's text, in the list and in the field once it is picked. */
+  renderLeading?: (option: CreatableOption) => ReactNode
   onChange: (option: CreatableOption | null) => void
-  onCreate: (name: string) => void
+  /** Without it the field only picks from `options`: no "Create" row, a typed name that matches nothing finds nothing. */
+  onCreate?: (name: string) => void
 }
 
 export function FormCreatableAutocomplete({
@@ -41,6 +45,7 @@ export function FormCreatableAutocomplete({
   loading,
   creating,
   disabled,
+  renderLeading,
   onChange,
   onCreate,
 }: FormCreatableAutocompleteProps) {
@@ -56,7 +61,7 @@ export function FormCreatableAutocomplete({
           return
         }
         if ('isCreateOption' in newValue) {
-          onCreate(newValue.label)
+          onCreate?.(newValue.label)
           return
         }
         onChange(newValue)
@@ -71,7 +76,7 @@ export function FormCreatableAutocomplete({
         const trimmed = params.inputValue.trim()
         const hasExactMatch = opts.some((o) => o.label.toLowerCase() === trimmed.toLowerCase())
 
-        if (trimmed.length > 0 && !hasExactMatch) {
+        if (onCreate && trimmed.length > 0 && !hasExactMatch) {
           filtered.push({ id: CREATE_OPTION_ID, label: trimmed, isCreateOption: true })
         }
 
@@ -87,10 +92,18 @@ export function FormCreatableAutocomplete({
           </li>
         ) : (
           <li {...props} key={option.id}>
-            {option.label}
+            {renderLeading ? (
+              <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+                {renderLeading(option)}
+                <span>{option.label}</span>
+              </Stack>
+            ) : (
+              option.label
+            )}
           </li>
         )
       }
+      noOptionsText={t('common.noOptions')}
       disabled={disabled}
       loading={loading || creating}
       fullWidth
@@ -104,6 +117,12 @@ export function FormCreatableAutocomplete({
             ...params.slotProps,
             input: {
               ...params.slotProps.input,
+              startAdornment:
+                renderLeading && value ? (
+                  <InputAdornment position="start">{renderLeading(value)}</InputAdornment>
+                ) : (
+                  params.slotProps.input.startAdornment
+                ),
               endAdornment: (
                 <>
                   {(loading || creating) && <CircularProgress color="inherit" size={16} />}

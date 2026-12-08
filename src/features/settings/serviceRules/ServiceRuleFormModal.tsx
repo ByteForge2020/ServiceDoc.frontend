@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogContent from '@mui/material/DialogContent'
@@ -8,6 +9,9 @@ import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { useConfirmedClose } from '../../../app/unsavedChanges/useUnsavedChangesGuard'
+import { BrandLogo } from '../../../components/BrandLogo'
+import { FormCreatableAutocomplete } from '../../../components/form/FormCreatableAutocomplete'
 import { FormSelect } from '../../../components/form/FormSelect'
 import { FormTextField } from '../../../components/form/FormTextField'
 import { useBrandsQuery } from '../../brands/queries'
@@ -37,6 +41,11 @@ export function ServiceRuleFormModal({ title, rule, isSaving, onClose, onSave }:
   const { data: brands, isLoading: brandsLoading } = useBrandsQuery()
   const { data: models, isLoading: modelsLoading } = useModelsByBrandQuery(brandId === ANY ? null : brandId)
 
+  const brandOptions = (brands ?? []).map((brand) => ({ id: brand.id, label: brand.name }))
+  const modelOptions = (models ?? []).map((model) => ({ id: model.id, label: model.name }))
+  const selectedBrand = brandOptions.find((option) => option.id === brandId) ?? null
+  const selectedModel = modelOptions.find((option) => option.id === modelId) ?? null
+
   const monthsValue = months ? Number(months) : null
   const mileageValue = mileageKm ? Number(mileageKm) : null
   const intervalValid =
@@ -45,7 +54,11 @@ export function ServiceRuleFormModal({ title, rule, isSaving, onClose, onSave }:
   const fieldsInRange =
     (monthsValue == null || (monthsValue > 0 && monthsValue <= MAX_RULE_MONTHS)) &&
     (mileageValue == null || (mileageValue > 0 && mileageValue <= MAX_RULE_MILEAGE_KM))
-  const canSave = intervalValid && fieldsInRange && !isSaving
+  const formKey = JSON.stringify({ brandId, modelId, year, months, mileageKm })
+  const [openedKey] = useState(formKey)
+  const isDirty = formKey !== openedKey
+  const requestClose = useConfirmedClose(isDirty, onClose)
+  const canSave = intervalValid && fieldsInRange && !isSaving && (!rule || isDirty)
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -64,10 +77,10 @@ export function ServiceRuleFormModal({ title, rule, isSaving, onClose, onSave }:
   }
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: '12px' } } }}>
+    <Dialog open onClose={requestClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: '12px' } } }}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {title}
-        <IconButton onClick={onClose} size="small" aria-label={t('common.cancel')}>
+        <IconButton onClick={requestClose} size="small" aria-label={t('common.cancel')}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
@@ -75,41 +88,38 @@ export function ServiceRuleFormModal({ title, rule, isSaving, onClose, onSave }:
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <Stack spacing={3} sx={{ pt: 1 }}>
-            <Stack direction="row" spacing={2}>
-              <FormSelect<string>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '4fr 4fr 3fr', gap: 2 }}>
+              <FormCreatableAutocomplete
                 label={t('serviceRules.brand')}
-                value={brandId}
-                onChange={(value) => {
-                  setBrandId(value || ANY)
+                placeholder={t('serviceRules.anyBrand')}
+                value={selectedBrand}
+                options={brandOptions}
+                loading={brandsLoading}
+                renderLeading={(option) => <BrandLogo name={option.label} size="small" />}
+                onChange={(option) => {
+                  setBrandId(option?.id ?? ANY)
                   setModelId(ANY)
                 }}
-                options={[
-                  { value: ANY, label: t('serviceRules.anyBrand') },
-                  ...(brands ?? []).map((brand) => ({ value: brand.id, label: brand.name })),
-                ]}
-                disabled={brandsLoading}
+              />
+              <FormCreatableAutocomplete
+                label={t('serviceRules.model')}
+                placeholder={t('serviceRules.anyModel')}
+                value={selectedModel}
+                options={modelOptions}
+                loading={modelsLoading}
+                disabled={brandId === ANY}
+                onChange={(option) => setModelId(option?.id ?? ANY)}
               />
               <FormSelect<string>
-                label={t('serviceRules.model')}
-                value={modelId}
-                onChange={(value) => setModelId(value || ANY)}
+                label={t('serviceRules.year')}
+                value={year}
+                onChange={(value) => setYear(value === '' ? ANY : String(value))}
                 options={[
-                  { value: ANY, label: t('serviceRules.anyModel') },
-                  ...(models ?? []).map((model) => ({ value: model.id, label: model.name })),
+                  { value: ANY, label: t('serviceRules.anyYear') },
+                  ...YEARS.map((option) => ({ value: String(option), label: String(option) })),
                 ]}
-                disabled={brandId === ANY || modelsLoading}
               />
-            </Stack>
-
-            <FormSelect<string>
-              label={t('serviceRules.year')}
-              value={year}
-              onChange={(value) => setYear(value === '' ? ANY : String(value))}
-              options={[
-                { value: ANY, label: t('serviceRules.anyYear') },
-                ...YEARS.map((option) => ({ value: String(option), label: String(option) })),
-              ]}
-            />
+            </Box>
 
             <Stack spacing={1}>
               <Stack direction="row" spacing={2}>
@@ -136,7 +146,7 @@ export function ServiceRuleFormModal({ title, rule, isSaving, onClose, onSave }:
             </Stack>
 
             <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-              <Button variant="outlined" onClick={onClose}>
+              <Button variant="outlined" onClick={requestClose}>
                 {t('common.cancel')}
               </Button>
               <Button type="submit" variant="contained" disabled={!canSave} loading={isSaving}>

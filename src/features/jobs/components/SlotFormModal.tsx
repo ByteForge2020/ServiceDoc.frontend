@@ -14,6 +14,7 @@ import CloseIcon from '@mui/icons-material/Close'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
+import { useConfirmedClose } from '../../../app/unsavedChanges/useUnsavedChangesGuard'
 import { FormMultiSelect } from '../../../components/form/FormMultiSelect'
 import { FormSelect } from '../../../components/form/FormSelect'
 import { useAppointmentQuery } from '../../appointments/queries'
@@ -58,6 +59,8 @@ interface SlotFormModalProps {
   lockParent?: boolean
   /** An existing job or booking is edited: it stays a work order's or an appointment's, so only that kind is offered. */
   onlyParentKind?: SlotParentKind
+  /** An existing job or booking is edited: Save waits until something is changed. */
+  existing?: boolean
   /** What the time is booked for (an employee, or a service bay) and the choices; it is picked in the form. */
   resource: ResourceField
   /** Preselected, e.g. the row that was clicked; null leaves the choice to the user. */
@@ -98,6 +101,7 @@ export function SlotFormModal({
   initialParent,
   lockParent = false,
   onlyParentKind,
+  existing = false,
   resource,
   initialResourceId,
   linked,
@@ -202,6 +206,21 @@ export function SlotFormModal({
   const countsOnClock = (allowOvertime && isOvertime) || followsOvertime
   const startsInClosedTime = useStartInClosedTime(startDate, startMinutes, scheduleHours, countsOnClock)
 
+  // The form is compared with how it opened: what the form fills in by itself on opening is not an edit.
+  const formKey = JSON.stringify({
+    parent: parent && { kind: parent.kind, id: parent.id },
+    resourceId,
+    linkedIds,
+    date: startDate.toISODate(),
+    startMinutes,
+    durationMinutes,
+    isOvertime,
+    descriptions: descriptions.map(({ id, estimateItemId, name }) => ({ id, estimateItemId, name })),
+  })
+  const [openedKey] = useState(formKey)
+  const isDirty = formKey !== openedKey
+  const requestClose = useConfirmedClose(isDirty, onClose)
+
   // An empty list of descriptions is valid.
   const canSave = !!parent && resourceId !== '' && startDate.isValid && durationMinutes > 0 && !startsInClosedTime
 
@@ -252,7 +271,7 @@ export function SlotFormModal({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       fullWidth
       maxWidth="sm"
       scroll="paper"
@@ -260,7 +279,7 @@ export function SlotFormModal({
     >
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {title}
-        <IconButton onClick={onClose} size="small" aria-label={t('common.close')}>
+        <IconButton onClick={requestClose} size="small" aria-label={t('common.close')}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
@@ -371,10 +390,10 @@ export function SlotFormModal({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-        <Button variant="outlined" onClick={onClose}>
+        <Button variant="outlined" onClick={requestClose}>
           {t('common.cancel')}
         </Button>
-        <Button variant="contained" onClick={handleSave} disabled={!canSave} loading={isSaving}>
+        <Button variant="contained" onClick={handleSave} disabled={!canSave || (existing && !isDirty)} loading={isSaving}>
           {t('jobs.addJobModal.save')}
         </Button>
       </DialogActions>

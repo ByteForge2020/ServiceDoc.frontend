@@ -1,19 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { DaySchedule } from '../../../api/appointmentSettingsApi'
+import type { LocationInfo } from '../../../api/shopLocationApi'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { FormTextField } from '../../../components/form/FormTextField'
 import { useAppointmentSettingsQuery, useUpdateWorkScheduleMutation } from '../appointments/queries'
+import { useUnsavedChanges } from '../settingsSaveContext'
+import { SettingsSaveButton } from '../SettingsSaveSlot'
 import { WorkScheduleEditor } from '../WorkScheduleEditor'
 import { hasInvalidDay } from '../workSchedule'
 import { useLocationInfoQuery, useUpdateLocationInfoMutation } from './queries'
+
+const FORM_ID = 'location-settings-form'
 
 // Match the limits the server keeps them to.
 const MAX_ADDRESS_LENGTH = 500
@@ -26,6 +30,15 @@ interface DetailsForm {
   phone: string
   legalName: string
   taxId: string
+}
+
+function toDetailsForm(location: LocationInfo): DetailsForm {
+  return {
+    address: location.address ?? '',
+    phone: location.phone ?? '',
+    legalName: location.legalName ?? '',
+    taxId: location.taxId ?? '',
+  }
 }
 
 /** The shop's own details and its working hours, which every calendar is drawn from. */
@@ -42,18 +55,21 @@ export function LocationTab() {
 
   // Adopt what was loaded once, then the form owns the values.
   if (location && !details) {
-    setDetails({
-      address: location.address ?? '',
-      phone: location.phone ?? '',
-      legalName: location.legalName ?? '',
-      taxId: location.taxId ?? '',
-    })
+    setDetails(toDetailsForm(location))
   }
   if (settings && !schedule) {
     setSchedule(settings.schedule)
   }
 
   const saving = locationMutation.isPending || scheduleMutation.isPending
+
+  const detailsDirty =
+    !!location && !!details && JSON.stringify(details) !== JSON.stringify(toDetailsForm(location))
+  const scheduleDirty = !!settings && !!schedule && JSON.stringify(schedule) !== JSON.stringify(settings.schedule)
+  const dirty = detailsDirty || scheduleDirty
+  const scheduleInvalid = !!schedule && hasInvalidDay(schedule)
+  useUnsavedChanges(dirty)
+
 
   function updateDetails(patch: Partial<DetailsForm>) {
     setDetails((previous) => (previous ? { ...previous, ...patch } : previous))
@@ -90,10 +106,14 @@ export function LocationTab() {
     )
   }
 
-  const scheduleInvalid = hasInvalidDay(schedule)
-
   return (
-    <Box component="form" onSubmit={handleSubmit} noValidate>
+    <Box component="form" id={FORM_ID} onSubmit={handleSubmit} noValidate>
+      <SettingsSaveButton
+        form={FORM_ID}
+        label={t('locationInfo.saveLabel')}
+        loading={saving}
+        disabled={!dirty || scheduleInvalid}
+      />
       <Stack spacing={3}>
         <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
           <Stack spacing={3}>
@@ -151,12 +171,6 @@ export function LocationTab() {
             <WorkScheduleEditor value={schedule} onChange={setSchedule} />
           </Stack>
         </Paper>
-
-        <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
-          <Button type="submit" variant="contained" loading={saving} disabled={scheduleInvalid}>
-            {t('locationInfo.saveLabel')}
-          </Button>
-        </Stack>
       </Stack>
     </Box>
   )
