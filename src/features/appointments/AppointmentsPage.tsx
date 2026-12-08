@@ -7,7 +7,6 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -15,6 +14,8 @@ import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
+import { DateNavButton } from '../../components/DateNavButton'
+import { AppBarActions } from '../../components/layout/AppBarActions'
 import { MultiSelectFilter, type FilterOption } from '../../components/MultiSelectFilter'
 import { localDateAndMinutesToUtcIso } from '../../utils/timeGrid'
 import { useAppointmentSettingsQuery } from '../settings/appointments/queries'
@@ -23,7 +24,10 @@ import { AppointmentsWeekGrid } from './components/AppointmentsWeekGrid'
 import { APPOINTMENT_STATUSES, APPOINTMENT_STATUS_COLOR, APPOINTMENT_STATUS_LABEL_KEY } from './appointmentStatus'
 import { useAppointmentsQuery, useDeleteAppointmentMutation } from './queries'
 import type { Appointment, AppointmentStatus } from './types'
-import { formatWeekRangeLabel, mondayOfWeek } from './weekUtils'
+import { formatWeekRangeCompact, mondayOfWeek } from './weekUtils'
+
+// The status filter and "New appointment" are the same width, so the two stand as one block in the app bar.
+const ACTION_WIDTH_PX = 200
 
 export function AppointmentsPage() {
   const { t } = useTranslation()
@@ -114,10 +118,10 @@ export function AppointmentsPage() {
 
   return (
     <Stack spacing={3}>
-      {/* The page is named by the app bar: one bar, the week's steps, "Today" and period at the left (as in the occupancy
-          calendar); at the right the status filter and the page's action. */}
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 2, rowGap: 2 }}>
-        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
+      {/* Everything above the week lives in the app bar, as in the occupancy calendar: the week's steps, "Today" and the
+          week at the left; the status filter and the page's action at the right. The week gets all the height. */}
+      <AppBarActions placement="start">
+        <Stack direction="row" sx={{ alignItems: 'center', columnGap: 2 }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <IconButton onClick={handlePrevWeek} aria-label={t('appointmentsPage.prevWeekAria')}>
               <ChevronLeftIcon />
@@ -129,24 +133,35 @@ export function AppointmentsPage() {
           <Button variant="outlined" onClick={handleToday}>
             {t('appointmentsPage.today')}
           </Button>
-          <Typography variant="h5" component="span">
-            {formatWeekRangeLabel(weekStart)}
-          </Typography>
+          <DateNavButton
+            value={DateTime.fromISO(weekStart, { zone: 'utc' })}
+            onChange={(value) => setWeekStart(mondayOfWeek(value).toISODate()!)}
+            ariaLabel={t('appointmentsPage.pickWeekAria')}
+            label={formatWeekRangeCompact(weekStart)}
+          />
         </Stack>
+      </AppBarActions>
 
-        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
+      <AppBarActions>
+        <Stack direction="row" sx={{ alignItems: 'center', columnGap: 2 }}>
           <MultiSelectFilter
             ariaLabel={t('appointmentsPage.filter.statusAria')}
             allLabel={t('appointmentsPage.filter.allStatuses')}
             options={statusOptions}
             selectedIds={statusFilter}
             onChange={(ids) => setStatusFilter(ids as AppointmentStatus[])}
+            width={ACTION_WIDTH_PX}
           />
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate('/appointments/new')}>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/appointments/new')}
+            sx={{ width: ACTION_WIDTH_PX }}
+          >
             {t('appointmentsPage.newAppointment')}
           </Button>
         </Stack>
-      </Stack>
+      </AppBarActions>
 
       {isLoading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>

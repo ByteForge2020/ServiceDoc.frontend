@@ -2,22 +2,40 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { workOrdersApi } from '../../api/workOrdersApi'
 import { shopSettingsKey } from '../../app/shop/queries'
 import { vehicleKeys } from '../vehicles/queries'
-import type { UpdateWorkOrderRequest } from './types'
+import { moveOrderInBoard } from './boardCache'
+import type { UpdateWorkOrderRequest, WorkOrderBoard, WorkOrderListFilters } from './types'
 
 export const workOrderKeys = {
   all: ['workOrders'] as const,
-  page: (page: number, pageSize: number) => ['workOrders', 'page', page, pageSize] as const,
+  page: (page: number, pageSize: number, filters: WorkOrderListFilters) =>
+    ['workOrders', 'page', page, pageSize, filters] as const,
+  boards: ['workOrders', 'board'] as const,
+  board: (filters: WorkOrderListFilters) => ['workOrders', 'board', filters] as const,
   detail: (id: string) => ['workOrders', id] as const,
   recent: (take: number) => ['workOrders', 'recent', take] as const,
   search: (query: string) => ['workOrders', 'search', query] as const,
 }
 
-export function useWorkOrdersPageQuery(page: number, pageSize: number) {
+export function useWorkOrdersPageQuery(page: number, pageSize: number, filters: WorkOrderListFilters, enabled = true) {
   return useQuery({
-    queryKey: workOrderKeys.page(page, pageSize),
-    queryFn: () => workOrdersApi.getPage(page, pageSize),
-    // Keep showing the current rows while the next page loads.
+    queryKey: workOrderKeys.page(page, pageSize, filters),
+    queryFn: () => workOrdersApi.getPage(page, pageSize, filters),
+    enabled,
+    // Keep showing the current rows while the next page (or the filtered list) loads.
     placeholderData: keepPreviousData,
+  })
+}
+
+/** The shop floor keeps the board open all day, so it also refreshes itself to show what colleagues moved. */
+const BOARD_REFRESH_MS = 30_000
+
+export function useWorkOrdersBoardQuery(filters: WorkOrderListFilters, enabled = true) {
+  return useQuery({
+    queryKey: workOrderKeys.board(filters),
+    queryFn: () => workOrdersApi.getBoard(filters),
+    enabled,
+    placeholderData: keepPreviousData,
+    refetchInterval: BOARD_REFRESH_MS,
   })
 }
 
@@ -75,14 +93,45 @@ export function useUpdateWorkOrderMutation(id: string) {
   })
 }
 
-export function useReopenWorkOrderMutation(id: string) {
+export function useReopenWorkOrderMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => workOrdersApi.reopen(id),
+    mutationFn: (id: string) => workOrdersApi.reopen(id),
     onSuccess: (workOrder) => {
       // The response is the reopened order, so the form can start from it without waiting for a refetch.
-      queryClient.setQueryData(workOrderKeys.detail(id), workOrder)
+      queryClient.setQueryData(workOrderKeys.detail(workOrder.id), workOrder)
+      queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
+    },
+  })
+}
+
+/**
+ * Moves an order to another phase. The board shows the card in its new column at once; if the server refuses (the order
+ * was closed or the phase deleted meanwhile) the board goes back to what it was.
+ */
+export function useChangeWorkOrderPhaseMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, phaseId }: { id: string; phaseId: string }) => workOrdersApi.changePhase(id, phaseId),
+    onMutate: ({ id, phaseId }) => {
+      // Not awaited: the card must be in its new column in the same frame the drag overlay disappears.
+      void queryClient.cancelQueries({ queryKey: workOrderKeys.boards })
+
+      const snapshots = queryClient.getQueriesData<WorkOrderBoard>({ queryKey: workOrderKeys.boards })
+      const now = new Date().toISOString()
+
+      queryClient.setQueriesData<WorkOrderBoard>({ queryKey: workOrderKeys.boards }, (board) =>
+        board ? moveOrderInBoard(board, id, phaseId, now) : board,
+      )
+
+      return { snapshots }
+    },
+    onError: (_error, _variables, context) => {
+      context?.snapshots.forEach(([key, board]) => queryClient.setQueryData(key, board))
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
     },
   })

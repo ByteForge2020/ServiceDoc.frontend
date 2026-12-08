@@ -7,20 +7,24 @@ import IconButton from '@mui/material/IconButton'
 import Toolbar from '@mui/material/Toolbar'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router-dom'
-import { useAppDispatch, useAppSelector } from '../../app/hooks'
+import { useAppDispatch } from '../../app/hooks'
+import { useShopLanguage } from '../../app/shop/useShopLanguage'
 import { signOut } from '../../features/auth/authSlice'
-import { LanguageSwitcher } from './LanguageSwitcher'
+import { AppBarSlotContext } from './appBarSlot'
 import { findNavItem } from './navItems'
 import { Sidebar } from './Sidebar'
 
 export function AppLayout() {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
-  const user = useAppSelector((state) => state.auth.user)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [startSlot, setStartSlot] = useState<HTMLElement | null>(null)
+  const [endSlot, setEndSlot] = useState<HTMLElement | null>(null)
+  const slots = useMemo(() => ({ start: startSlot, end: endSlot }), [startSlot, endSlot])
+  useShopLanguage()
   const { pathname } = useLocation()
 
   // The app bar names the section of the side menu the page belongs to (never the product name).
@@ -45,17 +49,12 @@ export function AppLayout() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography variant="h4" component={isSectionRoot ? 'h1' : 'div'} sx={{ flexGrow: 1 }}>
+          <Typography variant="h4" component={isSectionRoot ? 'h1' : 'div'} noWrap sx={{ flexShrink: 0 }}>
             {section ? t(section.labelKey) : ''}
           </Typography>
-          {user && (
-            <Typography variant="body2" sx={{ color: 'text.secondary', mr: 2 }}>
-              {user.username}
-            </Typography>
-          )}
-          <Box sx={{ mr: 2 }}>
-            <LanguageSwitcher />
-          </Box>
+          <Box ref={setStartSlot} sx={{ display: 'flex', alignItems: 'center', ml: 4 }} />
+          <Box sx={{ flexGrow: 1 }} />
+          <Box ref={setEndSlot} sx={{ display: 'flex', alignItems: 'center', mr: 2 }} />
           <Tooltip title={t('common.signOut')}>
             <IconButton onClick={() => dispatch(signOut())} aria-label={t('common.signOut')}>
               <LogoutIcon />
@@ -67,7 +66,9 @@ export function AppLayout() {
       <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
         <Toolbar />
         <Container maxWidth={false} sx={{ py: 4, width: '90%' }}>
-          <Outlet />
+          <AppBarSlotContext.Provider value={slots}>
+            <Outlet />
+          </AppBarSlotContext.Provider>
         </Container>
       </Box>
     </Box>

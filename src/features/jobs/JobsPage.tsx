@@ -18,6 +18,7 @@ export function JobsPage() {
 
   return (
     <JobsCalendar
+      inAppBar
       view={view}
       onViewChange={setView}
       tab={tab}

@@ -130,13 +130,15 @@ export function AppointmentsWeekGrid({
     <Box
       sx={{
         overflow: 'auto',
-        maxHeight: 'calc(100vh - 196px)',
+        // What is above the grid is only the app bar: its controls are in it, so the week takes the rest of the window.
+        maxHeight: 'calc(100vh - 132px)',
         border: tableBorder,
         borderRadius: '12px',
         backgroundColor: 'background.paper',
       }}
     >
-      <Box sx={{ display: 'flex', minWidth: TIME_COLUMN_WIDTH + DAY_COLUMN_MIN_WIDTH * 7 }}>
+      {/* The row of days stays at the top while the week is scrolled, above the cards (z-index 1) and the time column (3). */}
+      <Box sx={{ display: 'flex', minWidth: TIME_COLUMN_WIDTH + DAY_COLUMN_MIN_WIDTH * 7, position: 'sticky', top: 0, zIndex: 5 }}>
         <Box
           sx={{
             width: TIME_COLUMN_WIDTH,

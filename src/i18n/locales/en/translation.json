@@ -53,10 +53,74 @@
     "page": "Page {{page}}",
     "currentPage": "Page {{page}}, current page"
   },
+  "filters": {
+    "searchClear": "Clear search",
+    "filterBy": "Filter: {{column}}",
+    "reset": "Reset",
+    "clearAll": "Clear all",
+    "found": "Found: {{count}}",
+    "andMore": "{{first}} +{{count}}",
+    "removeChip": "Remove filter: {{name}}",
+    "chipValue": "{{name}}: {{value}}",
+    "rangeFrom": "from {{date}}",
+    "rangeTo": "to {{date}}",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "customRange": "Custom range",
+    "presets": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "last7": "Last 7 days",
+      "last30": "Last 30 days",
+      "thisMonth": "This month",
+      "lastMonth": "Last month"
+    }
+  },
   "workOrders": {
     "title": "Work orders",
     "newWorkOrder": "New work order",
     "noWorkOrders": "No work orders yet.",
+    "noMatch": "No work orders match these filters.",
+    "view": {
+      "label": "Page view",
+      "list": "List",
+      "board": "Board"
+    },
+    "board": {
+      "boardAria": "Work order board by status",
+      "columnAria": "{{name}}, orders: {{count}}",
+      "number": "No. {{number}}",
+      "empty": "No orders",
+      "dropHere": "Move here",
+      "dropClose": "Close the order",
+      "archived": "Archived status",
+      "shownOf": "Showing {{shown}} of {{total}}",
+      "openInList": "See all in list",
+      "noVehicle": "No vehicle",
+      "openedAt": "Opened {{date}}",
+      "closedAt": "Closed {{date}}",
+      "closedBy": "Closed by {{name}}",
+      "cardMenuAria": "Actions for order No. {{number}}",
+      "menuOpen": "Open order",
+      "menuMoveTo": "Move to status",
+      "moveError": "Failed to move the work order.",
+      "closeConfirmTitle": "Close order No. {{number}}?",
+      "dragInstructions": "To move an order to another status: press Space, choose the column with the left and right arrow keys, and press Space again. Esc cancels.",
+      "announce": {
+        "pickedUp": "Order No. {{number}} picked up.",
+        "over": "Column \"{{name}}\".",
+        "dropped": "Order No. {{number}} moved to \"{{name}}\".",
+        "left": "Order No. {{number}} left where it was.",
+        "cancelled": "Move cancelled."
+      }
+    },
+    "filters": {
+      "searchPlaceholder": "Number, customer, vehicle, plate, VIN",
+      "searchAria": "Search work orders",
+      "statusChip": "Phase: {{value}}",
+      "openedChip": "Opened: {{value}}",
+      "closedChip": "Closed: {{value}}"
+    },
     "table": {
       "orderNumber": "Order #",
       "phase": "Phase",
@@ -99,7 +163,7 @@
     "closeError": "Failed to close the work order.",
     "closeNeedsValidData": "Fill in the required fields to close the work order.",
     "reopenOrder": "Return to work",
-    "reopenSuccess": "Work order returned to work.",
+    "reopenSuccess": "Work order returned to work: \"{{phase}}\".",
     "reopenError": "Failed to return the work order to work.",
     "reopenConfirmTitle": "Return the work order to work?",
     "reopenConfirmMessage": "The work order can be edited again.",
@@ -528,6 +592,7 @@
       "week": "Week",
       "today": "Today",
       "pickDateAria": "Choose date",
+      "pickWeekAria": "Choose week",
       "prevDayAria": "Previous day",
       "nextDayAria": "Next day",
       "prevWeekAria": "Previous week",
@@ -639,6 +704,7 @@
     },
     "prevWeekAria": "Previous week",
     "nextWeekAria": "Next week",
+    "pickWeekAria": "Choose week",
     "scheduleAppointment": "Schedule appointment",
     "status": {
       "unconfirmed": "Unconfirmed",

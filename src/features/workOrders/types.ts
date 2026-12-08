@@ -1,4 +1,5 @@
 import type { EstimateType } from '../../api/estimateMasterListApi'
+import type { PhaseSystemType } from '../../api/phasesApi'
 import type { DiscountType } from '../../app/shop/shopApi'
 import type { Customer } from '../customers/types'
 import type { Vehicle } from '../vehicles/types'
@@ -159,6 +160,32 @@ export interface WorkOrderPage {
   /** The page actually returned (1-based); the server moves a request past the last page back to the last page. */
   page: number
   pageSize: number
+}
+
+export interface WorkOrderBoardColumn {
+  phaseId: string
+  phaseName: string
+  systemType: PhaseSystemType
+  /** The phase was deleted: it still holds the orders it had, but nothing can be moved into it. */
+  isDeleted: boolean
+  /** Every order the filter leaves in the phase; `items` holds only the first `columnLimit` of them. */
+  totalCount: number
+  items: WorkOrder[]
+}
+
+export interface WorkOrderBoard {
+  columns: WorkOrderBoardColumn[]
+  columnLimit: number
+}
+
+/** What the list narrows to. The dates are UTC instants of a half-open range [from, to). */
+export interface WorkOrderListFilters {
+  search?: string
+  phaseIds?: string[]
+  openedFrom?: string
+  openedTo?: string
+  closedFrom?: string
+  closedTo?: string
 }
 
 export interface WorkOrderSummary {

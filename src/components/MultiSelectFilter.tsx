@@ -120,6 +120,8 @@ export function MultiSelectFilter({
       slotProps={{
         listbox: {
           sx: {
+            // Tighter sides, so the longest option ("Не подтверждён") stays on one line in a field this narrow.
+            '& .MuiAutocomplete-option': { px: 1.5 },
             '& .MuiAutocomplete-option[aria-selected="true"]': {
               color: 'primary.dark',
               fontWeight: 600,

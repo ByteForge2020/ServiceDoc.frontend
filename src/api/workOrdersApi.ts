@@ -3,6 +3,8 @@ import type {
   CreateWorkOrderRequest,
   UpdateWorkOrderRequest,
   WorkOrder,
+  WorkOrderBoard,
+  WorkOrderListFilters,
   WorkOrderPage,
   WorkOrderSummary,
 } from '../features/workOrders/types'
@@ -10,8 +12,20 @@ import type {
 const BASE_PATH = '/api/v1/general/workorders'
 
 export const workOrdersApi = {
-  getPage(page: number, pageSize: number) {
-    return apiClient.get<WorkOrderPage>(BASE_PATH, { params: { page, pageSize } }).then((res) => res.data)
+  getPage(page: number, pageSize: number, filters: WorkOrderListFilters = {}) {
+    return apiClient
+      .get<WorkOrderPage>(BASE_PATH, {
+        params: { page, pageSize, ...filters },
+        // The server reads a list as repeated names (phaseIds=a&phaseIds=b), not axios's phaseIds[]=a.
+        paramsSerializer: { indexes: null },
+      })
+      .then((res) => res.data)
+  },
+
+  getBoard(filters: WorkOrderListFilters = {}) {
+    return apiClient
+      .get<WorkOrderBoard>(`${BASE_PATH}/board`, { params: filters, paramsSerializer: { indexes: null } })
+      .then((res) => res.data)
   },
 
   getRecent(take = 6) {
@@ -36,6 +50,11 @@ export const workOrdersApi = {
 
   update(id: string, request: UpdateWorkOrderRequest) {
     return apiClient.put<WorkOrder>(`${BASE_PATH}/${id}`, request).then((res) => res.data)
+  },
+
+  /** Moves the order to another phase and nothing else; moving it to "Closed Order" closes it. */
+  changePhase(id: string, phaseId: string) {
+    return apiClient.put<WorkOrder>(`${BASE_PATH}/${id}/phase`, { phaseId }).then((res) => res.data)
   },
 
   reopen(id: string) {

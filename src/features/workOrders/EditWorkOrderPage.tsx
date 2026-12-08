@@ -5,7 +5,6 @@ import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
-import { useShopSettingsQuery } from '../../app/shop/queries'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
@@ -13,12 +12,8 @@ import { usePhasesQuery } from '../settings/phases/queries'
 import { WorkOrderFormLayout } from './components/WorkOrderFormLayout'
 import { downloadBlob } from '../../utils/downloadBlob'
 import { formatShopDateTime } from '../../utils/formatShopDateTime'
-import {
-  useDownloadWorkOrderPdfMutation,
-  useReopenWorkOrderMutation,
-  useUpdateWorkOrderMutation,
-  useWorkOrderQuery,
-} from './queries'
+import { useDownloadWorkOrderPdfMutation, useUpdateWorkOrderMutation, useWorkOrderQuery } from './queries'
+import { useReopenWorkOrder } from './useReopenWorkOrder'
 import {
   EMPTY_CUSTOMER,
   EMPTY_VEHICLE,
@@ -44,9 +39,8 @@ export function EditWorkOrderPage() {
   const { data: workOrder, isPending: isLoadingWorkOrder } = useWorkOrderQuery(id)
   const confirm = useConfirm()
   const zone = useShopTimeZone()
-  const { data: shopSettings, refetch: refetchShopSettings } = useShopSettingsQuery()
   const mutation = useUpdateWorkOrderMutation(id ?? '')
-  const reopenMutation = useReopenWorkOrderMutation(id ?? '')
+  const { reopen, isReopening } = useReopenWorkOrder()
   const pdfMutation = useDownloadWorkOrderPdfMutation(id ?? '')
   const { data: phases = [] } = usePhasesQuery()
   const closedPhaseId = phases.find((phase) => phase.systemType === 'Closed')?.id
@@ -161,7 +155,6 @@ export function EditWorkOrderPage() {
       title: t('workOrderForm.closeConfirmTitle'),
       message: t('workOrderForm.closeConfirmMessage'),
       confirmLabel: t('workOrderForm.closeOrder'),
-      destructive: true,
     })
 
     if (confirmed) {
@@ -169,37 +162,11 @@ export function EditWorkOrderPage() {
     }
   }
 
-  // Back to the phase it was in when it was closed; the reopened order refills the form and unlocks it. An open order follows
-  // the shop's current tax rate, so the user is told before it happens when that rate differs from the order's.
-  async function handleReopen() {
-    if (!workOrder) {
-      return
+  // Back to the phase it was in when it was closed; the reopened order refills the form and unlocks it.
+  function handleReopen() {
+    if (workOrder) {
+      void reopen(workOrder)
     }
-
-    // Read afresh: this is the rate the order takes, and someone may have changed it since this page loaded.
-    const fresh = (await refetchShopSettings()).data ?? shopSettings
-    const shopRate = fresh?.priceIncludesTax ? (fresh.taxPercent ?? null) : null
-    const formatRate = (rate: number | null) => (rate === null ? t('workOrderForm.reopenNoTax') : `${rate}%`)
-    const lines = [t('workOrderForm.reopenConfirmMessage')]
-
-    if (fresh && shopRate !== workOrder.taxPercent) {
-      lines.push(t('workOrderForm.reopenTaxChange', { from: formatRate(workOrder.taxPercent), to: formatRate(shopRate) }))
-    }
-
-    const confirmed = await confirm({
-      title: t('workOrderForm.reopenConfirmTitle'),
-      message: lines.join('\n\n'),
-      confirmLabel: t('workOrderForm.reopenOrder'),
-    })
-
-    if (!confirmed) {
-      return
-    }
-
-    reopenMutation.mutate(undefined, {
-      onSuccess: () => toasters.success(t('workOrderForm.reopenSuccess')),
-      onError: (error) => toasters.error(extractErrorMessage(error, t('workOrderForm.reopenError'))),
-    })
   }
 
   // The PDF is rendered by the backend from the saved order, so unsaved form edits are not included.
@@ -250,7 +217,7 @@ export function EditWorkOrderPage() {
       readOnly={workOrder.isClosed}
       onCloseOrder={handleCloseOrder}
       onReopen={handleReopen}
-      reopening={reopenMutation.isPending}
+      reopening={isReopening}
       onPrintPdf={handlePrintPdf}
       printingPdf={pdfMutation.isPending}
     />

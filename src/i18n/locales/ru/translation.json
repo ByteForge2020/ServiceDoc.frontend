@@ -53,10 +53,74 @@
     "page": "Страница {{page}}",
     "currentPage": "Страница {{page}}, текущая"
   },
+  "filters": {
+    "searchClear": "Очистить поиск",
+    "filterBy": "Фильтр: {{column}}",
+    "reset": "Сбросить",
+    "clearAll": "Сбросить всё",
+    "found": "Найдено: {{count}}",
+    "andMore": "{{first}} +{{count}}",
+    "removeChip": "Убрать фильтр: {{name}}",
+    "chipValue": "{{name}}: {{value}}",
+    "rangeFrom": "с {{date}}",
+    "rangeTo": "по {{date}}",
+    "dateFrom": "С",
+    "dateTo": "По",
+    "customRange": "Свой период",
+    "presets": {
+      "today": "Сегодня",
+      "yesterday": "Вчера",
+      "last7": "Последние 7 дней",
+      "last30": "Последние 30 дней",
+      "thisMonth": "Этот месяц",
+      "lastMonth": "Прошлый месяц"
+    }
+  },
   "workOrders": {
     "title": "Заказ-наряды",
     "newWorkOrder": "Новый заказ-наряд",
     "noWorkOrders": "Заказ-нарядов пока нет.",
+    "noMatch": "Заказ-нарядов по этим условиям нет.",
+    "view": {
+      "label": "Вид страницы",
+      "list": "Список",
+      "board": "Доска"
+    },
+    "board": {
+      "boardAria": "Доска заказ-нарядов по статусам",
+      "columnAria": "{{name}}, заказов: {{count}}",
+      "number": "№ {{number}}",
+      "empty": "Нет заказов",
+      "dropHere": "Перенести сюда",
+      "dropClose": "Закрыть заказ",
+      "archived": "Архивный статус",
+      "shownOf": "Показано {{shown}} из {{total}}",
+      "openInList": "Все в списке",
+      "noVehicle": "Автомобиль не указан",
+      "openedAt": "Открыт {{date}}",
+      "closedAt": "Закрыт {{date}}",
+      "closedBy": "Закрыл {{name}}",
+      "cardMenuAria": "Действия с заказом № {{number}}",
+      "menuOpen": "Открыть заказ",
+      "menuMoveTo": "Перенести в статус",
+      "moveError": "Не удалось перенести заказ-наряд.",
+      "closeConfirmTitle": "Закрыть заказ № {{number}}?",
+      "dragInstructions": "Чтобы перенести заказ в другой статус: нажмите пробел, стрелками влево и вправо выберите колонку и снова нажмите пробел. Esc — отмена.",
+      "announce": {
+        "pickedUp": "Заказ № {{number}} взят.",
+        "over": "Колонка «{{name}}».",
+        "dropped": "Заказ № {{number}} перенесён в «{{name}}».",
+        "left": "Заказ № {{number}} оставлен на месте.",
+        "cancelled": "Перенос отменён."
+      }
+    },
+    "filters": {
+      "searchPlaceholder": "Номер, клиент, авто, госномер, VIN",
+      "searchAria": "Поиск заказ-нарядов",
+      "statusChip": "Статус: {{value}}",
+      "openedChip": "Открыт: {{value}}",
+      "closedChip": "Закрыт: {{value}}"
+    },
     "table": {
       "orderNumber": "№ заказа",
       "phase": "Статус",
@@ -99,7 +163,7 @@
     "closeError": "Не удалось закрыть заказ-наряд.",
     "closeNeedsValidData": "Заполните обязательные поля, чтобы закрыть заказ-наряд.",
     "reopenOrder": "Вернуть в работу",
-    "reopenSuccess": "Заказ-наряд возвращён в работу.",
+    "reopenSuccess": "Заказ-наряд возвращён в работу: «{{phase}}».",
     "reopenError": "Не удалось вернуть заказ-наряд в работу.",
     "reopenConfirmTitle": "Вернуть заказ-наряд в работу?",
     "reopenConfirmMessage": "Заказ-наряд снова можно будет редактировать.",
@@ -530,6 +594,7 @@
       "week": "Неделя",
       "today": "Сегодня",
       "pickDateAria": "Выбрать дату",
+      "pickWeekAria": "Выбрать неделю",
       "prevDayAria": "Предыдущий день",
       "nextDayAria": "Следующий день",
       "prevWeekAria": "Предыдущая неделя",
@@ -641,6 +706,7 @@
     },
     "prevWeekAria": "Предыдущая неделя",
     "nextWeekAria": "Следующая неделя",
+    "pickWeekAria": "Выбрать неделю",
     "scheduleAppointment": "Записать клиента",
     "status": {
       "unconfirmed": "Не подтверждён",

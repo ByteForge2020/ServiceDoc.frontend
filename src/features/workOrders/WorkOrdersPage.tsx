@@ -1,38 +1,62 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
+import CloseIcon from '@mui/icons-material/Close'
+import SearchIcon from '@mui/icons-material/Search'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Paper from '@mui/material/Paper'
+import IconButton from '@mui/material/IconButton'
+import InputAdornment from '@mui/material/InputAdornment'
 import Stack from '@mui/material/Stack'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableContainer from '@mui/material/TableContainer'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
-import Typography from '@mui/material/Typography'
+import TextField from '@mui/material/TextField'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useShopSettingsQuery } from '../../app/shop/queries'
-import { NewWorkOrderDialog } from './components/NewWorkOrderDialog'
-import { WorkOrderRow } from './components/WorkOrderRow'
+import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
+import { AppBarActions } from '../../components/layout/AppBarActions'
 import { Pagination } from '../../components/Pagination'
-import { useWorkOrdersPageQuery } from './queries'
+import { usePhasesQuery } from '../settings/phases/queries'
+import { BoardFilters } from './board/BoardFilters'
+import { BoardSkeleton } from './board/BoardSkeleton'
+import { WorkOrdersBoard } from './board/WorkOrdersBoard'
+import { ActiveFilterChips } from './components/ActiveFilterChips'
+import { NewWorkOrderDialog } from './components/NewWorkOrderDialog'
+import { ViewToggle } from './components/ViewToggle'
+import { WorkOrdersTable } from './components/WorkOrdersTable'
+import { useWorkOrdersBoardQuery, useWorkOrdersPageQuery } from './queries'
+import { useWorkOrderFilters } from './useWorkOrderFilters'
+import { hasActiveFilters, toListFilters } from './workOrderFilters'
 
 const PAGE_SIZE = 9
 
 export function WorkOrdersPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [requestedPage, setRequestedPage] = useState(1)
-  const { data, isPending } = useWorkOrdersPageQuery(requestedPage, PAGE_SIZE)
+  const zone = useShopTimeZone()
+  const { filters, searchText, setSearchText, update, clearAll, view, setView } = useWorkOrderFilters()
+  const { data: phases = [] } = usePhasesQuery()
   const { data: shopSettings, refetch: refetchShopSettings } = useShopSettingsQuery()
   const [numberDialogOpen, setNumberDialogOpen] = useState(false)
-  const workOrders = data?.items
+  const boardView = view === 'board'
+
+  // The dates are the shop's days, so both views wait for the shop's time zone before asking.
+  const listFilters = useMemo(() => toListFilters(filters, zone), [filters, zone])
+  const filterKey = JSON.stringify(listFilters)
+  // A different filter starts again from the first page: the page it was on may not exist in the new result.
+  const [pageState, setPageState] = useState({ page: 1, filterKey })
+  const requestedPage = pageState.filterKey === filterKey ? pageState.page : 1
+  const ready = shopSettings !== undefined
+
+  // Only the view on screen asks the server; the other one waits until it is chosen.
+  const list = useWorkOrdersPageQuery(requestedPage, PAGE_SIZE, listFilters, ready && !boardView)
+  const board = useWorkOrdersBoardQuery(listFilters, ready && boardView)
+  const filtered = hasActiveFilters(filters)
   // The server returns the last page when asked for one past the end (e.g. after the last order of it was deleted),
   // so the page shown comes from the response, not from the request.
-  const currentPage = data?.page ?? requestedPage
+  const currentPage = list.data?.page ?? requestedPage
+  const totalCount = boardView
+    ? board.data?.columns.reduce((sum, column) => sum + column.totalCount, 0)
+    : list.data?.totalCount
 
   // Automatic numbering on: straight to the order form, which shows the number to come. Off: the number is asked for first.
   // The setting is read afresh, since someone else may have switched it since this page loaded.
@@ -46,10 +70,62 @@ export function WorkOrdersPage() {
     }
   }
 
+  // The lane's own list: the board shows only the first cards of a long lane.
+  function showPhaseInList(phaseId: string) {
+    update({ phaseIds: [phaseId] })
+    setView('list')
+  }
+
   return (
     <Stack spacing={3}>
-      {/* The page is named by the app bar, so the actions sit alone at the right. */}
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+      <AppBarActions>
+        <ViewToggle value={view} onChange={setView} />
+      </AppBarActions>
+
+      {/* The page is named by the app bar, which also holds the view switch, so one row holds everything above the table
+          or board: the search, what is filtering it (with the count) and the page's action. */}
+      <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+        <TextField
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
+          placeholder={t('workOrders.filters.searchPlaceholder')}
+          sx={{ flex: '0 1 420px', minWidth: 240 }}
+          slotProps={{
+            htmlInput: { 'aria-label': t('workOrders.filters.searchAria') },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                </InputAdornment>
+              ),
+              endAdornment: searchText ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" edge="end" aria-label={t('filters.searchClear')} onClick={() => setSearchText('')}>
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : undefined,
+            },
+          }}
+        />
+        {boardView ? (
+          <BoardFilters
+            filters={filters}
+            phases={phases}
+            zone={zone}
+            onChange={update}
+            onClearAll={clearAll}
+            totalCount={totalCount}
+          />
+        ) : (
+          <ActiveFilterChips
+            filters={filters}
+            phases={phases}
+            onChange={update}
+            onClearAll={clearAll}
+            totalCount={totalCount}
+          />
+        )}
         <Button variant="contained" startIcon={<AddIcon />} onClick={handleNewWorkOrder} disabled={!shopSettings}>
           {t('workOrders.newWorkOrder')}
         </Button>
@@ -57,47 +133,43 @@ export function WorkOrdersPage() {
 
       {numberDialogOpen && <NewWorkOrderDialog onClose={() => setNumberDialogOpen(false)} />}
 
-      {isPending && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-          <CircularProgress />
-        </Box>
-      )}
+      {boardView ? (
+        board.data ? (
+          <WorkOrdersBoard board={board.data} stale={board.isPlaceholderData} onShowInList={showPhaseInList} />
+        ) : (
+          <BoardSkeleton />
+        )
+      ) : (
+        <>
+          {list.isPending && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <CircularProgress />
+            </Box>
+          )}
 
-      {workOrders && (
-        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '12px' }}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ width: 48 }} />
-                <TableCell>{t('workOrders.table.orderNumber')}</TableCell>
-                <TableCell>{t('workOrders.table.phase')}</TableCell>
-                <TableCell>{t('workOrders.table.customer')}</TableCell>
-                <TableCell>{t('workOrders.table.vehicle')}</TableCell>
-                <TableCell>{t('workOrders.table.notes')}</TableCell>
-                <TableCell>{t('workOrders.table.opened')}</TableCell>
-                <TableCell>{t('workOrders.table.closed')}</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {workOrders.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={8} align="center">
-                    <Typography variant="body2" sx={{ color: 'text.secondary', py: 2 }}>
-                      {t('workOrders.noWorkOrders')}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              )}
-              {workOrders.map((workOrder) => (
-                <WorkOrderRow key={workOrder.id} workOrder={workOrder} />
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+          {list.data && (
+            <WorkOrdersTable
+              workOrders={list.data.items}
+              pageSize={PAGE_SIZE}
+              filters={filters}
+              phases={phases}
+              zone={zone}
+              onFiltersChange={update}
+              onClearAll={clearAll}
+              stale={list.isPlaceholderData}
+              filtered={filtered}
+            />
+          )}
 
-      {data && (
-        <Pagination page={currentPage} totalCount={data.totalCount} pageSize={PAGE_SIZE} onChange={setRequestedPage} />
+          {list.data && (
+            <Pagination
+              page={currentPage}
+              totalCount={list.data.totalCount}
+              pageSize={PAGE_SIZE}
+              onChange={(page) => setPageState({ page, filterKey })}
+            />
+          )}
+        </>
       )}
     </Stack>
   )

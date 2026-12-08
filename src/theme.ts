@@ -33,6 +33,9 @@ const buttonBorder = '#d0d5dd'
 // The frame of a table or calendar grid and the line under its header: one border, so they always match.
 export const tableBorder = '1px solid #d4d4d8'
 
+// The lanes of the work order board: a step darker than the page, so the white cards stand out on them.
+export const boardLane = slate[100]
+
 // Destructive actions: a muted red. 600 is the face and the text colour (white on it, and it on white, both 4.6:1).
 const red = {
   800: '#a23535',
@@ -258,6 +261,13 @@ export const theme = createTheme({
           { props: { variant, size: 'large' as const }, style: { height: 48, padding: '0 24px', fontSize: 15, borderRadius: 14 } },
         ]),
 
+        // A small text button (an inline "Clear all" in a toolbar) is as high as the other small buttons, so it never makes
+        // the row it stands in taller than the 40px fields and buttons beside it.
+        {
+          props: { variant: 'text', size: 'small' },
+          style: { height: 32, padding: '0 12px', fontSize: 13, borderRadius: 10 },
+        },
+
         // Primary: a solid blue face (white text 5.2:1) that darkens on hover and press.
         {
           props: { variant: 'contained', color: 'primary' },
@@ -299,6 +309,17 @@ export const theme = createTheme({
           },
         },
       ],
+    },
+    // Icon buttons (table-header filters, row actions): the same branded focus ring as the buttons, for keyboard users.
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          '&:focus-visible': {
+            outline: `2px solid ${blue[600]}`,
+            outlineOffset: 2,
+          },
+        },
+      },
     },
     // A segmented control is one piece: no shadows or press effect on its buttons.
     MuiButtonGroup: {
@@ -361,6 +382,10 @@ export const theme = createTheme({
     MuiToggleButton: {
       styleOverrides: {
         root: {
+          // As tall as the inputs and buttons it stands beside (small: the small button).
+          height: 40,
+          padding: '0 12px',
+          '&.MuiToggleButton-sizeSmall': { height: 32 },
           textTransform: 'none',
           fontWeight: 600,
           fontSize: 13,
@@ -502,6 +527,35 @@ export const theme = createTheme({
           borderRadius: 6,
         },
       },
+      variants: [
+        // A filter pill (`FilterChip`, a medium outlined chip): a white face with a soft border; once something is picked it
+        // is tinted blue. Small outlined chips are plain tags and keep MUI's look.
+        {
+          props: { variant: 'outlined', color: 'default', size: 'medium' },
+          style: {
+            height: 32,
+            borderRadius: 10,
+            color: slate[900],
+            backgroundColor: '#ffffff',
+            borderColor: buttonBorder,
+            '&:hover, &:focus-visible': { backgroundColor: slate[100], borderColor: slate[400] },
+            '&:focus-visible': { outline: `2px solid ${blue[600]}`, outlineOffset: 2 },
+          },
+        },
+        {
+          props: { variant: 'outlined', color: 'primary', size: 'medium' },
+          style: {
+            height: 32,
+            borderRadius: 10,
+            color: blue[700],
+            backgroundColor: alpha(blue[600], 0.08),
+            borderColor: alpha(blue[600], 0.4),
+            '&:hover, &:focus-visible': { backgroundColor: alpha(blue[600], 0.14) },
+            '&:focus-visible': { outline: `2px solid ${blue[600]}`, outlineOffset: 2 },
+            '& .MuiChip-deleteIcon': { color: blue[700], opacity: 0.7, '&:hover': { color: blue[800], opacity: 1 } },
+          },
+        },
+      ],
     },
     MuiAppBar: {
       styleOverrides: {

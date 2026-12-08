@@ -333,7 +333,8 @@ export function ResourceWeekGrid({
   visibleRows,
   entries,
   defaultRowId,
-  maxHeight = 'calc(100vh - 340px)',
+  // The screen's own page: what is above the grid (app bar with the date bar, tabs, filter) leaves the rest of the window.
+  maxHeight = 'calc(100vh - 276px)',
   addActions,
   entryLabels,
   onShiftWeek,

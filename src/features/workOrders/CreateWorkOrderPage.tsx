@@ -113,7 +113,6 @@ export function CreateWorkOrderPage() {
       title: t('workOrderForm.closeConfirmTitle'),
       message: t('workOrderForm.closeConfirmMessage'),
       confirmLabel: t('workOrderForm.closeOrder'),
-      destructive: true,
     })
 
     if (confirmed) {

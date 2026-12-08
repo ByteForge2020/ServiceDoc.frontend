@@ -15,7 +15,8 @@ import Typography from '@mui/material/Typography'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { DateNavButton } from '../../../components/DateNavButton'
-import { formatWeekRangeLabel, mondayOfWeek } from '../../appointments/weekUtils'
+import { AppBarActions } from '../../../components/layout/AppBarActions'
+import { formatWeekRangeCompact, mondayOfWeek } from '../../appointments/weekUtils'
 import { entryFaceSx } from '../entryAppearance'
 import { EntryNavigationContext } from '../entryNavigation'
 import { useShopNow } from '../useShopNow'
@@ -53,6 +54,8 @@ interface JobsCalendarProps extends CalendarTabProps {
   /** When given together with `onTabChange`, the tab is kept by the caller (e.g. remembered); otherwise it is local. */
   tab?: CalendarTabKey
   onTabChange?: (tab: CalendarTabKey) => void
+  /** The date bar and the view switch go into the app bar (the screen's own page); in a dialog they stay above the calendar. */
+  inAppBar?: boolean
 }
 
 /** The calendar shared by the Jobs screen and the dialogs opened from a work order: date, tabs and content. */
@@ -65,6 +68,7 @@ export function JobsCalendar({
   onViewChange,
   tab: controlledTab,
   onTabChange,
+  inAppBar = false,
   ...tabProps
 }: JobsCalendarProps) {
   const { t } = useTranslation()
@@ -87,64 +91,66 @@ export function JobsCalendar({
     onSelectedDateChange(DateTime.fromISO(selectedDate, { zone: 'utc' }).plus(step).toISODate()!)
   }
 
+  const navigation = (
+    <Stack direction="row" sx={{ alignItems: 'center', flexWrap: inAppBar ? 'nowrap' : 'wrap', columnGap: 2, rowGap: 1 }}>
+      {!inAppBar && heading}
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <IconButton onClick={() => handleStep(-1)} aria-label={t(isWeek ? 'jobs.view.prevWeekAria' : 'jobs.view.prevDayAria')}>
+          <ChevronLeftIcon />
+        </IconButton>
+        <IconButton onClick={() => handleStep(1)} aria-label={t(isWeek ? 'jobs.view.nextWeekAria' : 'jobs.view.nextDayAria')}>
+          <ChevronRightIcon />
+        </IconButton>
+      </Stack>
+      <Button variant="outlined" onClick={() => onSelectedDateChange(todayIso)}>
+        {t('jobs.view.today')}
+      </Button>
+      {/* The same button in both views, one width: the week view shows the range of the week the chosen day is in, and picking
+          a day moves to its week. The day stays the chosen one when the view is switched back. */}
+      <DateNavButton
+        value={DateTime.fromISO(selectedDate, { zone: 'utc' })}
+        onChange={(value) => onSelectedDateChange(value.toISODate()!)}
+        ariaLabel={t(isWeek ? 'jobs.view.pickWeekAria' : 'jobs.view.pickDateAria')}
+        label={isWeek ? formatWeekRangeCompact(mondayOfWeek(DateTime.fromISO(selectedDate)).toISODate()!) : undefined}
+      />
+    </Stack>
+  )
+
+  // A segmented choice between two views, not two actions: the chosen one is tinted.
+  const viewSwitch = onViewChange && (
+    <ToggleButtonGroup
+      exclusive
+      value={view}
+      // Clicking the chosen view reports null: it stays as it is.
+      onChange={(_event, value: CalendarView | null) => {
+        if (value) {
+          onViewChange(value)
+        }
+      }}
+      aria-label={t('jobs.view.label')}
+    >
+      {CALENDAR_VIEWS.map((option) => (
+        <ToggleButton key={option} value={option} sx={{ px: 2 }}>
+          {t(`jobs.view.${option}`)}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  )
+
   return (
     <Stack spacing={3}>
-      {/* The same bar as the appointments week: steps, "Today" and the period; the view choice sits apart, at the right. */}
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 2 }}>
-        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
-          {heading}
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <IconButton
-              onClick={() => handleStep(-1)}
-              aria-label={t(isWeek ? 'jobs.view.prevWeekAria' : 'jobs.view.prevDayAria')}
-            >
-              <ChevronLeftIcon />
-            </IconButton>
-            <IconButton
-              onClick={() => handleStep(1)}
-              aria-label={t(isWeek ? 'jobs.view.nextWeekAria' : 'jobs.view.nextDayAria')}
-            >
-              <ChevronRightIcon />
-            </IconButton>
-          </Stack>
-          <Button variant="outlined" onClick={() => onSelectedDateChange(todayIso)}>
-            {t('jobs.view.today')}
-          </Button>
-          {/* The week is stepped with the arrows, so its range stands where the date button is in the day view. */}
-          {isWeek ? (
-            <Typography variant="h5" component="span">
-              {formatWeekRangeLabel(mondayOfWeek(DateTime.fromISO(selectedDate)).toISODate()!)}
-            </Typography>
-          ) : (
-            <DateNavButton
-              value={DateTime.fromISO(selectedDate, { zone: 'utc' })}
-              onChange={(value) => onSelectedDateChange(value.toISODate()!)}
-              ariaLabel={t('jobs.view.pickDateAria')}
-            />
-          )}
+      {inAppBar ? (
+        <>
+          <AppBarActions placement="start">{navigation}</AppBarActions>
+          <AppBarActions>{viewSwitch}</AppBarActions>
+        </>
+      ) : (
+        // The same bar as the appointments week: steps, "Today" and the period; the view choice sits apart, at the right.
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 2 }}>
+          {navigation}
+          {viewSwitch}
         </Stack>
-
-        {onViewChange && (
-          // A segmented choice between two views, not two actions: the chosen one is tinted.
-          <ToggleButtonGroup
-            exclusive
-            value={view}
-            // Clicking the chosen view reports null: it stays as it is.
-            onChange={(_event, value: CalendarView | null) => {
-              if (value) {
-                onViewChange(value)
-              }
-            }}
-            aria-label={t('jobs.view.label')}
-          >
-            {CALENDAR_VIEWS.map((option) => (
-              <ToggleButton key={option} value={option} sx={{ height: 40, px: 2 }}>
-                {t(`jobs.view.${option}`)}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        )}
-      </Stack>
+      )}
 
       {/* The underline runs the whole width of the bar, with the legend at its end. */}
       <Stack

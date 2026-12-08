@@ -20,6 +20,7 @@ import { JobsCalendarDialog, type JobsCalendarDialogTarget } from '../../jobs/co
 import { useDeleteJobMutation } from '../../jobs/queries'
 import { slotErrorMessage } from '../../jobs/slotErrorMessage'
 import { useDeleteServiceBayBookingMutation } from '../../serviceBayBookings/queries'
+import { ROW_HEIGHT } from '../tableLayout'
 import type { JobSummary, ServiceBayBookingSummary, WorkOrder } from '../types'
 import { WorkOrderBookingTile } from './WorkOrderBookingTile'
 import { WorkOrderJobTile } from './WorkOrderJobTile'
@@ -104,7 +105,7 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
 
   return (
     <>
-      <TableRow hover onClick={() => navigate(`/orders/${workOrder.id}`)} sx={{ cursor: 'pointer' }}>
+      <TableRow hover onClick={() => navigate(`/orders/${workOrder.id}`)} sx={{ cursor: 'pointer', height: ROW_HEIGHT }}>
         <TableCell sx={{ width: 48 }}>
           <IconButton
             size="small"
