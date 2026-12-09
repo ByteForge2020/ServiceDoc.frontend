@@ -55,7 +55,6 @@
   },
   "filters": {
     "searchClear": "Clear search",
-    "filterBy": "Filter: {{column}}",
     "reset": "Reset",
     "clearAll": "Clear all",
     "found": "Found: {{count}}",
@@ -90,9 +89,6 @@
       "boardAria": "Work order board by status",
       "columnAria": "{{name}}, orders: {{count}}",
       "number": "No. {{number}}",
-      "empty": "No orders",
-      "dropHere": "Move here",
-      "dropClose": "Close the order",
       "archived": "Archived status",
       "shownOf": "Showing {{shown}} of {{total}}",
       "openInList": "See all in list",
@@ -116,10 +112,7 @@
     },
     "filters": {
       "searchPlaceholder": "Number, customer, vehicle, plate, VIN",
-      "searchAria": "Search work orders",
-      "statusChip": "Phase: {{value}}",
-      "openedChip": "Opened: {{value}}",
-      "closedChip": "Closed: {{value}}"
+      "searchAria": "Search work orders"
     },
     "table": {
       "orderNumber": "Order #",
@@ -135,6 +128,7 @@
     "jobsTable": {
       "addJob": "Add job for an employee",
       "bookServiceBay": "Book service bay",
+      "nothingScheduled": "No jobs or bookings were scheduled",
       "description": "Job description",
       "assigned": "Assigned",
       "scheduled": "Scheduled",

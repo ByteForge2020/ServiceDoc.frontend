@@ -55,7 +55,6 @@
   },
   "filters": {
     "searchClear": "Очистить поиск",
-    "filterBy": "Фильтр: {{column}}",
     "reset": "Сбросить",
     "clearAll": "Сбросить всё",
     "found": "Найдено: {{count}}",
@@ -90,14 +89,11 @@
       "boardAria": "Доска заказ-нарядов по статусам",
       "columnAria": "{{name}}, заказов: {{count}}",
       "number": "№ {{number}}",
-      "empty": "Нет заказов",
-      "dropHere": "Перенести сюда",
-      "dropClose": "Закрыть заказ",
       "archived": "Архивный статус",
       "shownOf": "Показано {{shown}} из {{total}}",
       "openInList": "Все в списке",
       "noVehicle": "Автомобиль не указан",
-      "openedAt": "Открыт {{date}}",
+      "openedAt": "Создан {{date}}",
       "closedAt": "Закрыт {{date}}",
       "closedBy": "Закрыл {{name}}",
       "cardMenuAria": "Действия с заказом № {{number}}",
@@ -116,10 +112,7 @@
     },
     "filters": {
       "searchPlaceholder": "Номер, клиент, авто, госномер, VIN",
-      "searchAria": "Поиск заказ-нарядов",
-      "statusChip": "Статус: {{value}}",
-      "openedChip": "Открыт: {{value}}",
-      "closedChip": "Закрыт: {{value}}"
+      "searchAria": "Поиск заказ-нарядов"
     },
     "table": {
       "orderNumber": "№ заказа",
@@ -127,7 +120,7 @@
       "customer": "Клиент",
       "vehicle": "Автомобиль",
       "notes": "Примечания",
-      "opened": "Открыт",
+      "opened": "Создан",
       "closed": "Закрыт",
       "expandAria": "Показать работы",
       "collapseAria": "Скрыть работы"
@@ -135,6 +128,7 @@
     "jobsTable": {
       "addJob": "Добавить работу сотруднику",
       "bookServiceBay": "Забронировать пост обслуживания",
+      "nothingScheduled": "Работы и брони не планировались",
       "description": "Описание работы",
       "assigned": "Исполнитель",
       "scheduled": "Запланировано",

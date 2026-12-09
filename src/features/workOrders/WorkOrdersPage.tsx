@@ -16,10 +16,9 @@ import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { AppBarActions } from '../../components/layout/AppBarActions'
 import { Pagination } from '../../components/Pagination'
 import { usePhasesQuery } from '../settings/phases/queries'
-import { BoardFilters } from './board/BoardFilters'
 import { BoardSkeleton } from './board/BoardSkeleton'
 import { WorkOrdersBoard } from './board/WorkOrdersBoard'
-import { ActiveFilterChips } from './components/ActiveFilterChips'
+import { FilterBar } from './components/FilterBar'
 import { NewWorkOrderDialog } from './components/NewWorkOrderDialog'
 import { ViewToggle } from './components/ViewToggle'
 import { WorkOrdersTable } from './components/WorkOrdersTable'
@@ -83,7 +82,7 @@ export function WorkOrdersPage() {
       </AppBarActions>
 
       {/* The page is named by the app bar, which also holds the view switch, so one row holds everything above the table
-          or board: the search, what is filtering it (with the count) and the page's action. */}
+          or board: the search, the filters (with the count) and the page's action. It is the same in both views. */}
       <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
         <TextField
           value={searchText}
@@ -108,24 +107,14 @@ export function WorkOrdersPage() {
             },
           }}
         />
-        {boardView ? (
-          <BoardFilters
-            filters={filters}
-            phases={phases}
-            zone={zone}
-            onChange={update}
-            onClearAll={clearAll}
-            totalCount={totalCount}
-          />
-        ) : (
-          <ActiveFilterChips
-            filters={filters}
-            phases={phases}
-            onChange={update}
-            onClearAll={clearAll}
-            totalCount={totalCount}
-          />
-        )}
+        <FilterBar
+          filters={filters}
+          phases={phases}
+          zone={zone}
+          onChange={update}
+          onClearAll={clearAll}
+          totalCount={totalCount}
+        />
         <Button variant="contained" startIcon={<AddIcon />} onClick={handleNewWorkOrder} disabled={!shopSettings}>
           {t('workOrders.newWorkOrder')}
         </Button>
@@ -151,10 +140,6 @@ export function WorkOrdersPage() {
             <WorkOrdersTable
               workOrders={list.data.items}
               pageSize={PAGE_SIZE}
-              filters={filters}
-              phases={phases}
-              zone={zone}
-              onFiltersChange={update}
               onClearAll={clearAll}
               stale={list.isPlaceholderData}
               filtered={filtered}

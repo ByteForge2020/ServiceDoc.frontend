@@ -1,21 +1,23 @@
 import { useState } from 'react'
+import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import IconButton from '@mui/material/IconButton'
+import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import TableCell from '@mui/material/TableCell'
 import TableRow from '@mui/material/TableRow'
-import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight'
+import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useSlotDeleteConfirm } from '../../jobs/useSlotDeleteConfirm'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { BrandLogo } from '../../../components/BrandLogo'
-import { formatShopDateTime } from '../../../utils/formatShopDateTime'
+import { formatShopDateParts } from '../../../utils/formatShopDateTime'
 import { JobsCalendarDialog, type JobsCalendarDialogTarget } from '../../jobs/components/JobsCalendarDialog'
 import { useDeleteJobMutation } from '../../jobs/queries'
 import { slotErrorMessage } from '../../jobs/slotErrorMessage'
@@ -42,6 +44,30 @@ const tileGridSx = {
 
 interface WorkOrderRowProps {
   workOrder: WorkOrder
+}
+
+function Empty() {
+  return (
+    <Typography component="span" variant="body1" sx={{ color: 'text.disabled' }}>
+      —
+    </Typography>
+  )
+}
+
+// The date over the time: a row stays one line tall and the eye finds the day first.
+function DateCell({ value, zone }: { value: string | null; zone: string }) {
+  const parts = formatShopDateParts(value, zone)
+
+  if (!parts) {
+    return <Empty />
+  }
+
+  return (
+    <Stack>
+      <Typography variant="body1">{parts.date}</Typography>
+      <Typography variant="caption">{parts.time}</Typography>
+    </Stack>
+  )
 }
 
 export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
@@ -121,11 +147,23 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
             />
           </IconButton>
         </TableCell>
-        <TableCell>{workOrder.orderNumber}</TableCell>
+        <TableCell>
+          {/* The row opens the order for a mouse; the number is the same way in for a keyboard and for "open in a new tab". */}
+          <Link
+            component={RouterLink}
+            to={`/orders/${workOrder.id}`}
+            underline="hover"
+            color="inherit"
+            onClick={(event) => event.stopPropagation()}
+            sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+          >
+            {workOrder.orderNumber}
+          </Link>
+        </TableCell>
         <TableCell>
           <Chip size="small" label={workOrder.phaseName} />
         </TableCell>
-        <TableCell>{workOrder.customerName ?? '—'}</TableCell>
+        <TableCell>{workOrder.customerName ?? <Empty />}</TableCell>
         <TableCell>
           {workOrder.vehicleDescription ? (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -133,18 +171,34 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
               <span>{workOrder.vehicleDescription}</span>
             </Stack>
           ) : (
-            '—'
+            <Empty />
           )}
         </TableCell>
-        <TableCell>{workOrder.notes ?? '—'}</TableCell>
-        <TableCell>{formatShopDateTime(workOrder.openedAt, zone)}</TableCell>
-        <TableCell>{formatShopDateTime(workOrder.closedAt, zone)}</TableCell>
+        <TableCell>
+          {workOrder.notes ? (
+            <Typography
+              variant="body1"
+              title={workOrder.notes}
+              sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+            >
+              {workOrder.notes}
+            </Typography>
+          ) : (
+            <Empty />
+          )}
+        </TableCell>
+        <TableCell sx={{ py: 1 }}>
+          <DateCell value={workOrder.openedAt} zone={zone} />
+        </TableCell>
+        <TableCell sx={{ py: 1 }}>
+          <DateCell value={workOrder.closedAt} zone={zone} />
+        </TableCell>
       </TableRow>
 
       {/* This row has no click handler of its own, so clicks inside the calendar dialog (rendered from here) can't
           bubble up to the row above and open the order. */}
       <TableRow>
-        <TableCell sx={{ py: 0, bgcolor: 'action.hover', borderBottom: open ? undefined : 'none' }} colSpan={8}>
+        <TableCell sx={{ py: 0, borderBottom: open ? undefined : 'none' }} colSpan={8}>
           <Collapse in={open} timeout="auto" unmountOnExit>
             <Box sx={{ my: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {/* A closed order takes no new jobs or bookings, and the existing ones can't be changed either. */}
@@ -167,6 +221,12 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
                     {t('workOrders.jobsTable.bookServiceBay')}
                   </Button>
                 </>
+              )}
+
+              {workOrder.isClosed && workOrder.jobs.length === 0 && workOrder.serviceBayBookings.length === 0 && (
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  {t('workOrders.jobsTable.nothingScheduled')}
+                </Typography>
               )}
 
               {workOrder.jobs.length > 0 && (

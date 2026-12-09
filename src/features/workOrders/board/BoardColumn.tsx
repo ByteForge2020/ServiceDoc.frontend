@@ -4,7 +4,6 @@ import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined'
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
 import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord'
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined'
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -12,7 +11,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
-import { boardLane } from '../../../theme'
+import { boardLane, phaseTone, thinScrollbar } from '../../../theme'
 import type { WorkOrder, WorkOrderBoardColumn } from '../types'
 import type { DragData } from './boardLayout'
 import { WorkOrderCard, type MoveTarget } from './WorkOrderCard'
@@ -30,13 +29,12 @@ interface BoardColumnProps {
 
 /**
  * One phase: a lane with its name and count, and the orders in it as cards. While a card is being dragged the lanes that
- * can take it show a dashed outline, and the one under the pointer fills with blue and says what dropping there does.
+ * can take it show a dashed outline, and the one under the pointer fills with blue.
  */
 export function BoardColumn({ column, targets, onMove, onReopen, reopeningId, movedId, onShowInList }: BoardColumnProps) {
   const { t } = useTranslation()
   const { active } = useDndContext()
   const { setNodeRef, isOver } = useDroppable({ id: column.phaseId, disabled: column.isDeleted })
-  const closing = column.systemType === 'Closed'
   const draggedFrom = (active?.data.current as DragData | undefined)?.phaseId
   const canDrop = active !== null && !column.isDeleted && draggedFrom !== column.phaseId
   const hovered = canDrop && isOver
@@ -72,30 +70,7 @@ export function BoardColumn({ column, targets, onMove, onReopen, reopeningId, mo
         <Chip size="small" label={column.totalCount} />
       </Stack>
 
-      <Stack spacing={1} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 1, pb: 1 }}>
-        {(hovered || column.items.length === 0) && (
-          <Box
-            sx={(theme) => ({
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 1,
-              minHeight: theme.spacing(8),
-              borderRadius: '12px',
-              border: '1px dashed',
-              borderColor: hovered ? 'primary.main' : 'text.disabled',
-              color: hovered ? 'primary.dark' : 'text.secondary',
-            })}
-          >
-            {hovered && closing && <LockOutlinedIcon fontSize="small" />}
-            <Typography variant="body2" sx={{ color: 'inherit' }}>
-              {hovered
-                ? t(closing ? 'workOrders.board.dropClose' : 'workOrders.board.dropHere')
-                : t('workOrders.board.empty')}
-            </Typography>
-          </Box>
-        )}
-
+      <Stack spacing={1} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 1, pb: 1, ...thinScrollbar }}>
         {column.items.map((workOrder) => (
           <DraggableCard
             key={workOrder.id}
@@ -133,14 +108,14 @@ function ColumnIcon({ column }: { column: WorkOrderBoardColumn }) {
   }
 
   if (column.systemType === 'Closed') {
-    return <CheckCircleOutlinedIcon fontSize="small" sx={{ color: 'success.dark' }} />
+    return <CheckCircleOutlinedIcon fontSize="small" sx={{ color: phaseTone.closed.fg }} />
   }
 
   if (column.systemType === 'NoPhase') {
     return <InboxOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
   }
 
-  return <FiberManualRecordIcon sx={{ fontSize: 12, color: 'primary.main', mx: 0.5 }} />
+  return <FiberManualRecordIcon sx={{ fontSize: 12, color: phaseTone.custom.dot, mx: 0.5 }} />
 }
 
 interface DraggableCardProps {

@@ -13,10 +13,9 @@ export interface UrlFilters {
   phaseIds: string[]
 }
 
-/** The address' filters plus the date filters, which are remembered for good in the store instead. */
+/** The address' filters plus the "Opened" date filter, which is remembered for good in the store instead. */
 export interface WorkOrderFilters extends UrlFilters {
   opened: DateFilter
-  closed: DateFilter
 }
 
 export const EMPTY_URL_FILTERS: UrlFilters = { search: '', phaseIds: [] }
@@ -24,7 +23,6 @@ export const EMPTY_URL_FILTERS: UrlFilters = { search: '', phaseIds: [] }
 export const EMPTY_WORK_ORDER_FILTERS: WorkOrderFilters = {
   ...EMPTY_URL_FILTERS,
   opened: NO_DATE_FILTER,
-  closed: NO_DATE_FILTER,
 }
 
 const PARAM = { search: 'q', phase: 'phase' } as const
@@ -57,21 +55,17 @@ export function hasActiveFilters(filters: WorkOrderFilters): boolean {
   return (
     filters.search !== '' ||
     filters.phaseIds.length > 0 ||
-    isDateFilterSet(filters.opened) ||
-    isDateFilterSet(filters.closed)
+    isDateFilterSet(filters.opened)
   )
 }
 
 export function toListFilters(filters: WorkOrderFilters, zone: string): WorkOrderListFilters {
   const opened = dateRangeToUtcBounds(resolveDateFilter(filters.opened, zone), zone)
-  const closed = dateRangeToUtcBounds(resolveDateFilter(filters.closed, zone), zone)
 
   return {
     search: filters.search || undefined,
     phaseIds: filters.phaseIds.length > 0 ? filters.phaseIds : undefined,
     openedFrom: opened.from,
     openedTo: opened.to,
-    closedFrom: closed.from,
-    closedTo: closed.to,
   }
 }

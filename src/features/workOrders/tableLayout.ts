@@ -7,7 +7,7 @@ export const TABLE_MIN_WIDTH = 1400
 // instead of shrinking and pulling the pager up. It is the height a one-line row takes anyway (cell padding, the chip
 // and the brand logo), so a full page is not stretched, and with the toolbar kept to one row, a full page and its pager
 // fit a laptop screen without scrolling.
-export const HEADER_HEIGHT = 64
+export const HEADER_HEIGHT = 48
 export const ROW_HEIGHT = 64
 // Each order has a second, collapsed row for its jobs; it takes only its border (1px).
 const COLLAPSED_ROW_BORDER = 1

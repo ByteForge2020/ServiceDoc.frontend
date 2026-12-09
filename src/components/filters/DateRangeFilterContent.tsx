@@ -25,7 +25,7 @@ interface DateRangeFilterContentProps {
   zone: string
 }
 
-/** The content of a `ColumnFilter` for a date: quick ranges first (what people pick most), then any period of their own. */
+/** The content of a `FilterChip` popover for a date: quick ranges first (what people pick most), then any period of their own. */
 export function DateRangeFilterContent({ value, onChange, zone }: DateRangeFilterContentProps) {
   const { t } = useTranslation()
   // A quick range shows its days in the date fields; changing one of them turns it into a period of its own.

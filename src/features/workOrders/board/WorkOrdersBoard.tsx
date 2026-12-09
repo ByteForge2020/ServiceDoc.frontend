@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useConfirm } from '../../../app/confirm/useConfirm'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { thinScrollbar } from '../../../theme'
 import { moveOrderInBoard } from '../boardCache'
 import { useChangeWorkOrderPhaseMutation } from '../queries'
 import type { WorkOrder, WorkOrderBoard } from '../types'
@@ -222,8 +223,10 @@ export function WorkOrdersBoard({ board, stale, onShowInList }: WorkOrdersBoardP
           height: `calc(100dvh - ${BOARD_CHROME}px)`,
           minHeight: BOARD_MIN_HEIGHT,
           overflowX: 'auto',
+          pb: 1,
           opacity: stale ? 0.6 : 1,
           transition: 'opacity 150ms',
+          ...thinScrollbar,
         }}
       >
         {shown.columns.map((column) => (

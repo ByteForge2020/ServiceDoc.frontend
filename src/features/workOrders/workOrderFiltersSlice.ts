@@ -4,13 +4,12 @@ import { DATE_PRESET_KEYS, NO_DATE_FILTER, parseDay, type DateFilter } from '../
 export type WorkOrdersView = 'list' | 'board'
 
 /**
- * How the work orders page is set up: the "Opened" and "Closed" date filters and the view (table or board). Unlike search
- * and phase, which live in the address, they stay as they were between visits: they are kept in localStorage (see
- * `store.ts`) and come back after a reload.
+ * How the work orders page is set up: the "Opened" date filter and the view (table or board). Unlike search and phase,
+ * which live in the address, they stay as they were between visits: they are kept in localStorage (see `store.ts`) and
+ * come back after a reload.
  */
 export interface WorkOrderFiltersState {
   opened: DateFilter
-  closed: DateFilter
   view: WorkOrdersView
 }
 
@@ -38,11 +37,10 @@ function loadState(): WorkOrderFiltersState {
 
     return {
       opened: toDateFilter(stored?.opened),
-      closed: toDateFilter(stored?.closed),
       view: stored?.view === 'board' ? 'board' : 'list',
     }
   } catch {
-    return { opened: NO_DATE_FILTER, closed: NO_DATE_FILTER, view: 'list' }
+    return { opened: NO_DATE_FILTER, view: 'list' }
   }
 }
 
@@ -61,12 +59,8 @@ const workOrderFiltersSlice = createSlice({
     setOpenedFilter(state, action: PayloadAction<DateFilter>) {
       state.opened = action.payload
     },
-    setClosedFilter(state, action: PayloadAction<DateFilter>) {
-      state.closed = action.payload
-    },
-    clearDateFilters(state) {
+    clearOpenedFilter(state) {
       state.opened = NO_DATE_FILTER
-      state.closed = NO_DATE_FILTER
     },
     setWorkOrdersView(state, action: PayloadAction<WorkOrdersView>) {
       state.view = action.payload
@@ -74,5 +68,5 @@ const workOrderFiltersSlice = createSlice({
   },
 })
 
-export const { setOpenedFilter, setClosedFilter, clearDateFilters, setWorkOrdersView } = workOrderFiltersSlice.actions
+export const { setOpenedFilter, clearOpenedFilter, setWorkOrdersView } = workOrderFiltersSlice.actions
 export default workOrderFiltersSlice.reducer

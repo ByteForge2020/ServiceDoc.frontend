@@ -184,8 +184,6 @@ export interface WorkOrderListFilters {
   phaseIds?: string[]
   openedFrom?: string
   openedTo?: string
-  closedFrom?: string
-  closedTo?: string
 }
 
 export interface WorkOrderSummary {

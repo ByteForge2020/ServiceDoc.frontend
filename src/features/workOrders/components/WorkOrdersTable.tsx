@@ -9,14 +9,8 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import type { Phase } from '../../../api/phasesApi'
-import { ColumnFilter } from '../../../components/filters/ColumnFilter'
-import { DateRangeFilterContent } from '../../../components/filters/DateRangeFilterContent'
-import { isDateFilterSet } from '../../../utils/dateRange'
 import { COLUMN_WIDTH, HEADER_HEIGHT, TABLE_MIN_WIDTH, fullPageTableHeight } from '../tableLayout'
 import type { WorkOrder } from '../types'
-import type { WorkOrderFilters } from '../workOrderFilters'
-import { PhaseFilterContent } from './PhaseFilterContent'
 import { WorkOrderRow } from './WorkOrderRow'
 
 const COLUMNS = 8
@@ -24,27 +18,13 @@ const COLUMNS = 8
 interface WorkOrdersTableProps {
   workOrders: WorkOrder[]
   pageSize: number
-  filters: WorkOrderFilters
-  phases: Phase[]
-  zone: string
-  onFiltersChange: (patch: Partial<WorkOrderFilters>) => void
   onClearAll: () => void
   /** The filter changed and the previous rows are still shown while the new ones load. */
   stale: boolean
   filtered: boolean
 }
 
-export function WorkOrdersTable({
-  workOrders,
-  pageSize,
-  filters,
-  phases,
-  zone,
-  onFiltersChange,
-  onClearAll,
-  stale,
-  filtered,
-}: WorkOrdersTableProps) {
+export function WorkOrdersTable({ workOrders, pageSize, onClearAll, stale, filtered }: WorkOrdersTableProps) {
   const { t } = useTranslation()
 
   return (
@@ -65,37 +45,12 @@ export function WorkOrdersTable({
           <TableRow sx={{ height: HEADER_HEIGHT }}>
             <TableCell sx={{ width: COLUMN_WIDTH.expand }} />
             <TableCell sx={{ width: COLUMN_WIDTH.number }}>{t('workOrders.table.orderNumber')}</TableCell>
-            <TableCell sx={{ width: COLUMN_WIDTH.phase }}>
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                <span>{t('workOrders.table.phase')}</span>
-                <ColumnFilter column={t('workOrders.table.phase')} active={filters.phaseIds.length > 0}>
-                  <PhaseFilterContent
-                    phases={phases}
-                    selectedIds={filters.phaseIds}
-                    onChange={(phaseIds) => onFiltersChange({ phaseIds })}
-                  />
-                </ColumnFilter>
-              </Stack>
-            </TableCell>
+            <TableCell sx={{ width: COLUMN_WIDTH.phase }}>{t('workOrders.table.phase')}</TableCell>
             <TableCell>{t('workOrders.table.customer')}</TableCell>
             <TableCell>{t('workOrders.table.vehicle')}</TableCell>
             <TableCell>{t('workOrders.table.notes')}</TableCell>
-            <TableCell sx={{ width: COLUMN_WIDTH.date }}>
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                <span>{t('workOrders.table.opened')}</span>
-                <ColumnFilter column={t('workOrders.table.opened')} active={isDateFilterSet(filters.opened)} width={320}>
-                  <DateRangeFilterContent value={filters.opened} onChange={(opened) => onFiltersChange({ opened })} zone={zone} />
-                </ColumnFilter>
-              </Stack>
-            </TableCell>
-            <TableCell sx={{ width: COLUMN_WIDTH.date }}>
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                <span>{t('workOrders.table.closed')}</span>
-                <ColumnFilter column={t('workOrders.table.closed')} active={isDateFilterSet(filters.closed)} width={320}>
-                  <DateRangeFilterContent value={filters.closed} onChange={(closed) => onFiltersChange({ closed })} zone={zone} />
-                </ColumnFilter>
-              </Stack>
-            </TableCell>
+            <TableCell sx={{ width: COLUMN_WIDTH.date }}>{t('workOrders.table.opened')}</TableCell>
+            <TableCell sx={{ width: COLUMN_WIDTH.date }}>{t('workOrders.table.closed')}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>

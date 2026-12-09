@@ -10,24 +10,23 @@ import {
   type WorkOrderFilters,
 } from './workOrderFilters'
 import {
-  clearDateFilters,
-  setClosedFilter,
+  clearOpenedFilter,
   setOpenedFilter,
   setWorkOrdersView,
   type WorkOrdersView,
 } from './workOrderFiltersSlice'
 
 /**
- * The page's filters, shared by the table and the board. Search and phase are kept in the address; the "Opened" and
- * "Closed" dates and the chosen view in the store, which remembers them for good. The search box is typed into at once but reaches the address (and so the server) after a
- * short pause; clearing it applies at once.
+ * The page's filters, shared by the table and the board. Search and phase are kept in the address; the "Opened" date
+ * and the chosen view in the store, which remembers them for good. The search box is typed into at once but reaches the
+ * address (and so the server) after a short pause; clearing it applies at once.
  */
 export function useWorkOrderFilters() {
   const dispatch = useAppDispatch()
   const [params, setParams] = useSearchParams()
   const urlFilters = useMemo(() => urlFiltersFromParams(params), [params])
-  const { opened, closed } = useAppSelector((state) => state.workOrderFilters)
-  const filters = useMemo<WorkOrderFilters>(() => ({ ...urlFilters, opened, closed }), [urlFilters, opened, closed])
+  const opened = useAppSelector((state) => state.workOrderFilters.opened)
+  const filters = useMemo<WorkOrderFilters>(() => ({ ...urlFilters, opened }), [urlFilters, opened])
   const [searchText, setSearchText] = useState(urlFilters.search)
 
   // `replace`: a filter is a view of the page, not a place to go back to, so it adds no history entries.
@@ -40,7 +39,7 @@ export function useWorkOrderFilters() {
 
   const update = useCallback(
     (patch: Partial<WorkOrderFilters>) => {
-      const { opened: nextOpened, closed: nextClosed, ...urlPatch } = patch
+      const { opened: nextOpened, ...urlPatch } = patch
 
       if (Object.keys(urlPatch).length > 0) {
         updateUrlFilters(urlPatch)
@@ -48,10 +47,6 @@ export function useWorkOrderFilters() {
 
       if (nextOpened) {
         dispatch(setOpenedFilter(nextOpened))
-      }
-
-      if (nextClosed) {
-        dispatch(setClosedFilter(nextClosed))
       }
     },
     [dispatch, updateUrlFilters],
@@ -70,7 +65,7 @@ export function useWorkOrderFilters() {
   const clearAll = useCallback(() => {
     setSearchText('')
     updateUrlFilters(EMPTY_URL_FILTERS)
-    dispatch(clearDateFilters())
+    dispatch(clearOpenedFilter())
   }, [dispatch, updateUrlFilters])
 
   const view = useAppSelector((state) => state.workOrderFilters.view)

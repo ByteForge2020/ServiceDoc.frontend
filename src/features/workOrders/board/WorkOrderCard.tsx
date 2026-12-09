@@ -27,6 +27,7 @@ import { useNavigate } from 'react-router-dom'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { BrandLogo } from '../../../components/BrandLogo'
 import { LicensePlate } from '../../../components/LicensePlate'
+import { boardCardShadow, boardCardShadowHover, technicianAvatar } from '../../../theme'
 import { formatShopDateTime } from '../../../utils/formatShopDateTime'
 import type { WorkOrder } from '../types'
 import { initials, nextVisitLabel, relativeShort } from './cardFormat'
@@ -131,24 +132,33 @@ export const WorkOrderCard = memo(function WorkOrderCard({
         cursor: lifted ? 'grabbing' : closed ? 'pointer' : 'grab',
         userSelect: 'none',
         bgcolor: closed ? 'background.default' : 'background.paper',
+        boxShadow: closed ? 'none' : boardCardShadow,
         opacity: ghost ? 0.4 : 1,
         transition: 'border-color 120ms, box-shadow 120ms, opacity 120ms',
-        '&:hover': { borderColor: 'text.disabled' },
+        '&:hover': { borderColor: 'text.disabled', ...(!closed && { boxShadow: boardCardShadowHover }) },
         '&:focus-visible': { outline: `2px solid ${theme.palette.primary.dark}`, outlineOffset: 2 },
+        // The menu button takes the place of the age while the card is hovered or focused, so neither moves the other.
         '&:hover .card-menu, &:focus-within .card-menu, & .card-menu[aria-expanded="true"]': { opacity: 1 },
-        '@media (hover: none)': { '& .card-menu': { opacity: 1 } },
+        ...(!lifted && {
+          '&:hover .card-age, &:focus-within .card-age, &:has(.card-menu[aria-expanded="true"]) .card-age': { opacity: 0 },
+        }),
+        '@media (hover: none)': {
+          '& .card-menu': { opacity: 1, position: 'static', transform: 'none' },
+          '& .card-age': { opacity: 1 },
+        },
         ...(lifted && { boxShadow: theme.shadows[8], transform: 'rotate(1.5deg)', borderColor: 'primary.main' }),
         ...(highlight && { animation: `${landingRing(alpha(theme.palette.primary.main, 0.6))} 1.6s ease-out` }),
         '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none', animation: 'none' },
       })}
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        {closed && <LockOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />}
+      {/* The car is what a mechanic looks for on the board, so it is the card's title; the number and the age are its small print. */}
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: (theme) => theme.spacing(2) }}>
+        {closed && <LockOutlinedIcon sx={{ fontSize: 14, color: 'text.secondary' }} />}
         <Typography
-          variant="h5"
+          variant="caption"
           aria-label={t('workOrders.board.number', { number: workOrder.orderNumber })}
           title={workOrder.orderNumber}
-          sx={{ display: 'flex', gap: 0.5, flex: 1, minWidth: 0, color: closed ? 'text.secondary' : 'text.primary' }}
+          sx={{ display: 'flex', gap: 0.5, flex: 1, minWidth: 0, fontVariantNumeric: 'tabular-nums' }}
         >
           <span aria-hidden>{t('workOrders.board.number', { number: '' }).trim()}</span>
           {/* The start of a number is the same for every order, the end tells them apart: a long one is cut at the start.
@@ -161,39 +171,48 @@ export const WorkOrderCard = memo(function WorkOrderCard({
             <bdi dir="ltr">{workOrder.orderNumber}</bdi>
           </Box>
         </Typography>
-        {age && (
-          <Tooltip title={stampTitle}>
-            <Typography variant="caption" noWrap>
-              {age}
-            </Typography>
-          </Tooltip>
-        )}
-        {!lifted && (
-          <IconButton
-            size="small"
-            className="card-menu"
-            aria-label={t('workOrders.board.cardMenuAria', { number: workOrder.orderNumber })}
-            aria-haspopup="menu"
-            aria-expanded={menuAnchor !== null}
-            onClick={(event: MouseEvent<HTMLElement>) => {
-              event.stopPropagation()
-              setMenuAnchor(event.currentTarget)
-            }}
-            onMouseDown={stop}
-            onTouchStart={stop}
-            sx={{ mr: -0.5, opacity: 0, transition: 'opacity 120ms' }}
-          >
-            <MoreVertIcon fontSize="small" />
-          </IconButton>
-        )}
+        <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+          {age && (
+            <Tooltip title={stampTitle}>
+              <Typography variant="caption" noWrap className="card-age" sx={{ transition: 'opacity 120ms' }}>
+                {age}
+              </Typography>
+            </Tooltip>
+          )}
+          {!lifted && (
+            <IconButton
+              size="small"
+              className="card-menu"
+              aria-label={t('workOrders.board.cardMenuAria', { number: workOrder.orderNumber })}
+              aria-haspopup="menu"
+              aria-expanded={menuAnchor !== null}
+              onClick={(event: MouseEvent<HTMLElement>) => {
+                event.stopPropagation()
+                setMenuAnchor(event.currentTarget)
+              }}
+              onMouseDown={stop}
+              onTouchStart={stop}
+              sx={{
+                position: 'absolute',
+                top: '50%',
+                right: -6,
+                transform: 'translateY(-50%)',
+                opacity: 0,
+                transition: 'opacity 120ms',
+              }}
+            >
+              <MoreVertIcon fontSize="small" />
+            </IconButton>
+          )}
+        </Box>
       </Stack>
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
         <BrandLogo name={workOrder.vehicle?.brandName} size="small" />
         <Typography
-          variant="body1"
+          variant={workOrder.vehicleDescription ? 'h5' : 'body1'}
           noWrap
-          sx={{ color: workOrder.vehicleDescription ? 'text.primary' : 'text.secondary' }}
+          sx={{ color: workOrder.vehicleDescription ? (closed ? 'text.secondary' : 'text.primary') : 'text.secondary' }}
         >
           {workOrder.vehicleDescription ?? t('workOrders.board.noVehicle')}
         </Typography>
@@ -235,15 +254,16 @@ export const WorkOrderCard = memo(function WorkOrderCard({
             <Tooltip title={technicians.join(', ')}>
               <AvatarGroup
                 max={4}
-                spacing="small"
+                spacing={4}
                 sx={(theme) => ({
                   '& .MuiAvatar-root': {
                     width: theme.spacing(AVATAR_SIZE),
                     height: theme.spacing(AVATAR_SIZE),
                     ...theme.typography.overline,
-                    bgcolor: 'action.selected',
-                    color: 'text.primary',
-                    borderColor: 'background.paper',
+                    letterSpacing: 0,
+                    bgcolor: technicianAvatar.bg,
+                    color: technicianAvatar.fg,
+                    borderColor: closed ? 'background.default' : 'background.paper',
                   },
                 })}
               >

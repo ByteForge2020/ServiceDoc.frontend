@@ -12,7 +12,7 @@ interface PhaseFilterContentProps {
   onChange: (ids: string[]) => void
 }
 
-/** The content of the "Status" `ColumnFilter`: the shop's phases in their own order; none picked shows every order. */
+/** The content of the "Status" `FilterChip`: the shop's phases in their own order; none picked shows every order. */
 export function PhaseFilterContent({ phases, selectedIds, onChange }: PhaseFilterContentProps) {
   const { t } = useTranslation()
 

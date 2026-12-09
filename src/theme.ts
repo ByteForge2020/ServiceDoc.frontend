@@ -36,6 +36,31 @@ export const tableBorder = '1px solid #d4d4d8'
 // The lanes of the work order board: a step darker than the page, so the white cards stand out on them.
 export const boardLane = slate[100]
 
+// A card on the board: lifted off its lane by a hairline shadow, a little higher under the pointer.
+export const boardCardShadow = `0 1px 2px ${alpha(slate[900], 0.06)}`
+export const boardCardShadowHover = `0 4px 12px ${alpha(slate[900], 0.1)}`
+
+// What a status looks like wherever it is named (the board's lane, the list's chip): a custom status is blue, "no phase" is
+// grey, "closed" is green. `fg` meets 4.5:1 on its own `bg`.
+export const phaseTone = {
+  custom: { fg: blue[700], bg: alpha(blue[600], 0.1), dot: blue[500] },
+  noPhase: { fg: slate[500], bg: slate[100], dot: slate[400] },
+  closed: { fg: '#15803d', bg: alpha(status.success, 0.14), dot: status.success },
+}
+
+// A technician's initials: a solid tint (not a translucent one), so avatars that overlap in a group hide each other cleanly.
+export const technicianAvatar = { bg: '#e0e9fc', fg: blue[700] }
+
+// A thin scrollbar for a scroll area inside the page (the board's lanes): the native one is a fat dark bar.
+export const thinScrollbar = {
+  scrollbarWidth: 'thin',
+  scrollbarColor: `${slate[300]} transparent`,
+  '&::-webkit-scrollbar': { width: 8, height: 8 },
+  '&::-webkit-scrollbar-thumb': { backgroundColor: slate[300], borderRadius: 4 },
+  '&::-webkit-scrollbar-thumb:hover': { backgroundColor: slate[400] },
+  '&::-webkit-scrollbar-track': { backgroundColor: 'transparent' },
+} as const
+
 // Destructive actions: a muted red. 600 is the face and the text colour (white on it, and it on white, both 4.6:1).
 const red = {
   800: '#a23535',
@@ -528,13 +553,14 @@ export const theme = createTheme({
         },
       },
       variants: [
-        // A filter pill (`FilterChip`, a medium outlined chip): a white face with a soft border; once something is picked it
-        // is tinted blue. Small outlined chips are plain tags and keep MUI's look.
+        // A filter pill (`FilterChip`, a medium outlined chip): as high as the search field and the buttons beside it (40px, the
+        // medium button's corners), a white face with a soft border; once something is picked it is tinted blue. Small outlined
+        // chips are plain tags and keep MUI's look.
         {
           props: { variant: 'outlined', color: 'default', size: 'medium' },
           style: {
-            height: 32,
-            borderRadius: 10,
+            height: 40,
+            borderRadius: 12,
             color: slate[900],
             backgroundColor: '#ffffff',
             borderColor: buttonBorder,
@@ -545,8 +571,8 @@ export const theme = createTheme({
         {
           props: { variant: 'outlined', color: 'primary', size: 'medium' },
           style: {
-            height: 32,
-            borderRadius: 10,
+            height: 40,
+            borderRadius: 12,
             color: blue[700],
             backgroundColor: alpha(blue[600], 0.08),
             borderColor: alpha(blue[600], 0.4),
