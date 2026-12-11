@@ -121,6 +121,7 @@
       "vehicle": "Автомобиль",
       "notes": "Примечания",
       "opened": "Создан",
+      "responsible": "Ответственный",
       "closed": "Закрыт",
       "expandAria": "Показать работы",
       "collapseAria": "Скрыть работы"
@@ -209,6 +210,12 @@
     "orderNumberAutoHint": "Предварительный номер. Окончательный присваивается при сохранении.",
     "notes": "Примечания",
     "phase": "Статус",
+    "responsible": "Ответственный",
+    "noResponsible": "Не назначен",
+    "promisedAt": "Обещанная готовность",
+    "promisedDate": "Обещанная дата готовности",
+    "promisedTime": "Обещанное время готовности",
+    "promisedIncomplete": "Укажите и дату, и время или очистите дату.",
     "notesPlaceholder": "Введите примечания"
   },
   "newWorkOrderDialog": {

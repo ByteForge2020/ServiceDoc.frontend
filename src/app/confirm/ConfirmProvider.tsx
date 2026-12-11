@@ -62,7 +62,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           </DialogContent>
           {alternativeLabel ? (
             // Two ways to go on: each gets its own full-width button, the milder one first, cancel last.
-            <DialogActions sx={{ px: 3, pb: 3, flexDirection: 'column', alignItems: 'stretch', gap: 1 }}>
+            <DialogActions sx={{ flexDirection: 'column', alignItems: 'stretch' }}>
               <Button variant="contained" color={color} onClick={() => handleResolve('confirm')}>
                 {pending?.options.confirmLabel ?? t('common.confirm')}
               </Button>
@@ -74,7 +74,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               </Button>
             </DialogActions>
           ) : (
-            <DialogActions sx={{ px: 3, pb: 3 }}>
+            <DialogActions>
               {!pending?.options.hideCancel && (
                 <Button variant="outlined" onClick={() => handleResolve('cancel')}>
                   {pending?.options.cancelLabel ?? t('common.cancel')}

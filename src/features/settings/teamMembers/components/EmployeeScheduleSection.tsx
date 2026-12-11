@@ -1,10 +1,10 @@
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
-import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { DaySchedule } from '../../../../api/appointmentSettingsApi'
+import { ToggleSwitch } from '../../../../components/form/ToggleSwitch'
 import { WorkScheduleEditor } from '../../WorkScheduleEditor'
 import { shownScheduleDays, type EmployeeScheduleFormState } from '../scheduleForm'
 
@@ -32,14 +32,11 @@ export function EmployeeScheduleSection({ value, onChange, shopSchedule }: Emplo
           {t('teamMemberForm.schedule.title')}
         </Typography>
 
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Switch
-            checked={value.useShopSchedule}
-            onChange={(event) => handleSwitch(event.target.checked)}
-            slotProps={{ input: { 'aria-label': t('teamMemberForm.schedule.followsLocation') } }}
-          />
-          <Typography variant="body1">{t('teamMemberForm.schedule.followsLocation')}</Typography>
-        </Stack>
+        <ToggleSwitch
+          checked={value.useShopSchedule}
+          onChange={handleSwitch}
+          label={t('teamMemberForm.schedule.followsLocation')}
+        />
 
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {t(value.useShopSchedule ? 'teamMemberForm.schedule.hintFollows' : 'teamMemberForm.schedule.hintOwn')}

@@ -133,12 +133,12 @@ export function ProductsTab({ spareParts, onSparePartsChange }: ProductsTabProps
               })}
               <TableRow>
                 <TableCell colSpan={6} align="right" sx={{ borderBottom: 'none' }}>
-                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                  <Typography variant="subtitle1">
                     {t('products.grandTotal')}
                   </Typography>
                 </TableCell>
                 <TableCell align="right" sx={{ borderBottom: 'none' }}>
-                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                  <Typography variant="subtitle1">
                     {formatMoney(total)}
                   </Typography>
                 </TableCell>

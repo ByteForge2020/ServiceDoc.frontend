@@ -7,7 +7,7 @@ export function CustomerCell({ vehicle }: { vehicle: VehicleListItem }) {
   const { t } = useTranslation()
 
   if (!vehicle.customerName) {
-    return <Typography variant="body2" sx={{ color: 'text.disabled' }}>{t('vehicles.noCustomer')}</Typography>
+    return <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('vehicles.noCustomer')}</Typography>
   }
 
   return (

@@ -17,11 +17,14 @@ import { useSlotDeleteConfirm } from '../../jobs/useSlotDeleteConfirm'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { BrandLogo } from '../../../components/BrandLogo'
+import { InitialsAvatar } from '../../../components/InitialsAvatar'
+import { LicensePlate } from '../../../components/LicensePlate'
 import { formatShopDateParts } from '../../../utils/formatShopDateTime'
 import { JobsCalendarDialog, type JobsCalendarDialogTarget } from '../../jobs/components/JobsCalendarDialog'
 import { useDeleteJobMutation } from '../../jobs/queries'
 import { slotErrorMessage } from '../../jobs/slotErrorMessage'
 import { useDeleteServiceBayBookingMutation } from '../../serviceBayBookings/queries'
+import { initials } from '../board/cardFormat'
 import { ROW_HEIGHT } from '../tableLayout'
 import type { JobSummary, ServiceBayBookingSummary, WorkOrder } from '../types'
 import { WorkOrderBookingTile } from './WorkOrderBookingTile'
@@ -44,12 +47,16 @@ const tileGridSx = {
 
 interface WorkOrderRowProps {
   workOrder: WorkOrder
+  /** Undefined for an order with none, and while the team is loading. */
+  responsibleName?: string
 }
 
+// A short en dash in the small type: a table that is mostly empty (no responsible, no notes) should not read as a grid of
+// dashes. Still text.secondary: the contrast rule for a missing value holds, only the mark is lighter.
 function Empty() {
   return (
-    <Typography component="span" variant="body1" sx={{ color: 'text.disabled' }}>
-      —
+    <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
+      –
     </Typography>
   )
 }
@@ -70,7 +77,7 @@ function DateCell({ value, zone }: { value: string | null; zone: string }) {
   )
 }
 
-export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
+export function WorkOrderRow({ workOrder, responsibleName }: WorkOrderRowProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const zone = useShopTimeZone()
@@ -164,18 +171,34 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
           <Chip size="small" label={workOrder.phaseName} />
         </TableCell>
         <TableCell>{workOrder.customerName ?? <Empty />}</TableCell>
-        <TableCell>
-          {workOrder.vehicleDescription ? (
+        <TableCell sx={{ py: 1 }}>
+          {workOrder.vehicleDescription || workOrder.vehicle?.licensePlate ? (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <BrandLogo name={workOrder.vehicle?.brandName} size="small" />
-              <span>{workOrder.vehicleDescription}</span>
+              <BrandLogo name={workOrder.vehicle?.brandName} size="compact" />
+              <Stack spacing={0.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+                {workOrder.vehicleDescription && <span>{workOrder.vehicleDescription}</span>}
+                {workOrder.vehicle?.licensePlate && <LicensePlate value={workOrder.vehicle.licensePlate} variant="plain" />}
+              </Stack>
             </Stack>
           ) : (
             <Empty />
           )}
         </TableCell>
         <TableCell>
-          {workOrder.notes ? (
+          {responsibleName ? (
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+              <InitialsAvatar initials={initials(responsibleName)} />
+              <Typography variant="body1" noWrap title={responsibleName}>
+                {responsibleName}
+              </Typography>
+            </Stack>
+          ) : (
+            <Empty />
+          )}
+        </TableCell>
+        <TableCell>
+          {/* Most orders have no notes, so an empty cell stays empty: a dash in every row would be the loudest thing in the column. */}
+          {workOrder.notes && (
             <Typography
               variant="body1"
               title={workOrder.notes}
@@ -183,8 +206,6 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
             >
               {workOrder.notes}
             </Typography>
-          ) : (
-            <Empty />
           )}
         </TableCell>
         <TableCell sx={{ py: 1 }}>
@@ -198,7 +219,7 @@ export function WorkOrderRow({ workOrder }: WorkOrderRowProps) {
       {/* This row has no click handler of its own, so clicks inside the calendar dialog (rendered from here) can't
           bubble up to the row above and open the order. */}
       <TableRow>
-        <TableCell sx={{ py: 0, borderBottom: open ? undefined : 'none' }} colSpan={8}>
+        <TableCell sx={{ py: 0, borderBottom: open ? undefined : 'none' }} colSpan={9}>
           <Collapse in={open} timeout="auto" unmountOnExit>
             <Box sx={{ my: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {/* A closed order takes no new jobs or bookings, and the existing ones can't be changed either. */}

@@ -10,7 +10,7 @@ export function LastVisitCell({ date }: { date: string | null }) {
   const daysAgo = daysFromToday(date, zone)
 
   if (date == null || daysAgo == null) {
-    return <Typography variant="body2" sx={{ color: 'text.disabled' }}>—</Typography>
+    return <Typography variant="body2" sx={{ color: 'text.secondary' }}>—</Typography>
   }
 
   return (

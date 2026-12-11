@@ -145,7 +145,7 @@ export function WeekEntryCard({
 
   const tooltip = (
     <Stack spacing="2px">
-      <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+      <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
         {entry.isOvertime ? `${segment.startLabel} – ${segment.endLabel}` : segment.rangeLabel}
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.primary' }}>
@@ -219,7 +219,7 @@ export function WeekEntryCard({
           <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '2px', minWidth: 0 }}>
             <Stack direction="row" spacing="4px" sx={{ alignItems: 'center', minWidth: 0 }}>
               <Icon sx={{ fontSize: 16, color: `${palette}.dark`, flexShrink: 0 }} />
-              <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+              <Typography variant="subtitle2" noWrap>
                 {entry.rowName}
               </Typography>
               {entry.isOvertime && !entry.followsOvertime && <OvertimeBadge />}

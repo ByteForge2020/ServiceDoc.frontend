@@ -1,13 +1,29 @@
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import type { Phase } from '../../../api/phasesApi'
+import { CheckboxFilterContent, type CheckboxFilterOption } from '../../../components/filters/CheckboxFilterContent'
 import { DateRangeFilterContent } from '../../../components/filters/DateRangeFilterContent'
 import { FilterChip } from '../../../components/filters/FilterChip'
 import { NO_DATE_FILTER, formatDateFilter, isDateFilterSet } from '../../../utils/dateRange'
-import { PhaseFilterContent } from './PhaseFilterContent'
+import { technicianDisplayName } from '../../jobs/technicianUtils'
+import { useTeamMembersQuery } from '../../settings/teamMembers/queries'
 import { hasActiveFilters, type WorkOrderFilters } from '../workOrderFilters'
+
+/** "Repair" for one picked option, "Repair +2" for several; undefined while nothing is picked (the pill stays off). */
+function selectionLabel(options: CheckboxFilterOption[], selectedIds: string[], t: TFunction): string | undefined {
+  if (selectedIds.length === 0) {
+    return undefined
+  }
+
+  const names = options.filter((option) => selectedIds.includes(option.id)).map((option) => option.label)
+
+  return names.length > 1
+    ? t('filters.andMore', { first: names[0], count: names.length - 1 })
+    : (names[0] ?? String(selectedIds.length))
+}
 
 interface FilterBarProps {
   filters: WorkOrderFilters
@@ -25,15 +41,11 @@ interface FilterBarProps {
  */
 export function FilterBar({ filters, phases, zone, onChange, onClearAll, totalCount }: FilterBarProps) {
   const { t } = useTranslation()
-  const phaseNames = phases.filter((phase) => filters.phaseIds.includes(phase.id)).map((phase) => phase.name)
-  let phaseValue: string | undefined
-
-  if (filters.phaseIds.length > 0) {
-    phaseValue =
-      phaseNames.length > 1
-        ? t('filters.andMore', { first: phaseNames[0], count: phaseNames.length - 1 })
-        : (phaseNames[0] ?? String(filters.phaseIds.length))
-  }
+  const { data: members = [] } = useTeamMembersQuery()
+  const phaseOptions = phases.map((phase) => ({ id: phase.id, label: phase.name }))
+  const responsibleOptions = members.map((member) => ({ id: member.id, label: technicianDisplayName(member) }))
+  const phaseValue = selectionLabel(phaseOptions, filters.phaseIds, t)
+  const responsibleValue = selectionLabel(responsibleOptions, filters.responsibleIds, t)
 
   return (
     <Stack
@@ -41,7 +53,11 @@ export function FilterBar({ filters, phases, zone, onChange, onClearAll, totalCo
       sx={{ flex: 1, minWidth: 240, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 1, minHeight: (theme) => theme.spacing(5) }}
     >
       <FilterChip label={t('workOrders.table.phase')} value={phaseValue} onClear={() => onChange({ phaseIds: [] })}>
-        <PhaseFilterContent phases={phases} selectedIds={filters.phaseIds} onChange={(phaseIds) => onChange({ phaseIds })} />
+        <CheckboxFilterContent
+          options={phaseOptions}
+          selectedIds={filters.phaseIds}
+          onChange={(phaseIds) => onChange({ phaseIds })}
+        />
       </FilterChip>
 
       <FilterChip
@@ -53,8 +69,21 @@ export function FilterBar({ filters, phases, zone, onChange, onClearAll, totalCo
         <DateRangeFilterContent value={filters.opened} onChange={(opened) => onChange({ opened })} zone={zone} />
       </FilterChip>
 
+      <FilterChip
+        label={t('workOrders.table.responsible')}
+        value={responsibleValue}
+        onClear={() => onChange({ responsibleIds: [] })}
+      >
+        <CheckboxFilterContent
+          options={responsibleOptions}
+          selectedIds={filters.responsibleIds}
+          onChange={(responsibleIds) => onChange({ responsibleIds })}
+        />
+      </FilterChip>
+
       {hasActiveFilters(filters) && (
-        <Button variant="text" size="small" onClick={onClearAll}>
+        // As high as the pills beside it, so its hover face lines up with them (a small text button is 32px).
+        <Button variant="text" onClick={onClearAll} sx={{ height: 40 }}>
           {t('filters.clearAll')}
         </Button>
       )}

@@ -42,10 +42,10 @@ export function EstimateSummary({ items: allItems, taxPercent }: EstimateSummary
       )}
 
       <Stack direction="row" spacing={3} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Typography variant="body1" sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle1">
           {t('estimate.summaryTotal')}
         </Typography>
-        <Typography variant="body1" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+        <Typography variant="subtitle1" sx={{ fontVariantNumeric: 'tabular-nums' }}>
           {formatMoney(total)}
         </Typography>
       </Stack>

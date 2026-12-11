@@ -18,7 +18,7 @@ export function SelectedEntityField({ label, displayText, leading, onChange }: S
 
   return (
     <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
-      <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+      <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
         {label}
       </Typography>
       <Box

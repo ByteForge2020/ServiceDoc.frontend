@@ -14,16 +14,27 @@ export interface AppDatePickerProps {
   id?: string
   /** The written form of the date, in Luxon tokens; defaults to the short "20/11/26". */
   format?: string
+  /** The field's name when it has no `label` of its own (a group label above a date and a time stands for both). */
+  ariaLabel?: string
 }
 
-export function AppDatePicker({ label, value, onChange, required, disabled, id, format = 'dd/MM/yy' }: AppDatePickerProps) {
+export function AppDatePicker({
+  label,
+  value,
+  onChange,
+  required,
+  disabled,
+  id,
+  format = 'dd/MM/yy',
+  ariaLabel,
+}: AppDatePickerProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
 
   return (
     <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
       {label && (
-        <Typography variant="body2" component="label" htmlFor={inputId} sx={{ fontWeight: 600, color: 'text.primary' }}>
+        <Typography variant="subtitle2" component="label" htmlFor={inputId} sx={{ color: 'text.primary' }}>
           {label}
           {required && (
             <Box component="span" sx={{ color: 'error.main' }}>
@@ -43,6 +54,7 @@ export function AppDatePicker({ label, value, onChange, required, disabled, id, 
             variant: 'outlined',
             fullWidth: true,
             required,
+            slotProps: ariaLabel ? { htmlInput: { 'aria-label': ariaLabel } } : undefined,
           },
           // The same small, quiet icon as the clock of `AppTimeField` beside it.
           openPickerButton: { size: 'small' },

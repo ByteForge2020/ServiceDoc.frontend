@@ -38,7 +38,7 @@ export function CostCell({ row, onChange }: CostCellProps) {
   const typeOptions = useEstimateTypeOptions()
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: GRID_COLUMNS, columnGap: 0.75, alignItems: 'center' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: GRID_COLUMNS, columnGap: 1, alignItems: 'center' }}>
       <ToggleButtonGroup
         exclusive
         size="small"

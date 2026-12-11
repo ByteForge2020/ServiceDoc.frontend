@@ -1,13 +1,10 @@
 import { memo, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref } from 'react'
-import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined'
 import CheckIcon from '@mui/icons-material/Check'
 import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
-import Avatar from '@mui/material/Avatar'
-import AvatarGroup from '@mui/material/AvatarGroup'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import Divider from '@mui/material/Divider'
@@ -27,10 +24,10 @@ import { useNavigate } from 'react-router-dom'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { BrandLogo } from '../../../components/BrandLogo'
 import { LicensePlate } from '../../../components/LicensePlate'
-import { boardCardShadow, boardCardShadowHover, technicianAvatar } from '../../../theme'
+import { elevation } from '../../../theme'
 import { formatShopDateTime } from '../../../utils/formatShopDateTime'
 import type { WorkOrder } from '../types'
-import { initials, nextVisitLabel, relativeShort } from './cardFormat'
+import { relativeShort } from './cardFormat'
 
 export interface MoveTarget {
   id: string
@@ -55,8 +52,6 @@ interface WorkOrderCardProps {
   /** The drag-and-drop attributes and listeners of the root. */
   dragProps?: HTMLAttributes<HTMLDivElement>
 }
-
-const AVATAR_SIZE = 3
 
 const landingRing = (color: string) => keyframes`
   from { box-shadow: 0 0 0 4px ${color}; }
@@ -91,8 +86,6 @@ export const WorkOrderCard = memo(function WorkOrderCard({
   const stampTitle = t(closed ? 'workOrders.board.closedAt' : 'workOrders.board.openedAt', {
     date: formatShopDateTime(stamp, zone),
   })
-  const technicians = [...new Set(workOrder.jobs.map((job) => job.assignedUserName))]
-  const nextVisit = closed ? null : nextVisitLabel(workOrder.jobs, zone)
   const path = `/orders/${workOrder.id}`
 
   function openOrder() {
@@ -132,10 +125,10 @@ export const WorkOrderCard = memo(function WorkOrderCard({
         cursor: lifted ? 'grabbing' : closed ? 'pointer' : 'grab',
         userSelect: 'none',
         bgcolor: closed ? 'background.default' : 'background.paper',
-        boxShadow: closed ? 'none' : boardCardShadow,
+        boxShadow: closed ? 'none' : elevation.low,
         opacity: ghost ? 0.4 : 1,
         transition: 'border-color 120ms, box-shadow 120ms, opacity 120ms',
-        '&:hover': { borderColor: 'text.disabled', ...(!closed && { boxShadow: boardCardShadowHover }) },
+        '&:hover': { borderColor: 'text.disabled', ...(!closed && { boxShadow: elevation.mid }) },
         '&:focus-visible': { outline: `2px solid ${theme.palette.primary.dark}`, outlineOffset: 2 },
         // The menu button takes the place of the age while the card is hovered or focused, so neither moves the other.
         '&:hover .card-menu, &:focus-within .card-menu, & .card-menu[aria-expanded="true"]': { opacity: 1 },
@@ -246,46 +239,6 @@ export const WorkOrderCard = memo(function WorkOrderCard({
         >
           {workOrder.notes}
         </Typography>
-      )}
-
-      {(technicians.length > 0 || nextVisit) && (
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', minHeight: (theme) => theme.spacing(AVATAR_SIZE) }}>
-          {technicians.length > 0 ? (
-            <Tooltip title={technicians.join(', ')}>
-              <AvatarGroup
-                max={4}
-                spacing={4}
-                sx={(theme) => ({
-                  '& .MuiAvatar-root': {
-                    width: theme.spacing(AVATAR_SIZE),
-                    height: theme.spacing(AVATAR_SIZE),
-                    ...theme.typography.overline,
-                    letterSpacing: 0,
-                    bgcolor: technicianAvatar.bg,
-                    color: technicianAvatar.fg,
-                    borderColor: closed ? 'background.default' : 'background.paper',
-                  },
-                })}
-              >
-                {technicians.map((name) => (
-                  <Avatar key={name} alt={name}>
-                    {initials(name)}
-                  </Avatar>
-                ))}
-              </AvatarGroup>
-            </Tooltip>
-          ) : (
-            <span />
-          )}
-          {nextVisit && (
-            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary' }}>
-              <CalendarTodayOutlinedIcon sx={{ fontSize: 14 }} />
-              <Typography variant="caption" noWrap>
-                {nextVisit}
-              </Typography>
-            </Stack>
-          )}
-        </Stack>
       )}
 
       {closed && (

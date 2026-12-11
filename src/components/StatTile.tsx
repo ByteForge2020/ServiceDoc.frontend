@@ -32,7 +32,7 @@ export function StatTile({ label, value, indicator, selected, onClick }: StatTil
         <Stack spacing={1}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: 24 }}>
             {indicator}
-            <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }} noWrap>
+            <Typography variant="subtitle2" sx={{ color: 'text.secondary' }} noWrap>
               {label}
             </Typography>
           </Stack>

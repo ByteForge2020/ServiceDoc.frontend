@@ -21,7 +21,7 @@ import type { DiscountType } from '../../../app/shop/shopApi'
 import { FormCancelButton, FormPageActions, FormPageHeader, FormSaveButton } from '../../../components/form/FormPageHeader'
 import { FormSection } from '../../../components/form/FormSection'
 import { ReadOnlyScope } from '../../../components/ReadOnlyScope'
-import type { EstimateItemRow, SparePartRow } from '../workOrderForm'
+import type { EstimateItemRow, PromisedFormState, SparePartRow } from '../workOrderForm'
 import { CustomerInformationCard, type CustomerFormState } from './CustomerInformationCard'
 import { EstimateTab } from './estimate/EstimateTab'
 import { OrderInformationCard } from './OrderInformationCard'
@@ -40,6 +40,10 @@ interface WorkOrderFormLayoutProps {
   phaseId: string
   onPhaseChange: (value: string) => void
   savedPhase?: { id: string; name: string }
+  responsibleUserId: string
+  onResponsibleChange: (value: string) => void
+  promised: PromisedFormState
+  onPromisedChange: (value: PromisedFormState) => void
   notes: string
   onNotesChange: (value: string) => void
   estimateItems: EstimateItemRow[]
@@ -78,6 +82,10 @@ export function WorkOrderFormLayout({
   phaseId,
   onPhaseChange,
   savedPhase,
+  responsibleUserId,
+  onResponsibleChange,
+  promised,
+  onPromisedChange,
   notes,
   onNotesChange,
   estimateItems,
@@ -197,6 +205,10 @@ export function WorkOrderFormLayout({
                     onPhaseChange={onPhaseChange}
                     savedPhase={savedPhase}
                     onRequestClose={onCloseOrder}
+                    responsibleUserId={responsibleUserId}
+                    onResponsibleChange={onResponsibleChange}
+                    promised={promised}
+                    onPromisedChange={onPromisedChange}
                     notes={notes}
                     onNotesChange={onNotesChange}
                     compact

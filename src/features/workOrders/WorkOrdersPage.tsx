@@ -76,7 +76,7 @@ export function WorkOrdersPage() {
   }
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2}>
       <AppBarActions>
         <ViewToggle value={view} onChange={setView} />
       </AppBarActions>
@@ -88,7 +88,12 @@ export function WorkOrdersPage() {
           value={searchText}
           onChange={(event) => setSearchText(event.target.value)}
           placeholder={t('workOrders.filters.searchPlaceholder')}
-          sx={{ flex: '0 1 420px', minWidth: 240 }}
+          sx={{
+            flex: '0 1 420px',
+            minWidth: 240,
+            // The same corners as the filter pills and the button it stands between (12px), not the 8px of a form input.
+            '& .MuiOutlinedInput-root': { borderRadius: '12px' },
+          }}
           slotProps={{
             htmlInput: { 'aria-label': t('workOrders.filters.searchAria') },
             input: {

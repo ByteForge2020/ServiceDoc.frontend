@@ -121,6 +121,7 @@
       "vehicle": "Vehicle",
       "notes": "Notes",
       "opened": "Opened",
+      "responsible": "Responsible",
       "closed": "Closed",
       "expandAria": "Show jobs",
       "collapseAria": "Hide jobs"
@@ -209,6 +210,12 @@
     "orderNumberAutoHint": "A provisional number. The final one is assigned when you save.",
     "notes": "Notes",
     "phase": "Phase",
+    "responsible": "Responsible",
+    "noResponsible": "Not assigned",
+    "promisedAt": "Promised ready time",
+    "promisedDate": "Promised ready date",
+    "promisedTime": "Promised ready time of day",
+    "promisedIncomplete": "Set both the date and the time, or clear the date.",
     "notesPlaceholder": "Enter notes"
   },
   "newWorkOrderDialog": {

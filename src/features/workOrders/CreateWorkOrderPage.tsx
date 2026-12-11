@@ -6,6 +6,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
 import { useShopSettingsQuery } from '../../app/shop/queries'
+import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
 import { usePhasesQuery } from '../settings/phases/queries'
@@ -13,12 +14,15 @@ import { WorkOrderFormLayout } from './components/WorkOrderFormLayout'
 import { useCreateWorkOrderMutation } from './queries'
 import {
   EMPTY_CUSTOMER,
+  EMPTY_PROMISED,
   EMPTY_VEHICLE,
   buildCustomerPayload,
   buildEstimateItemsPayload,
   buildSparePartsPayload,
   buildOrderMileage,
+  buildPromisedAt,
   buildVehiclePayload,
+  isPromisedIncomplete,
   isSparePartRowMissingName,
   type EstimateItemRow,
   type SparePartRow,
@@ -27,6 +31,8 @@ import {
 const EMPTY_FORM = JSON.stringify({
   notes: '',
   phaseId: '',
+  responsibleUserId: '',
+  promised: EMPTY_PROMISED,
   customer: EMPTY_CUSTOMER,
   vehicle: EMPTY_VEHICLE,
   estimateItems: [],
@@ -43,18 +49,22 @@ export function CreateWorkOrderPage() {
   const closedPhaseId = phases.find((phase) => phase.systemType === 'Closed')?.id
   // The order takes the shop's discount type as it is when the order is created.
   const { data: shopSettings } = useShopSettingsQuery()
+  const zone = useShopTimeZone()
 
   // The number is never typed on this screen: with automatic numbering the server assigns it on save, without it the number
   // is asked for before the screen opens (the "New work order" dialog), which creates the order and opens it as a saved one.
   const [notes, setNotes] = useState('')
   const [phaseId, setPhaseId] = useState('')
+  const [responsibleUserId, setResponsibleUserId] = useState('')
+  const [promised, setPromised] = useState(EMPTY_PROMISED)
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
   const [vehicle, setVehicle] = useState(EMPTY_VEHICLE)
   const [estimateItems, setEstimateItems] = useState<EstimateItemRow[]>([])
   const [spareParts, setSpareParts] = useState<SparePartRow[]>([])
 
-  const canSave = !spareParts.some(isSparePartRowMissingName) && !mutation.isPending
-  const isDirty = JSON.stringify({ notes, phaseId, customer, vehicle, estimateItems, spareParts }) !== EMPTY_FORM
+  const canSave = !spareParts.some(isSparePartRowMissingName) && !isPromisedIncomplete(promised) && !mutation.isPending
+  const isDirty =
+    JSON.stringify({ notes, phaseId, responsibleUserId, promised, customer, vehicle, estimateItems, spareParts }) !== EMPTY_FORM
   const { allowLeaving } = useUnsavedChangesGuard(isDirty)
 
   // `closePhaseId`: create the order straight into "Closed Order", i.e. save and close it in one go.
@@ -67,6 +77,8 @@ export function CreateWorkOrderPage() {
         customer: buildCustomerPayload(customer),
         vehicle: buildVehiclePayload(vehicle),
         mileage: buildOrderMileage(vehicle),
+        promisedAt: buildPromisedAt(promised, zone),
+        responsibleUserId: responsibleUserId || null,
         estimateItems: buildEstimateItemsPayload(estimateItems),
         spareParts: buildSparePartsPayload(spareParts),
       },
@@ -145,6 +157,10 @@ export function CreateWorkOrderPage() {
       orderNumberPreview={shopSettings.orderNumbering.nextFullNumber}
       phaseId={phaseId}
       onPhaseChange={setPhaseId}
+      responsibleUserId={responsibleUserId}
+      onResponsibleChange={setResponsibleUserId}
+      promised={promised}
+      onPromisedChange={setPromised}
       notes={notes}
       onNotesChange={setNotes}
       estimateItems={estimateItems}

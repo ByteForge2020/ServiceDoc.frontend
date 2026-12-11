@@ -54,7 +54,7 @@ export function FormSelect<T extends string | number>({
 
   return (
     <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
-      <Typography variant="body2" component="label" htmlFor={selectId} sx={{ fontWeight: 600, color: 'text.primary' }}>
+      <Typography variant="subtitle2" component="label" htmlFor={selectId} sx={{ color: 'text.primary' }}>
         {label}
         {required && (
           <Box component="span" sx={{ color: 'error.main' }}>
@@ -72,7 +72,7 @@ export function FormSelect<T extends string | number>({
         renderValue={(selected) => {
           if (selected === '') {
             return (
-              <Box component="span" sx={{ color: 'text.disabled' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>
                 {placeholder}
               </Box>
             )

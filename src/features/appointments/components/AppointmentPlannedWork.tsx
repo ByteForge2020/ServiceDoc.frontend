@@ -95,7 +95,7 @@ export function AppointmentPlannedWork({ appointment }: AppointmentPlannedWorkPr
 
   return (
     <Stack spacing={1.5}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+      <Typography variant="captionStrong" sx={{ color: 'text.secondary' }}>
         {t('appointmentsPage.details.plannedWork.title')}
       </Typography>
 
@@ -239,7 +239,7 @@ function WorkTile({
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pr: 4, minWidth: 0 }}>
         {icon}
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle2" noWrap>
           {title}
         </Typography>
         {deletedBadge && <Chip size="small" label={deletedBadge} />}

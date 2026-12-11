@@ -225,7 +225,7 @@ const TimelineHeader = memo(function TimelineHeader({ layout, todayIso, nowLeft 
                 px: 1.5,
               }}
             >
-              <Typography variant="body2" sx={{ fontWeight: 600, color: isToday ? 'primary.dark' : 'text.primary' }}>
+              <Typography variant="subtitle2" sx={{ color: isToday ? 'primary.dark' : 'text.primary' }}>
                 {label.charAt(0).toUpperCase() + label.slice(1)}
               </Typography>
               {isToday && (
@@ -590,7 +590,7 @@ export function ResourceGrid({
                   >
                     <RowIcon fontSize="small" />
                   </Box>
-                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                  <Typography variant="subtitle2" noWrap>
                     {row.name}
                   </Typography>
                 </Box>

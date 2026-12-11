@@ -63,7 +63,7 @@ export function EntryTitle({ entry }: { entry: CalendarEntry }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
       {entry.kind === 'appointment' && <CalendarMonthIcon sx={{ fontSize: 16, color: `${palette}.dark`, flexShrink: 0 }} />}
-      <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+      <Typography variant="subtitle2" noWrap>
         {entry.kind === 'appointment' ? t('jobs.entry.appointmentTitle', { number: entry.parentNumber }) : `#${entry.parentNumber}`}
       </Typography>
     </Box>
@@ -266,7 +266,7 @@ export function CalendarEntryCard({
     <Tooltip
       title={isDragging || menuOpen || infoHovered ? '' : (
         <Stack spacing="2px">
-          <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+          <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
             {`${segment.startLabel} – ${segment.endLabel}`}
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.primary' }}>

@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
-import { boardLane } from '../../../theme'
+import { laneSurface } from '../../../theme'
 import { BOARD_CHROME, BOARD_MIN_HEIGHT, COLUMN_MIN_WIDTH } from './boardLayout'
 
 const LANES = 4
@@ -24,7 +24,7 @@ export function BoardSkeleton() {
       }}
     >
       {Array.from({ length: LANES }, (_, lane) => (
-        <Stack key={lane} spacing={1} sx={{ p: 1, borderRadius: '16px', bgcolor: boardLane }}>
+        <Stack key={lane} spacing={1} sx={{ p: 1, borderRadius: '16px', bgcolor: laneSurface }}>
           <Skeleton variant="text" width="50%" sx={{ mx: 1, my: 1 }} />
           {Array.from({ length: CARDS - (lane % 2) }, (_, card) => (
             <Skeleton key={card} variant="rounded" height={128} sx={{ borderRadius: '12px' }} />

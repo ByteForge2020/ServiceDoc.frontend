@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import ScheduleIcon from '@mui/icons-material/Schedule'
-import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
@@ -9,17 +8,10 @@ import MenuItem from '@mui/material/MenuItem'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
+import { InitialsAvatar } from '../../../components/InitialsAvatar'
 import { formatScheduledRange } from '../../../utils/timeGrid'
 import type { JobSummary } from '../types'
-
-function initials(name: string): string {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
-}
+import { initials } from '../board/cardFormat'
 
 interface WorkOrderJobTileProps {
   job: JobSummary
@@ -68,13 +60,11 @@ export function WorkOrderJobTile({ job, onEdit, onDelete, readOnly = false }: Wo
         </IconButton>
       )}
 
-      <Typography variant="body2" sx={{ fontWeight: 600, pr: 4, overflowWrap: 'anywhere' }}>
+      <Typography variant="subtitle2" sx={{ pr: 4, overflowWrap: 'anywhere' }}>
         {job.descriptions.length > 0 ? job.descriptions.join(', ') : t('workOrders.jobsTable.noDescription')}
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Avatar sx={{ width: 22, height: 22, fontSize: 11, bgcolor: 'primary.main' }}>
-          {initials(job.assignedUserName)}
-        </Avatar>
+        <InitialsAvatar initials={initials(job.assignedUserName)} />
         <Typography variant="body2">{job.assignedUserName}</Typography>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>

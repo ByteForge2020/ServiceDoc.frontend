@@ -9,11 +9,13 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { technicianDisplayName } from '../../jobs/technicianUtils'
+import { useTeamMembersQuery } from '../../settings/teamMembers/queries'
 import { COLUMN_WIDTH, HEADER_HEIGHT, TABLE_MIN_WIDTH, fullPageTableHeight } from '../tableLayout'
 import type { WorkOrder } from '../types'
 import { WorkOrderRow } from './WorkOrderRow'
 
-const COLUMNS = 8
+const COLUMNS = 9
 
 interface WorkOrdersTableProps {
   workOrders: WorkOrder[]
@@ -26,6 +28,8 @@ interface WorkOrdersTableProps {
 
 export function WorkOrdersTable({ workOrders, pageSize, onClearAll, stale, filtered }: WorkOrdersTableProps) {
   const { t } = useTranslation()
+  const { data: members = [] } = useTeamMembersQuery()
+  const memberNames = new Map(members.map((member) => [member.id, technicianDisplayName(member)]))
 
   return (
     <TableContainer
@@ -47,7 +51,7 @@ export function WorkOrdersTable({ workOrders, pageSize, onClearAll, stale, filte
             <TableCell sx={{ width: COLUMN_WIDTH.number }}>{t('workOrders.table.orderNumber')}</TableCell>
             <TableCell sx={{ width: COLUMN_WIDTH.phase }}>{t('workOrders.table.phase')}</TableCell>
             <TableCell>{t('workOrders.table.customer')}</TableCell>
-            <TableCell>{t('workOrders.table.vehicle')}</TableCell>
+            <TableCell>{t('workOrders.table.vehicle')}</TableCell>            <TableCell sx={{ width: COLUMN_WIDTH.responsible }}>{t('workOrders.table.responsible')}</TableCell>
             <TableCell>{t('workOrders.table.notes')}</TableCell>
             <TableCell sx={{ width: COLUMN_WIDTH.date }}>{t('workOrders.table.opened')}</TableCell>
             <TableCell sx={{ width: COLUMN_WIDTH.date }}>{t('workOrders.table.closed')}</TableCell>
@@ -71,7 +75,11 @@ export function WorkOrdersTable({ workOrders, pageSize, onClearAll, stale, filte
             </TableRow>
           )}
           {workOrders.map((workOrder) => (
-            <WorkOrderRow key={workOrder.id} workOrder={workOrder} />
+            <WorkOrderRow
+              key={workOrder.id}
+              workOrder={workOrder}
+              responsibleName={workOrder.responsibleUserId ? memberNames.get(workOrder.responsibleUserId) : undefined}
+            />
           ))}
         </TableBody>
       </Table>

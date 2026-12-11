@@ -56,7 +56,7 @@ export function AppointmentTimeSection({
 
       {/* A thin rule keeps the date and its free times apart on a wide screen. */}
       <Stack spacing={1} sx={{ borderLeft: { xs: 0, md: 1 }, borderColor: 'divider', pl: { xs: 0, md: 4 } }}>
-        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+        <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
           {t('appointmentForm.selectTime')}
           <Box component="span" sx={{ color: 'error.main' }}>
             {' *'}

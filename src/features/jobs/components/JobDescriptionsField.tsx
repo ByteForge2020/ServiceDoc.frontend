@@ -101,7 +101,7 @@ export function JobDescriptionsField({
   return (
     // One section: its heading names the field, and what has been added is listed right under it.
     <Stack spacing={1.5}>
-      <Typography id={headingId} variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+      <Typography id={headingId} variant="subtitle2" sx={{ color: 'text.primary' }}>
         {t('jobs.addJobModal.jobDescriptions')}
       </Typography>
 

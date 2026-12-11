@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
-import { boardLane, phaseTone, thinScrollbar } from '../../../theme'
+import { laneSurface, phaseTone, thinScrollbar } from '../../../theme'
 import type { WorkOrder, WorkOrderBoardColumn } from '../types'
 import type { DragData } from './boardLayout'
 import { WorkOrderCard, type MoveTarget } from './WorkOrderCard'
@@ -51,7 +51,7 @@ export function BoardColumn({ column, targets, onMove, onReopen, reopeningId, mo
         minWidth: 0,
         minHeight: 0,
         borderRadius: '16px',
-        bgcolor: hovered ? alpha(theme.palette.primary.main, 0.1) : boardLane,
+        bgcolor: hovered ? alpha(theme.palette.primary.main, 0.1) : laneSurface,
         outline: '2px dashed transparent',
         outlineOffset: -2,
         transition: 'background-color 120ms, outline-color 120ms',

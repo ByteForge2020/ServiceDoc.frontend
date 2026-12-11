@@ -64,7 +64,7 @@ export function SharesBar({ values, colors, labels, onSplit }: SharesBarProps) {
             }}
           >
             {value * scale >= MIN_LABELED_WIDTH && (
-              <Typography variant="caption" noWrap sx={{ color: 'common.white', fontWeight: 600, pointerEvents: 'none' }}>
+              <Typography variant="captionStrong" noWrap sx={{ color: 'common.white', pointerEvents: 'none' }}>
                 {value}%
               </Typography>
             )}

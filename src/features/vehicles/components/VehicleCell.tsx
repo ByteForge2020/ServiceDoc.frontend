@@ -11,7 +11,7 @@ export function VehicleCell({ vehicle }: { vehicle: VehicleListItem }) {
     <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
       <BrandLogo name={vehicle.brandName} size="small" />
       <Stack>
-        <Typography variant="body1" sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle1">
           {name || '—'}
         </Typography>
         {vehicle.year != null && (

@@ -13,20 +13,21 @@ The single source of truth for all colors, typography, and component styles is `
 5. Component-level style overrides (buttons, inputs, tables, cards, app bar, etc.) belong in `theme.ts` under `components`, not scattered across individual component files.
 
 ## Spacing Scale
-Use only steps from this scale: `4px, 8px, 12px, 16px, 24px, 32px, 48px, 64px`.
-Do not use arbitrary values like `13px`, `18px`, etc.
+Use only steps from this scale: `4px, 8px, 12px, 16px, 24px, 32px, 48px, 64px` (in `sx` spacing units: 0.5, 1, 1.5, 2, 3, 4, 6, 8).
+Do not use arbitrary values like `13px`, `18px`, `2.5` (20px), `0.25` (2px) or `5` (40px), etc. A 1–2px hairline (border, outline) is not spacing.
 
 ## Radii
 - Small elements (badges, tags): `6px`
 - Inputs: `8px` 
 - Buttons: set by size in `theme.ts` (small `10px`, medium `12px`, large `14px`) — see Buttons below
-- Cards, modals: `12px`
+- Filter pills: `12px` (as the medium button they stand beside)
+- Cards, modals (`MuiDialog`): `12px`
 - Large containers: `16px`
 
 (These are already registered in `theme.ts` via `shape.borderRadius` and component-level `styleOverrides`.)
 
 ## Typography Scale
-Defined in `theme.ts` under `typography`. Use MUI's `variant` prop (`h1`–`h5`, `body1`, `body2`, `caption`, `overline`) rather than custom font-size/weight/line-height values in components.
+Defined in `theme.ts` under `typography`. Use MUI's `variant` prop (`h1`–`h5`, `body1`, `body2`, `subtitle1`, `subtitle2`, `caption`, `captionStrong`, `overline`) rather than custom font-size/weight/line-height values in components. **Weight 600 is a variant, not `fontWeight` in `sx`**: a label, a name or a figure that must stand out in text is `subtitle2` (13px) or `subtitle1` (14px), a small one `captionStrong`. A size outside the variants is allowed only for a glyph inside a badge or a tiny annotation, with a comment saying why.
 
 | Variant | Size / Weight | Line-height |
 |---|---|---|
@@ -37,21 +38,25 @@ Defined in `theme.ts` under `typography`. Use MUI's `variant` prop (`h1`–`h5`,
 | h5 | 16px / 600 | 24px |
 | body1 | 14px / 400 | 20px |
 | body2 | 13px / 400 | 18px |
+| subtitle1 | 14px / 600 | 20px |
+| subtitle2 | 13px / 600 | 18px |
 | caption | 12px / 400 | 16px |
+| captionStrong | 12px / 600 | 16px |
 | overline | 11px / 600 | 14px |
 
-Font family: `Inter, system-ui, sans-serif`.
+Font family: `Inter, system-ui, sans-serif`. Figures in tables line up (`tabular-nums` is set on every `TableCell`); set it by hand on a number outside a table that sits in a column (an order number, an amount).
+`subtitle1`/`subtitle2`/`captionStrong` render as a `p`/`span` (`variantMapping` in the theme), not as the headings MUI would make of them.
 
 ## Buttons — functional minimalism (2026 standards)
 The whole look lives in `MuiButton` (and `solidStyle()`) in `theme.ts`; a button in a component is just `<Button variant=... color=...>` with no look of its own. Style: flat faces, rounded corners, one thin soft shadow, feedback from colour and a small press. No gradients, bevels or hard "3D" edges (that is the 2010 skeuomorphic look).
 
 - **Hierarchy** — three tiers plus danger. Keep hierarchy (what the action is) apart from state (what is happening now).
   - **Primary** — `variant="contained"`: solid blue. **One per decision point** (a page header, a dialog, a form section): the action that completes the task (Save, Create work order). A selected segment of a switch is not a button: use `ToggleButtonGroup`, whose selected item is tinted, not solid.
-  - **Secondary** — `variant="outlined"`: white face, a soft grey border (`buttonBorder` in `theme.ts`, #D0D5DD), dark label, blue icon. Everything that supports or leaves the task: Cancel, Close, Back, "Add item", "Today". Cancel in a header, dialog or form is always this one.
-  - **Tertiary** — `variant="text"`: plain text in the muted `solidBlue.face` (not the saturated brand blue-600, which shouts among the fields; the icon of a secondary button uses the same shade). Optional/inline actions inside content ("Change", "+ Discount").
+  - **Secondary** — `variant="outlined"`: white face, a soft grey border (`controlBorder` in `theme.ts`, slate-300), dark label, blue icon. Everything that supports or leaves the task: Cancel, Close, Back, "Add item", "Today". Cancel in a header, dialog or form is always this one.
+  - **Tertiary** — `variant="text"`: plain text in the muted `solidBlue.face` (not the saturated brand blue-600, which shouts among the fields; the icon of a secondary button uses the same shade). Optional/inline actions inside content ("Change", "+ Discount"). A "Remove" link inside a row is `variant="text" color="error"`.
   - **Destructive** — `variant="outlined" color="error"` (red text and border) for the button that starts a delete/discard; `variant="contained" color="error"` only as the final confirm button of the confirmation dialog (`useConfirm`, `destructive: true`). Irreversible actions always go through that confirmation (or offer undo). Name the risk in the label ("Delete order", not "OK").
-- **Look clickable and be readable**: label text ≥ 4.5:1 (the solid faces — `solidBlue` and `red` in `theme.ts` — are muted shades chosen to stay just above that; never white on the brand blue-500, and don't make them lighter without re-checking the contrast), solid faces ≥ 3:1 against the page (the secondary button is the deliberate exception: its soft #D0D5DD border is lighter, so it relies on the white face, the thin shadow, the dark label and the blue icon; its label still meets 4.5:1). Dark mode, if added, needs its own button tokens, not inverted ones.
-- **Sizes**: medium 40px (default; as tall as the inputs of a table row), small 32px, large 48px (login only). On touch screens (`pointer: coarse`) the target is 44px: medium grows, small gets an invisible hit area. Font 13px / weight 600 (the one place a size outside the typography variants is allowed). Labels never wrap. Keep 8px or more between neighbouring buttons.
+- **Look clickable and be readable**: label text ≥ 4.5:1 (the solid faces — `solidBlue` and `red` in `theme.ts` — are muted shades chosen to stay just above that; never white on the brand blue-500, and don't make them lighter without re-checking the contrast), solid faces ≥ 3:1 against the page (the secondary button is the deliberate exception: its soft slate-300 border is lighter, so it relies on the white face, the thin shadow, the dark label and the blue icon; its label still meets 4.5:1). Dark mode, if added, needs its own button tokens, not inverted ones.
+- **Sizes**: medium 40px (default; as tall as the inputs of a table row), small 32px, large 48px (login only). On touch screens (`pointer: coarse`) the target is 44px: medium grows, small gets an invisible hit area. Font 13px / weight 600 (the one place a size outside the typography variants is allowed; a text button, which stands in running text, is 14px and a large one 15px). Labels never wrap. Keep 8px or more between neighbouring buttons.
 - **Labels**: say the outcome with a verb and, where it helps, the object ("Save order", "Create work order"), not "OK", "Submit", "Next". Sentence case.
 - **Icons**: only when they add meaning: a leading icon names the action (`AddIcon`, `LockOutlinedIcon`); a trailing `ArrowForwardIcon` means the button leaves the current screen; a trailing dropdown arrow opens a menu. No decorative icons. Icon-only buttons need an `aria-label` (and a tooltip when the icon is not obvious).
 - **All six states come from the theme**: enabled; hover (face darkens, shadow grows a little); focus (`:focus-visible` 2px blue ring with a gap — never removed, never hidden under a sticky header/bar); pressed (darker face, shadow off, 2% shrink; none with `prefers-reduced-motion`); disabled (native `disabled`, half opacity; when the reason is not obvious, say why in helper text or a tooltip); loading (`loading` prop: the button keeps its colour and its label, a spinner shows at the start — never a bare spinner; a good label is "Saving…" while pending).
@@ -73,15 +78,21 @@ The app bar (`src/components/layout/AppLayout.tsx`) must **not** show the produc
 - Use `ToggleSwitch` (`src/components/form/ToggleSwitch.tsx`), never a bare MUI `Switch`: it brings the pill from `MuiSwitch` in `theme.ts` (36x20, grey track with 3:1 contrast, white thumb, primary blue when on, visible focus ring, no motion with `prefers-reduced-motion`) plus its label, so the whole label is the click target (≥ 44px) and it reads as a `role="switch"` for screen readers.
 - A switch applies **at once** (a view option, a setting that saves immediately). A choice that is submitted with "Save" is a checkbox; a choice among several exclusive options is a `ToggleButtonGroup` or radios.
 - The label names the **on** state ("Show rejected (3)"), is always visible and never changes when the state does. Put the count in the label when the switch hides items.
-- Placement: a switch that filters a table or list goes in a row right above that table, at its right edge, quiet (body2). Keep it in place when it has nothing to do (disabled) rather than hiding it: controls that appear and disappear move the content below. A setting inside a form goes with its field, label on the right of the switch.
+- Placement: a switch that filters a table or list goes in a row right above that table, at its right edge, quiet (body2). Keep it in place when it has nothing to do (disabled) rather than hiding it: controls that appear and disappear move the content below. A setting inside a form goes with its field, label on the right of the switch. A switch is allowed in a form only when it turns the fields beside it on or off at once (a day of a work schedule); a choice that is only submitted with "Save" is a checkbox.
 - When the switch hides something the user just did (a row that was rejected disappears), say where it went (a toast).
 
 ## Tables and calendar grids — one frame, one header style
 Every new table (MUI `Table`) and every calendar grid repeats the style below; do not invent another.
 - **Table**: wrap it in `<TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '12px' }}>` and use `TableHead` / `TableCell` as usual. The frame (`MuiTableContainer`) and the header (`MuiTableCell` `head`: page-background fill `background.default`, bold text, a line under it) come from `theme.ts`; add no `sx` for them and no header colour of your own.
-- **The border is the token `tableBorder`** (`1px solid #d4d4d8`, a neutral grey to match the neutral page background; exported from `theme.ts`): the frame of the table and the line under its header are the same border, so change it only there.
+- **The border is the token `tableBorder`** (`1px solid` `controlBorder`, slate-300; exported from `theme.ts`): the frame of the table and the line under its header are the same border, so change it only there.
 - **Calendar grid** (not an MUI `Table`): the header row and its corner cell get `bgcolor: 'background.default'` and `borderBottom: tableBorder`; the outer frame is `border: tableBorder` with `borderRadius: '12px'` on the scrolling box. The name/time columns and the cells stay white (`background.paper`). Thin lines between columns inside the header stay `divider`. See `ResourceGrid`, `ResourceWeekGrid`, `AppointmentsWeekGrid`.
 - Do not put a white (`background.paper`) fill on a header or hardcode the border colour or width.
+
+## Lanes and drag-and-drop zones — one surface colour
+Anything that holds white cards or rows to be dragged (a column of the work order board, the list of statuses in Settings) sits on the token `laneSurface` in `theme.ts` (slate-100, a step darker than the page, so the white items stand out). Never `background.default` or a colour of your own for such an area.
+- The lane is `borderRadius: '12px'` (a board column: `16px`, a large container), the items on it `background.paper` with the usual border.
+- While a card is dragged, the lane that takes it fills with `alpha(primary.main, 0.1)` and gets a dashed primary outline; no caption or placeholder box inside it.
+- A lane with no cards stays empty: no "No orders" text or dashed box.
 
 ## Pagination — one style only
 - Page every long list or table with `Pagination` (`src/components/Pagination.tsx`) and nothing else: `‹ 1 2 3 4 5 … 1271 ›` — round items, the current page a solid blue disc, grey arrows. Never MUI `TablePagination`, "rows per page" selectors, "1–10 of 50" labels, "Load more" buttons or a hand-made pager. The look lives in `MuiPaginationItem` in `theme.ts`.
@@ -97,6 +108,51 @@ Every form that edits something that already exists (a full page or a modal) fol
   - Modal: `useConfirmedClose(isDirty, onClose)` returns the function for every user-initiated close (Cancel, the cross, Esc, a click beside the dialog). After a successful save call the plain `onClose`. A modal is mounted only while open, so its state starts fresh: take the snapshot with `useState(formKey)` on mount.
   - Settings tabs use their own save slot and `useUnsavedChanges` (`src/features/settings/`); the admin panel (English only) passes `'en'` as the hook's second argument.
 - A new form that does not fit these two rules (nothing to compare, an action that saves at once) says why in a comment.
+
+## Colour and contrast — WCAG 2.2 AA
+- **Text is ≥ 4.5:1** on the surface it sits on, including the lane surface. Use `text.primary`, `text.secondary` (slate-550, 4.9:1 on a lane) or a `solidBlue`/`red` shade; placeholders are slate-500.
+- **`text.disabled` (2.6:1) is for what is switched off or an edge, never for something to read.** A missing value ("—", "No customer") is `text.secondary`.
+- **`success`, `warning` and orange are fills, never text** (2.2–3:1). Text in a status colour uses its dark shade (`phaseTone.closed.fg`, `primary.dark`). An error message is `error.main`, which is the destructive button's red (4.6:1).
+- **White text only on a face that reaches 4.5:1** (`solidBlue.face`, `red[600]`), never on the brand blue-500 (3.7:1). Initials and tags on a tint use the dark shade of the hue (`InitialsAvatar`).
+- **Controls and focus ≥ 3:1** where the edge is all that shows a control: the focus ring, a switch track, a selected state. A frame that sits next to a white face and a label (input, secondary button, table) may stay soft (see Edges).
+- **Never colour alone**: an error has text and an icon, a status has its name, a selected item a check or a fill.
+- Dark mode, if added, needs its own tokens, not inverted ones.
+
+## Edges — two greys and nothing in between
+- `divider` (slate-200): a line inside a surface: between rows, a card's edge (`Paper`), a section rule.
+- `controlBorder` (slate-300, in `theme.ts`): the frame of what you operate or read as a block: a secondary button, a filter pill, an input, a table (`tableBorder` is this, 1px). Hover goes one step darker (slate-400), focus to blue.
+- Both are deliberately softer than 3:1; the face, the label and the shadow carry the control. Do not add a third grey (no zinc/gray tints, no hex).
+
+## Elevation and motion
+- **Three shadows**, exported as `elevation`: `low` (a card at rest), `mid` (a card under the pointer; `Paper` elevation 1), `high` (menus, popovers and dialogs, set in the theme). No `boxShadow` of your own.
+- **Motion tokens**, exported as `motion`: `fast` 120ms (hover, press, border), `base` 150ms (a fade or a slide in). Nothing slower; honour `prefers-reduced-motion` by turning the transition and any transform off.
+
+## Page toolbar and filters
+- One row above a table or board: search (40px, 420px wide, shrinks to 240px), then the filters, the count ("Found: 10", quiet, pushed to the right), and the page's one primary button at the far right. It is **the same in every view of a page** (list and board): switching the view changes nothing in it.
+- A filter is a **filter pill** (`FilterChip`, `src/components/filters/`): 40px, as high as the search field and the button. Off it reads "Name ⌄", on it turns blue ("Name: value ✕"); the choices apply at once in a popover, each with its own "Reset". "Clear all" (small text button) appears only while a filter is on. No filter funnels in a table header.
+- The view switch (list / board) is a `ToggleButtonGroup` in the app bar (`AppBarActions`), not in the toolbar.
+
+## Dialogs
+- A dialog is `Dialog` + `DialogTitle` (h4, 24px around) + content + `DialogActions`; the theme sets the radius (12px), the shadow, the 24px padding and the 8px gap. **Do not set `px`, `py` or `gap` on `DialogActions`.**
+- Buttons at the right: the secondary one (Cancel, outlined) first, the primary one last (`contained`, one per dialog; `color="error"` only for a destructive confirmation). The label says the outcome ("Save order", "Delete order").
+- A yes/no question is never a hand-made dialog: use `useConfirm()`.
+- A dialog with a form follows "Edit forms" (Save waits for a change, closing asks first).
+
+## Icons, icon buttons and avatars
+- Icons come from `@mui/icons-material` (prefer the outlined variant for a new icon). Sizes: 16px beside `body2`/caption text, 20px (`fontSize="small"`) in a button, field or menu, 24px alone. A coloured icon follows the text contrast rules.
+- An icon-only button is an `IconButton` with an `aria-label` (and a tooltip when the icon is not obvious). The small one (30px) gets an invisible 44px hit area on a touch screen, from the theme.
+- A person is `InitialsAvatar` (`src/components/InitialsAvatar.tsx`): 24px beside text, 32px in a list row, dark-blue letters on a solid tint. Overlapping avatars use `AvatarGroup` with `spacing={4}`. No white letters on primary blue.
+- A brand is `BrandLogo`, a plate is `LicensePlate`.
+
+## Empty, loading and error states
+- **Empty list with a filter on**: one line saying nothing matches and a "Clear all" text button. **Empty with no filter**: one line saying what is not there yet and, if the user can add it, the page's primary action. No illustrations, no boxes.
+- **An empty lane or column stays empty**: its count says 0; no placeholder.
+- **Loading**: a skeleton in the shape of the content when the layout is known (`BoardSkeleton`), otherwise a centred `CircularProgress`. Keep the previous rows while the next page loads (`keepPreviousData`), dimmed to 60%, `aria-busy`. A button that waits shows its own spinner (`loading`), never a page-wide one.
+- **Error**: a toast through `useToasters` with the reason from `extractErrorMessage`; a field error is the field's helper text in `error.main` with the field's red outline. No `alert()`, no inline banner for a failed request.
+- A value that is missing in a cell is "—" in `text.secondary`.
+
+## Tokens exported from `theme.ts`
+`tableBorder`, `controlBorder`, `laneSurface`, `elevation` (low / mid / high), `motion` (fast / base), `phaseTone` (custom / noPhase / closed: `fg`, `bg`, `dot`), `technicianAvatar`, `thinScrollbar` (a scroll area inside the page), `PRIORITY_COLOR_*` (the shop's priority palette), and the palette entries `appointment`, `neutral`, `confirmed`, `now`. Reach for one of these before adding a value.
 
 ## Where to look for specifics
 - Colors, palette tokens, component overrides (buttons, inputs, paper, app bar, table cells): `theme.ts`

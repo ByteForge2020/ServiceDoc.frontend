@@ -1,6 +1,6 @@
-import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { LicensePlate } from '../../../components/LicensePlate'
 import type { VehicleListItem } from '../types'
 
 /** The plate as a small framed tag; a vehicle without one shows its VIN, quietly. */
@@ -8,24 +8,7 @@ export function PlateCell({ vehicle }: { vehicle: VehicleListItem }) {
   const { t } = useTranslation()
 
   if (vehicle.licensePlate) {
-    return (
-      <Box
-        component="span"
-        sx={{
-          display: 'inline-block',
-          px: 1,
-          py: 0.5,
-          border: 1,
-          borderColor: 'text.disabled',
-          borderRadius: '6px',
-          bgcolor: 'background.paper',
-        }}
-      >
-        <Typography variant="body2" component="span" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-          {vehicle.licensePlate}
-        </Typography>
-      </Box>
-    )
+    return <LicensePlate value={vehicle.licensePlate} />
   }
 
   if (vehicle.vin) {
@@ -36,5 +19,5 @@ export function PlateCell({ vehicle }: { vehicle: VehicleListItem }) {
     )
   }
 
-  return <Typography variant="body2" sx={{ color: 'text.disabled' }}>—</Typography>
+  return <Typography variant="body2" sx={{ color: 'text.secondary' }}>—</Typography>
 }

@@ -68,7 +68,7 @@ export function DateRangeFilterContent({ value, onChange, zone }: DateRangeFilte
       <Divider />
 
       <Stack spacing={1}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle2">
           {t('filters.customRange')}
         </Typography>
         <Stack direction="row" spacing={1}>

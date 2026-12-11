@@ -153,7 +153,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
             />
 
             <Stack spacing={0.5}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+              <Typography variant="captionStrong" sx={{ color: 'text.secondary' }}>
                 {t('appointmentsPage.details.reason')}
               </Typography>
               <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
@@ -167,7 +167,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
           </Stack>
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, pb: 3 }}>
+        <DialogActions>
           <Button variant="outlined" onClick={onClose}>
             {t('common.close')}
           </Button>
@@ -223,7 +223,7 @@ function DetailRow({
 }) {
   return (
     <Stack spacing={0.5}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+      <Typography variant="captionStrong" sx={{ color: 'text.secondary' }}>
         {label}
       </Typography>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>

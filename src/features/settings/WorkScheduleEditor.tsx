@@ -1,11 +1,10 @@
 import { Fragment } from 'react'
 import Box from '@mui/material/Box'
-import Stack from '@mui/material/Stack'
-import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { DaySchedule } from '../../api/appointmentSettingsApi'
 import { AppTimeField } from '../../components/form/AppTimeField'
+import { ToggleSwitch } from '../../components/form/ToggleSwitch'
 import { DAY_LABEL_KEYS, WEEKDAY_ORDER } from '../appointments/gridConstants'
 import { hasInvalidDay, updateScheduleDay } from './workSchedule'
 
@@ -34,13 +33,13 @@ export function WorkScheduleEditor({ value, onChange, disabled = false }: WorkSc
           alignItems: 'center',
         }}
       >
-        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+        <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
           {t('locationInfo.weekdaysLabel')}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+        <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
           {t('locationInfo.openingTimeLabel')}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+        <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
           {t('locationInfo.closingTimeLabel')}
         </Typography>
 
@@ -52,16 +51,12 @@ export function WorkScheduleEditor({ value, onChange, disabled = false }: WorkSc
 
           return (
             <Fragment key={dayOfWeek}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <Switch
-                  checked={day.isEnabled}
-                  disabled={disabled}
-                  onChange={(event) => onChange(updateScheduleDay(value, dayOfWeek, { isEnabled: event.target.checked }))}
-                />
-                <Typography variant="body1" sx={{ color: day.isEnabled ? 'text.primary' : 'text.secondary' }}>
-                  {t(DAY_LABEL_KEYS[dayOfWeek])}
-                </Typography>
-              </Stack>
+              <ToggleSwitch
+                checked={day.isEnabled}
+                disabled={disabled}
+                onChange={(isEnabled) => onChange(updateScheduleDay(value, dayOfWeek, { isEnabled }))}
+                label={t(DAY_LABEL_KEYS[dayOfWeek])}
+              />
               <AppTimeField
                 value={day.openingTimeMinutes}
                 onChange={(minutes) => onChange(updateScheduleDay(value, dayOfWeek, { openingTimeMinutes: minutes }))}

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1'
-import Avatar from '@mui/material/Avatar'
 import AvatarGroup from '@mui/material/AvatarGroup'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -16,6 +15,7 @@ import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { InitialsAvatar } from '../../../../components/InitialsAvatar'
 import { technicianDisplayName } from '../../../jobs/technicianUtils'
 import { useTeamMembersQuery } from '../../../settings/teamMembers/queries'
 import type { TeamMember } from '../../../settings/teamMembers/types'
@@ -86,16 +86,9 @@ export function ExecutorsCell({ executors, onChange }: ExecutorsCellProps) {
               '&:hover': { borderColor: 'text.disabled' },
             }}
           >
-            <AvatarGroup
-              max={4}
-              sx={{
-                '& .MuiAvatar-root': { width: 24, height: 24, fontSize: 11, borderColor: 'background.paper' },
-              }}
-            >
+            <AvatarGroup max={4} spacing={4} sx={{ '& .MuiAvatar-root': { borderColor: 'background.paper' } }}>
               {executors.map((executor) => (
-                <Avatar key={executor.userId} sx={{ bgcolor: 'primary.main' }}>
-                  {initials(membersById.get(executor.userId))}
-                </Avatar>
+                <InitialsAvatar key={executor.userId} initials={initials(membersById.get(executor.userId))} />
               ))}
             </AvatarGroup>
             <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
@@ -221,9 +214,11 @@ function ExecutorPicker({ anchor, open, members, executors, onChange, onClose, o
     const executor = executors.find((candidate) => candidate.userId === member.id)
 
     return (
-      <ListItemButton key={member.id} selected={!!executor} onClick={() => toggle(member.id)} sx={{ py: 0.25 }}>
+      <ListItemButton key={member.id} selected={!!executor} onClick={() => toggle(member.id)} sx={{ py: 0.5 }}>
         <Checkbox edge="start" size="small" checked={!!executor} tabIndex={-1} disableRipple />
-        <Avatar sx={{ width: 28, height: 28, fontSize: 12, mr: 1.5, bgcolor: 'primary.main' }}>{initials(member)}</Avatar>
+        <Box sx={{ mr: 2, display: 'flex' }}>
+          <InitialsAvatar initials={initials(member)} size="medium" />
+        </Box>
         {/* One line each, cut with an ellipsis: a long name must not squeeze the share into a column of its own. */}
         <ListItemText
           primary={technicianDisplayName(member)}
@@ -238,8 +233,8 @@ function ExecutorPicker({ anchor, open, members, executors, onChange, onClose, o
             sx={{
               ml: 1,
               flexShrink: 0,
-              px: 0.75,
-              py: 0.25,
+              px: 1,
+              py: 0.5,
               borderRadius: 1,
               bgcolor: 'action.hover',
               fontWeight: 600,
@@ -377,7 +372,7 @@ function SharesPopoverBody({ executors, membersById, onApply, onCancel }: Shares
                 minWidth: 52,
                 flexShrink: 0,
                 px: 1,
-                py: 0.25,
+                py: 0.5,
                 borderRadius: 1,
                 bgcolor: 'action.hover',
                 fontWeight: 600,

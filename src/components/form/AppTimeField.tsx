@@ -24,6 +24,8 @@ export interface AppTimeFieldProps {
   /** The value is not acceptable: the box is drawn red. */
   error?: boolean
   id?: string
+  /** The field's name when it has no `label` of its own (a group label above a date and a time stands for both). */
+  ariaLabel?: string
 }
 
 /** The durations the duration field offers: every quarter of an hour, up to a working day. Longer ones are typed. */
@@ -92,7 +94,7 @@ function PickerColumn({ heading, showHeading = true, width = 64, values, selecte
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 0 }}>
       {showHeading && (
-        <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center', fontWeight: 600 }}>
+        <Typography variant="captionStrong" sx={{ color: 'text.secondary', textAlign: 'center' }}>
           {heading}
         </Typography>
       )}
@@ -146,6 +148,7 @@ export function AppTimeField({
   disabled,
   error = false,
   id,
+  ariaLabel,
 }: AppTimeFieldProps) {
   const { t } = useTranslation()
   const isDuration = kind === 'duration'
@@ -315,7 +318,7 @@ export function AppTimeField({
     fontVariantNumeric: 'tabular-nums',
     backgroundColor: 'transparent',
     color: 'text.primary',
-    '&::placeholder': { color: 'text.disabled', opacity: 1 },
+    '&::placeholder': { color: 'text.secondary', opacity: 1 },
   }
   const Icon = isDuration ? TimerOutlinedIcon : AccessTimeIcon
 
@@ -324,7 +327,7 @@ export function AppTimeField({
       {label && (
         // Not a <label for>: a click on the caption must not focus the field (which opens the picker). The inputs are
         // named by it with aria-labelledby instead.
-        <Typography id={labelId} variant="body2" component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
+        <Typography id={labelId} variant="subtitle2" component="span" sx={{ color: 'text.primary' }}>
           {label}
           {required && (
             <Box component="span" sx={{ color: 'error.main' }}>
@@ -382,6 +385,7 @@ export function AppTimeField({
                 id={inputId}
                 component="input"
                 aria-labelledby={labelledBy}
+                aria-label={labelledBy ? undefined : ariaLabel}
                 aria-invalid={error || undefined}
                 ref={hourRef}
                 value={hourText}
@@ -401,6 +405,7 @@ export function AppTimeField({
               <Box
                 component="input"
                 aria-labelledby={labelledBy}
+                aria-label={labelledBy ? undefined : ariaLabel}
                 aria-invalid={error || undefined}
                 ref={minuteRef}
                 value={minuteText}

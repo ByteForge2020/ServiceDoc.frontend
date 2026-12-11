@@ -5,6 +5,7 @@ import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
+import { useShopSettingsQuery } from '../../app/shop/queries'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
@@ -16,15 +17,19 @@ import { useDownloadWorkOrderPdfMutation, useUpdateWorkOrderMutation, useWorkOrd
 import { useReopenWorkOrder } from './useReopenWorkOrder'
 import {
   EMPTY_CUSTOMER,
+  EMPTY_PROMISED,
   EMPTY_VEHICLE,
   buildCustomerPayload,
   buildEstimateItemsPayload,
   buildSparePartsPayload,
   buildOrderMileage,
+  buildPromisedAt,
   buildVehiclePayload,
   customerToFormState,
   estimateItemsToFormState,
+  isPromisedIncomplete,
   isSparePartRowMissingName,
+  promisedToFormState,
   sparePartsToFormState,
   orderVehicleToFormState,
   type EstimateItemRow,
@@ -39,6 +44,7 @@ export function EditWorkOrderPage() {
   const { data: workOrder, isPending: isLoadingWorkOrder } = useWorkOrderQuery(id)
   const confirm = useConfirm()
   const zone = useShopTimeZone()
+  const { data: shopSettings } = useShopSettingsQuery()
   const mutation = useUpdateWorkOrderMutation(id ?? '')
   const { reopen, isReopening } = useReopenWorkOrder()
   const pdfMutation = useDownloadWorkOrderPdfMutation(id ?? '')
@@ -48,6 +54,8 @@ export function EditWorkOrderPage() {
 
   const [notes, setNotes] = useState('')
   const [phaseId, setPhaseId] = useState('')
+  const [responsibleUserId, setResponsibleUserId] = useState('')
+  const [promised, setPromised] = useState(EMPTY_PROMISED)
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
   const [vehicle, setVehicle] = useState(EMPTY_VEHICLE)
   const [estimateItems, setEstimateItems] = useState<EstimateItemRow[]>([])
@@ -61,10 +69,13 @@ export function EditWorkOrderPage() {
 
   // Adjusting state when the query result arrives, per React's "you might not need an Effect"
   // guidance: setting state during render (guarded by the key check) avoids an extra effect pass.
-  if (workOrder && !initialized) {
+  // The shop's zone is needed to read the promised time, and it reads "UTC" until the shop settings arrive.
+  if (workOrder && shopSettings && !initialized) {
     const initial = {
       notes: workOrder.notes ?? '',
       phaseId: workOrder.phaseId,
+      responsibleUserId: workOrder.responsibleUserId ?? '',
+      promised: promisedToFormState(workOrder.promisedAt, zone),
       customer: customerToFormState(workOrder.customer),
       vehicle: orderVehicleToFormState(workOrder.vehicle, workOrder.mileage),
       estimateItems: estimateItemsToFormState(workOrder.estimateItems),
@@ -75,14 +86,17 @@ export function EditWorkOrderPage() {
     setSavedState(JSON.stringify(initial))
     setNotes(initial.notes)
     setPhaseId(initial.phaseId)
+    setResponsibleUserId(initial.responsibleUserId)
+    setPromised(initial.promised)
     setCustomer(initial.customer)
     setVehicle(initial.vehicle)
     setEstimateItems(initial.estimateItems)
     setSpareParts(initial.spareParts)
   }
 
-  const isDirty = JSON.stringify({ notes, phaseId, customer, vehicle, estimateItems, spareParts }) !== savedState
-  const canSave = !spareParts.some(isSparePartRowMissingName) && !mutation.isPending
+  const isDirty =
+    JSON.stringify({ notes, phaseId, responsibleUserId, promised, customer, vehicle, estimateItems, spareParts }) !== savedState
+  const canSave = !spareParts.some(isSparePartRowMissingName) && !isPromisedIncomplete(promised) && !mutation.isPending
   const { allowLeaving } = useUnsavedChangesGuard(initialized && isDirty)
 
   // A closed order is read-only, so say so (and who closed it) when it is opened.
@@ -114,6 +128,8 @@ export function EditWorkOrderPage() {
         customer: buildCustomerPayload(customer),
         vehicle: buildVehiclePayload(vehicle),
         mileage: buildOrderMileage(vehicle),
+        promisedAt: buildPromisedAt(promised, zone),
+        responsibleUserId: responsibleUserId || null,
         estimateItems: buildEstimateItemsPayload(estimateItems),
         spareParts: buildSparePartsPayload(spareParts),
       },
@@ -201,6 +217,10 @@ export function EditWorkOrderPage() {
       phaseId={phaseId}
       onPhaseChange={setPhaseId}
       savedPhase={{ id: workOrder.phaseId, name: workOrder.phaseName }}
+      responsibleUserId={responsibleUserId}
+      onResponsibleChange={setResponsibleUserId}
+      promised={promised}
+      onPromisedChange={setPromised}
       notes={notes}
       onNotesChange={setNotes}
       estimateItems={estimateItems}

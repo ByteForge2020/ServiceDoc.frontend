@@ -30,7 +30,7 @@ export function BayOvertimeInfo({ hasLinked, fontSize = 16, onHoverChange }: Bay
     <Tooltip
       title={
         <Stack spacing="2px">
-          <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+          <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
             {t('overtime.bayTitle')}
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>

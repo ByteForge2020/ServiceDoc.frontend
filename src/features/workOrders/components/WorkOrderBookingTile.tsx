@@ -65,7 +65,7 @@ export function WorkOrderBookingTile({ booking, onEdit, onDelete, readOnly = fal
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pr: 4, minWidth: 0 }}>
         <CarRepairIcon sx={{ fontSize: 20, color: 'warning.main', flexShrink: 0 }} />
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle2" noWrap>
           {booking.serviceBayName}
         </Typography>
         {booking.isServiceBayDeleted && <Chip size="small" label={t('serviceBayBookings.deletedBay')} />}

@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import type { EstimateMasterListItem, EstimateType } from '../../api/estimateMasterListApi'
 import type { DiscountType } from '../../app/shop/shopApi'
 import type { Customer } from '../customers/types'
@@ -53,6 +54,43 @@ export function orderVehicleToFormState(vehicle: Vehicle | null, orderMileage: n
 
 export function buildOrderMileage(vehicle: VehicleFormState): number | null {
   return vehicle.mileage.trim() ? Number(vehicle.mileage) : null
+}
+
+/**
+ * The promised ready time as the two inputs hold it: a calendar day ("2026-12-10") and minutes since midnight, both in the
+ * shop's zone. Plain values rather than a DateTime so the form's saved snapshot compares by what was picked.
+ */
+export interface PromisedFormState {
+  date: string | null
+  minutes: number | null
+}
+
+export const EMPTY_PROMISED: PromisedFormState = { date: null, minutes: null }
+
+export function promisedToFormState(promisedAt: string | null, zone: string): PromisedFormState {
+  if (!promisedAt) {
+    return EMPTY_PROMISED
+  }
+
+  const local = DateTime.fromISO(promisedAt, { zone: 'utc' }).setZone(zone)
+
+  return { date: local.toISODate(), minutes: local.hour * 60 + local.minute }
+}
+
+/** The date or the time alone says nothing: a promise needs both, so a half-filled one blocks Save. */
+export function isPromisedIncomplete(promised: PromisedFormState): boolean {
+  return (promised.date === null) !== (promised.minutes === null)
+}
+
+export function buildPromisedAt(promised: PromisedFormState, zone: string): string | null {
+  if (promised.date === null || promised.minutes === null) {
+    return null
+  }
+
+  return DateTime.fromISO(promised.date, { zone })
+    .set({ hour: Math.floor(promised.minutes / 60), minute: promised.minutes % 60 })
+    .toUTC()
+    .toISO()
 }
 
 export function customerToFormState(customer: Customer | null): CustomerFormState {

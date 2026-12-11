@@ -1,10 +1,13 @@
+import type { CSSProperties } from 'react'
 import { createTheme, alpha } from '@mui/material/styles'
 import '@mui/x-date-pickers/themeAugmentation'
 
-// Slate (grey-blue) design system — see DESIGN.md for the source tokens.
+// Slate (grey-blue) design system. This file is the source of the tokens; frontend/CLAUDE.md says how to use them.
 const slate = {
   900: '#0f172a',
   500: '#64748b',
+  // Body secondary text: 4.9:1 even on the lane surface (slate-500 is 4.3:1 there).
+  550: '#5b6b82',
   // The track of an "off" switch: 3:1 against white and the page (WCAG non-text contrast).
   450: '#8492a6',
   400: '#94a3b8',
@@ -27,18 +30,35 @@ const blue = {
   400: '#60a5fa',
 }
 
-// The border of a secondary button: a soft grey. It is deliberately lighter than 3:1; the button is still read as one
-// thanks to its white face, the thin shadow, the dark label and the blue icon.
-const buttonBorder = '#d0d5dd'
+// Two greys for edges, nothing in between. `divider` (slate-200) is a line inside a surface (between rows, under a header
+// cell, the edge of a card). `controlBorder` (slate-300) is the frame of something you operate or read as a block: a
+// secondary button, a filter pill, an input, a table. Both are deliberately lighter than 3:1; a control is still read as
+// one thanks to its white face, its label and (a button) the thin shadow.
+export const controlBorder = slate[300]
 // The frame of a table or calendar grid and the line under its header: one border, so they always match.
-export const tableBorder = '1px solid #d4d4d8'
+export const tableBorder = `1px solid ${controlBorder}`
+// Every filter pill is at least this wide (the width of the longest name, "Ответственный"), so the pills of a toolbar are one size
+// while off; one with a picked value grows past it.
+const FILTER_PILL_MIN_WIDTH = 144
+// For identifiers read character by character (a registration plate): every glyph is as wide as the next, so a column of
+// them lines up and letters and digits don't jump in width. Inter's `tabular-nums` fixes only the digits.
+export const monoFontFamily = "ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace"
 
-// The lanes of the work order board: a step darker than the page, so the white cards stand out on them.
-export const boardLane = slate[100]
+// The surface of a lane or a drag-and-drop zone that holds white cards or rows (the work order board, the phases list): a step
+// darker than the page, so what sits on it stands out. One colour for all of them.
+export const laneSurface = slate[100]
 
-// A card on the board: lifted off its lane by a hairline shadow, a little higher under the pointer.
-export const boardCardShadow = `0 1px 2px ${alpha(slate[900], 0.06)}`
-export const boardCardShadowHover = `0 4px 12px ${alpha(slate[900], 0.1)}`
+// Elevation: three shadows and no others. low = a card resting on a surface; mid = a card under the pointer, a popover's
+// small cousin; high = what floats over the page (menus, popovers, dialogs).
+export const elevation = {
+  low: `0 1px 2px ${alpha(slate[900], 0.06)}`,
+  mid: `0 4px 12px ${alpha(slate[900], 0.1)}`,
+  high: `0 12px 32px ${alpha(slate[900], 0.16)}`,
+}
+
+// Motion: 120 ms for a state change (hover, press, a border), 150 ms for something that fades or slides in. Nothing is
+// slower; `prefers-reduced-motion` switches all of it off.
+export const motion = { fast: '120ms', base: '150ms' }
 
 // What a status looks like wherever it is named (the board's lane, the list's chip): a custom status is blue, "no phase" is
 // grey, "closed" is green. `fg` meets 4.5:1 on its own `bg`.
@@ -155,6 +175,22 @@ declare module '@mui/material/styles' {
   }
 }
 
+declare module '@mui/material/styles' {
+  interface TypographyVariants {
+    /** caption with weight 600: a small section label or a value among captions. */
+    captionStrong: CSSProperties
+  }
+  interface TypographyVariantsOptions {
+    captionStrong?: CSSProperties
+  }
+}
+
+declare module '@mui/material/Typography' {
+  interface TypographyPropsVariantOverrides {
+    captionStrong: true
+  }
+}
+
 declare module '@mui/material/Chip' {
   interface ChipPropsColorOverrides {
     neutral: true
@@ -179,12 +215,14 @@ export const theme = createTheme({
     },
     text: {
       primary: slate[900],
-      secondary: slate[500],
+      secondary: slate[550],
+      // Only for what is switched off, or a decorative edge. Never for text someone has to read: it is 2.6:1.
       disabled: slate[400],
     },
     divider: slate[200],
     success: { main: status.success },
-    error: { main: status.error },
+    // The red of the destructive button, so an error message and a delete button are one red (4.6:1 on white, 500 is 3.8:1).
+    error: { main: red[600], dark: red[800], light: red[600] },
     warning: { main: status.warning },
     appointment: {
       main: violet[500],
@@ -221,7 +259,11 @@ export const theme = createTheme({
     h5: { fontSize: '16px', fontWeight: 600, lineHeight: '24px' },
     body1: { fontSize: '14px', fontWeight: 400, lineHeight: '20px' },
     body2: { fontSize: '13px', fontWeight: 400, lineHeight: '18px' },
-    caption: { fontSize: '12px', fontWeight: 400, lineHeight: '16px', color: slate[500] },
+    // The same sizes at weight 600: a label, a name, a figure that should stand out in running text.
+    subtitle1: { fontSize: '14px', fontWeight: 600, lineHeight: '20px' },
+    subtitle2: { fontSize: '13px', fontWeight: 600, lineHeight: '18px' },
+    caption: { fontSize: '12px', fontWeight: 400, lineHeight: '16px', color: slate[550] },
+    captionStrong: { fontSize: '12px', fontWeight: 600, lineHeight: '16px', color: slate[550] },
     overline: { fontSize: '11px', fontWeight: 600, lineHeight: '14px', letterSpacing: '0.5px' },
     button: { textTransform: 'none' },
   },
@@ -229,6 +271,10 @@ export const theme = createTheme({
     borderRadius: 8,
   },
   components: {
+    // The weight-600 variants stand in for body text, so they are paragraphs (MUI's default is a heading, h6).
+    MuiTypography: {
+      defaultProps: { variantMapping: { subtitle1: 'p', subtitle2: 'p', captionStrong: 'span' } },
+    },
     // Buttons: functional minimalism. Flat faces, one thin soft shadow, rounded corners; feedback comes from colour and a
     // small press. Hierarchy: primary = blue (one per decision point), secondary = white with a visible border, tertiary =
     // plain text, destructive = red (outlined; solid only in the confirmation dialog). Text meets 4.5:1, borders 3:1.
@@ -241,7 +287,7 @@ export const theme = createTheme({
           fontSize: 13,
           textTransform: 'none',
           whiteSpace: 'nowrap',
-          transition: 'background-color 120ms, box-shadow 120ms, border-color 120ms, transform 80ms',
+          transition: `background-color ${motion.fast}, box-shadow ${motion.fast}, border-color ${motion.fast}, transform 80ms`,
           // A visible, branded focus ring for keyboard users (never removed, never only a colour change).
           '&:focus-visible': {
             outline: `2px solid ${blue[600]}`,
@@ -310,7 +356,7 @@ export const theme = createTheme({
           style: {
             color: slate[900],
             backgroundColor: '#ffffff',
-            border: `1px solid ${buttonBorder}`,
+            border: `1px solid ${controlBorder}`,
             boxShadow: `0 1px 1px ${alpha(slate[900], 0.05)}`,
             '& .MuiButton-startIcon, & .MuiButton-endIcon': { color: solidBlue.face },
             '&:hover': { backgroundColor: slate[100], borderColor: slate[400] },
@@ -318,6 +364,15 @@ export const theme = createTheme({
             '&.Mui-disabled': { borderColor: slate[200], boxShadow: 'none' },
             '&.MuiButton-loading': { opacity: 1, color: slate[900] },
             '&.MuiButton-loading .MuiButton-loadingIndicator': { color: slate[500] },
+          },
+        },
+        // Tertiary and destructive: red text, no frame (a "Remove" link inside a row).
+        {
+          props: { variant: 'text', color: 'error' },
+          style: {
+            color: red[600],
+            '&:hover': { color: red[700], backgroundColor: alpha(red[600], 0.08) },
+            '&:active': { color: red[800], backgroundColor: alpha(red[600], 0.14) },
           },
         },
         // Destructive, quiet: red text and border on a white face. Clearly "danger", yet it can't be hit by mistake as the
@@ -335,7 +390,8 @@ export const theme = createTheme({
         },
       ],
     },
-    // Icon buttons (table-header filters, row actions): the same branded focus ring as the buttons, for keyboard users.
+    // Icon buttons (row actions, a clear cross): the same branded focus ring as the buttons, for keyboard users. A small one is
+    // 30 px, so on a touch screen it gets an invisible 44 px hit area, like the small button.
     MuiIconButton: {
       styleOverrides: {
         root: {
@@ -343,8 +399,54 @@ export const theme = createTheme({
             outline: `2px solid ${blue[600]}`,
             outlineOffset: 2,
           },
+          '@media (pointer: coarse)': {
+            '&.MuiIconButton-sizeSmall::after': { content: '""', position: 'absolute', inset: -7 },
+          },
         },
       },
+    },
+    // A link in running text or a table: the muted blue of a tertiary button, underlined only under the pointer.
+    MuiLink: {
+      defaultProps: { underline: 'hover' },
+      variants: [
+        {
+          props: { color: 'primary' },
+          style: { color: solidBlue.face, '&:hover': { color: solidBlue.hover } },
+        },
+      ],
+    },
+    MuiTooltip: {
+      styleOverrides: {
+        tooltip: {
+          backgroundColor: slate[900],
+          borderRadius: 8,
+          padding: '4px 8px',
+          fontSize: 12,
+          fontWeight: 500,
+          lineHeight: '16px',
+        },
+        arrow: { color: slate[900] },
+      },
+    },
+    // What floats over the page: one shadow (`elevation.high`) and the card radius.
+    MuiMenu: {
+      styleOverrides: { paper: { boxShadow: elevation.high } },
+    },
+    MuiPopover: {
+      styleOverrides: { paper: { boxShadow: elevation.high } },
+    },
+    // A dialog: a heading (h4), the content, and a row of buttons at the right: the secondary one (Cancel) first, the primary
+    // one last. The buttons are 8 px apart (not MUI's own margin), 24 px from the edges.
+    MuiDialog: {
+      styleOverrides: { paper: { boxShadow: elevation.high, borderRadius: 12 } },
+    },
+    MuiDialogTitle: {
+      defaultProps: { variant: 'h4' },
+      styleOverrides: { root: { padding: '24px 24px 16px' } },
+    },
+    MuiDialogActions: {
+      defaultProps: { disableSpacing: true },
+      styleOverrides: { root: { padding: '8px 24px 24px', gap: 8 } },
     },
     // A segmented control is one piece: no shadows or press effect on its buttons.
     MuiButtonGroup: {
@@ -357,7 +459,6 @@ export const theme = createTheme({
         },
       },
     },
-    // Toggle buttons (segmented choices): the selected one is tinted blue, not a second solid primary.
     // Switch (an on/off setting or a view option that applies at once): a 36x20 pill. Off: a mid-grey track (3:1 against the
     // page) and a white thumb; on: the blue of the primary button. Always used through `ToggleSwitch`, with a visible label.
     MuiSwitch: {
@@ -375,7 +476,7 @@ export const theme = createTheme({
         },
         switchBase: {
           padding: 2,
-          transitionDuration: '150ms',
+          transitionDuration: motion.base,
           '&.Mui-checked': {
             transform: 'translateX(16px)',
             color: '#ffffff',
@@ -399,11 +500,12 @@ export const theme = createTheme({
           borderRadius: 10,
           backgroundColor: slate[450],
           opacity: 1,
-          transition: 'background-color 150ms',
+          transition: `background-color ${motion.base}`,
           '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         },
       },
     },
+    // Toggle buttons (segmented choices): the selected one is tinted blue, not a second solid primary.
     MuiToggleButton: {
       styleOverrides: {
         root: {
@@ -459,7 +561,7 @@ export const theme = createTheme({
           borderRadius: 12,
         },
         elevation1: {
-          boxShadow: '0 4px 12px rgba(15,23,42,0.08)',
+          boxShadow: elevation.mid,
         },
       },
     },
@@ -469,7 +571,7 @@ export const theme = createTheme({
           borderRadius: 8,
           backgroundColor: '#ffffff',
           '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: slate[200],
+            borderColor: controlBorder,
           },
           '&:hover .MuiOutlinedInput-notchedOutline': {
             borderColor: slate[400],
@@ -483,7 +585,7 @@ export const theme = createTheme({
         input: {
           padding: '10px 14px',
           '&::placeholder': {
-            color: slate[400],
+            color: slate[500],
             opacity: 1,
           },
         },
@@ -498,7 +600,7 @@ export const theme = createTheme({
           borderRadius: 8,
           backgroundColor: '#ffffff',
           '& .MuiPickersOutlinedInput-notchedOutline': {
-            borderColor: slate[200],
+            borderColor: controlBorder,
           },
           '&:hover .MuiPickersOutlinedInput-notchedOutline': {
             borderColor: slate[400],
@@ -560,10 +662,12 @@ export const theme = createTheme({
           props: { variant: 'outlined', color: 'default', size: 'medium' },
           style: {
             height: 40,
+            minWidth: FILTER_PILL_MIN_WIDTH,
+            justifyContent: 'center',
             borderRadius: 12,
             color: slate[900],
             backgroundColor: '#ffffff',
-            borderColor: buttonBorder,
+            borderColor: controlBorder,
             '&:hover, &:focus-visible': { backgroundColor: slate[100], borderColor: slate[400] },
             '&:focus-visible': { outline: `2px solid ${blue[600]}`, outlineOffset: 2 },
           },
@@ -572,6 +676,8 @@ export const theme = createTheme({
           props: { variant: 'outlined', color: 'primary', size: 'medium' },
           style: {
             height: 40,
+            minWidth: FILTER_PILL_MIN_WIDTH,
+            justifyContent: 'center',
             borderRadius: 12,
             color: blue[700],
             backgroundColor: alpha(blue[600], 0.08),
@@ -611,6 +717,8 @@ export const theme = createTheme({
         }),
         root: {
           borderBottom: `1px solid ${slate[200]}`,
+          // Amounts, dates and numbers line up in a column.
+          fontVariantNumeric: 'tabular-nums',
         },
       },
     },

@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import { useTranslation } from 'react-i18next'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
+import { elevation } from '../../../theme'
 import { utcIsoToMinutesOfDay } from '../../../utils/timeGrid'
 import { APPOINTMENT_STATUS_COLOR } from '../appointmentStatus'
 import { CARD_GAP, MIN_CARD_HEIGHT, SLOT_GUTTER_WIDTH } from '../gridConstants'
@@ -97,7 +98,7 @@ export function AppointmentCard({
         border: '1px solid',
         borderColor: 'divider',
         backgroundColor: 'background.paper',
-        boxShadow: '0 1px 3px rgba(15,23,42,0.12)',
+        boxShadow: elevation.low,
         overflow: 'hidden',
         cursor: 'pointer',
       }}
@@ -106,7 +107,7 @@ export function AppointmentCard({
 
       <Box sx={{ px: 1, py: '4px', overflow: 'hidden', flex: 1, minHeight: 0 }}>
         <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: '2px' }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+          <Typography variant="subtitle2" noWrap>
             {customerLabel}
           </Typography>
           {!isConverted && (
@@ -133,7 +134,13 @@ export function AppointmentCard({
       </Box>
 
       {!isConverted && (
-        <Menu anchorEl={menuAnchor} open={menuOpen} onClose={handleMenuClose}>
+        // The menu is portaled, but React events still bubble to the card: a click on its backdrop would open the details.
+        <Menu
+          anchorEl={menuAnchor}
+          open={menuOpen}
+          onClose={handleMenuClose}
+          onClick={(event) => event.stopPropagation()}
+        >
           <MenuItem onClick={handleEditClick}>{t('appointmentsPage.card.editAppointment')}</MenuItem>
           <MenuItem onClick={handleDeleteClick} sx={{ color: 'error.main' }}>
             {t('appointmentsPage.card.deleteAppointment')}

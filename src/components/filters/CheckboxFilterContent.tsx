@@ -4,16 +4,20 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import FormGroup from '@mui/material/FormGroup'
 import Stack from '@mui/material/Stack'
 import { useTranslation } from 'react-i18next'
-import type { Phase } from '../../../api/phasesApi'
 
-interface PhaseFilterContentProps {
-  phases: Phase[]
+export interface CheckboxFilterOption {
+  id: string
+  label: string
+}
+
+interface CheckboxFilterContentProps {
+  options: CheckboxFilterOption[]
   selectedIds: string[]
   onChange: (ids: string[]) => void
 }
 
-/** The content of the "Status" `FilterChip`: the shop's phases in their own order; none picked shows every order. */
-export function PhaseFilterContent({ phases, selectedIds, onChange }: PhaseFilterContentProps) {
+/** The content of a `FilterChip` that picks any number of options; none picked means the filter is off. */
+export function CheckboxFilterContent({ options, selectedIds, onChange }: CheckboxFilterContentProps) {
   const { t } = useTranslation()
 
   function toggle(id: string, checked: boolean) {
@@ -23,15 +27,15 @@ export function PhaseFilterContent({ phases, selectedIds, onChange }: PhaseFilte
   return (
     <Stack spacing={1}>
       <FormGroup>
-        {phases.map((phase) => (
+        {options.map((option) => (
           <FormControlLabel
-            key={phase.id}
-            label={phase.name}
+            key={option.id}
+            label={option.label}
             control={
               <Checkbox
                 size="small"
-                checked={selectedIds.includes(phase.id)}
-                onChange={(event) => toggle(phase.id, event.target.checked)}
+                checked={selectedIds.includes(option.id)}
+                onChange={(event) => toggle(option.id, event.target.checked)}
               />
             }
           />

@@ -52,7 +52,7 @@ function SummaryRow({
 
   return (
     <Stack spacing={0.5}>
-      <Typography variant="caption" sx={{ fontWeight: 600 }}>
+      <Typography variant="captionStrong">
         {label}
       </Typography>
       {primary ? (
@@ -151,7 +151,7 @@ export function AppointmentSummaryCard({
 
         <Divider />
 
-        <Stack spacing={2.5}>
+        <Stack spacing={3}>
           <SummaryRow
             label={t('appointmentForm.summaryCustomer')}
             primary={customerName}

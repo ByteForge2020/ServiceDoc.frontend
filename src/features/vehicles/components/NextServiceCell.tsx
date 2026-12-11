@@ -58,10 +58,10 @@ export function NextServiceCell({ vehicle }: { vehicle: VehicleListItem }) {
     <Tooltip title={explanation()} describeChild>
       <Stack tabIndex={0} sx={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
         {daysLeft == null ? (
-          <Typography variant="body2" sx={{ color: 'text.disabled' }}>—</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>—</Typography>
         ) : (
           <>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            <Typography variant="subtitle2">
               {formatServiceDate(vehicle.nextServiceDate, i18n.language)}
             </Typography>
             <Typography variant="caption" sx={{ color: vehicle.overdue ? 'error.main' : 'text.secondary', fontWeight: vehicle.overdue ? 600 : 400 }}>

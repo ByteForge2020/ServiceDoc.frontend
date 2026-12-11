@@ -33,6 +33,7 @@ import { extractErrorMessage } from '../../../api/errorMessage'
 import type { Phase } from '../../../api/phasesApi'
 import { useConfirm } from '../../../app/confirm/useConfirm'
 import { useToasters } from '../../../app/toasters/useToasters'
+import { laneSurface } from '../../../theme'
 import {
   useCreatePhaseMutation,
   useDeletePhaseMutation,
@@ -200,7 +201,7 @@ export function PhasesTab() {
       </Stack>
 
       <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-        <Stack spacing={1} sx={{ bgcolor: 'background.default', borderRadius: '12px', p: 2 }}>
+        <Stack spacing={1} sx={{ bgcolor: laneSurface, borderRadius: '12px', p: 2 }}>
           {noPhase && <SystemPhaseRow phase={noPhase} />}
 
           <DndContext

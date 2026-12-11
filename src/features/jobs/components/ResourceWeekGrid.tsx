@@ -235,7 +235,7 @@ function DayColumn({
             zIndex: 1,
           }}
         >
-          <Typography variant="caption" sx={{ px: '4px', color: 'primary.dark', fontWeight: 600 }}>
+          <Typography variant="captionStrong" sx={{ px: '4px', color: 'primary.dark' }}>
             {minutesToLabel(dropPlaceholder.minutes)}
           </Typography>
         </Box>

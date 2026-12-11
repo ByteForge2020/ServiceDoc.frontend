@@ -64,8 +64,8 @@ function orderDetails(order: WorkOrderSummary): string | null {
 /** What a chip's tooltip says: its whole number (the chip cuts a long one short) and the details, if there are any. */
 function chipTooltip(number: string, details: string): ReactNode {
   return (
-    <Stack spacing={0.25}>
-      <Typography variant="caption" sx={{ color: 'inherit', fontWeight: 600 }}>
+    <Stack spacing={0.5}>
+      <Typography variant="captionStrong" sx={{ color: 'inherit' }}>
         {number}
       </Typography>
       <Typography variant="caption" sx={{ color: 'inherit' }}>
@@ -137,7 +137,7 @@ export function ParentPicker({ selectedParent, locked = false, onlyKind, onSelec
   if (selectedParent) {
     return (
       <Stack spacing={1}>
-        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+        <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
           {label}
         </Typography>
         <Box
@@ -154,7 +154,7 @@ export function ParentPicker({ selectedParent, locked = false, onlyKind, onSelec
           }}
         >
           <ParentBadge kind={selectedParent.kind} />
-          <Typography variant="body1" sx={{ fontWeight: 600 }}>
+          <Typography variant="subtitle1">
             {parentNumberLabel(selectedParent)}
           </Typography>
           {!locked && (
@@ -169,7 +169,7 @@ export function ParentPicker({ selectedParent, locked = false, onlyKind, onSelec
 
   return (
     <Stack spacing={1.5}>
-      <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+      <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
         {label}
       </Typography>
 
@@ -255,7 +255,7 @@ export function ParentPicker({ selectedParent, locked = false, onlyKind, onSelec
           return (
             <li key={key} {...optionProps}>
               <Stack sx={{ minWidth: 0 }}>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                <Typography variant="subtitle1">
                   {parentNumberLabel(option.parent)}
                 </Typography>
                 {option.details && (

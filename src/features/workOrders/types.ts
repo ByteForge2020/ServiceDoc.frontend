@@ -80,6 +80,10 @@ export interface CreateWorkOrderRequest {
   spareParts: SparePartPayload[]
   /** The vehicle's odometer reading at this visit, in km. */
   mileage: number | null
+  /** UTC instant the customer was promised the vehicle back; null for no promise. */
+  promisedAt: string | null
+  /** The employee answerable for the order; null for none. */
+  responsibleUserId: string | null
 }
 
 /** The order number is not part of it: a saved work order's number can't be changed. */
@@ -91,6 +95,8 @@ export interface UpdateWorkOrderRequest {
   estimateItems: EstimateItemPayload[]
   spareParts: SparePartPayload[]
   mileage: number | null
+  promisedAt: string | null
+  responsibleUserId: string | null
 }
 
 export interface JobSummary {
@@ -141,6 +147,8 @@ export interface WorkOrder {
   /** In the "Closed Order" phase: the order accepts no changes until it is returned to work. */
   isClosed: boolean
   createdAt: string
+  promisedAt: string | null
+  responsibleUserId: string | null
   /** The shop's discount type when the order was created; applies to every item's discount. */
   discountType: DiscountType
   /**
@@ -184,6 +192,7 @@ export interface WorkOrderListFilters {
   phaseIds?: string[]
   openedFrom?: string
   openedTo?: string
+  responsibleUserIds?: string[]
 }
 
 export interface WorkOrderSummary {
