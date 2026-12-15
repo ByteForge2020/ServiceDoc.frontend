@@ -10,6 +10,7 @@ import type { EstimateMasterListItem } from '../../../../api/estimateMasterListA
 import { useToasters } from '../../../../app/toasters/useToasters'
 import { FormTextField } from '../../../../components/form/FormTextField'
 import { VirtualizedListbox } from '../../../../components/form/VirtualizedListbox'
+import { FIELD_LIMITS } from '../../../../utils/fieldLimits'
 import { useCreateEstimateMasterListItemMutation, useEstimateMasterListItemsQuery } from '../../estimateMasterListQueries'
 
 interface SearchOption {
@@ -130,6 +131,7 @@ export function SearchInputDropdown({ excludedNames, onSelect }: SearchInputDrop
           placeholder={t('estimate.searchPlaceholder')}
           slotProps={{
             ...params.slotProps,
+            htmlInput: { ...params.slotProps.htmlInput, maxLength: FIELD_LIMITS.catalogName },
             input: {
               ...params.slotProps.input,
               endAdornment: (

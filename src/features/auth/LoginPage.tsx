@@ -9,7 +9,10 @@ import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
+import { EmailField } from '../../components/form/EmailField'
 import { FormTextField } from '../../components/form/FormTextField'
+import { isValidEmail } from '../../utils/email'
+import { FIELD_LIMITS } from '../../utils/fieldLimits'
 import { login } from './authSlice'
 import { resolveSubdomain } from './subdomain'
 
@@ -35,7 +38,7 @@ export function LoginPage() {
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
 
-    if (!subdomainName) {
+    if (!subdomainName || !isValidEmail(email)) {
       return
     }
 
@@ -63,13 +66,13 @@ export function LoginPage() {
               {t('common.appName')}
             </Typography>
 
-            <FormTextField
+            <EmailField
               label={t('auth.emailLabel')}
               placeholder={t('auth.emailPlaceholder')}
-              type="email"
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.email } }}
               required
             />
 
@@ -80,6 +83,7 @@ export function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.password } }}
               required
             />
 

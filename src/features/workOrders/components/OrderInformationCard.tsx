@@ -10,6 +10,7 @@ import { AutoNumberField } from '../../../components/form/AutoNumberField'
 import { FormSelect, type FormSelectOption } from '../../../components/form/FormSelect'
 import { FormTextField } from '../../../components/form/FormTextField'
 import { technicianDisplayName } from '../../jobs/technicianUtils'
+import { FIELD_LIMITS } from '../../../utils/fieldLimits'
 import { usePhasesQuery } from '../../settings/phases/queries'
 import { useTeamMembersQuery } from '../../settings/teamMembers/queries'
 import { EMPTY_PROMISED, isPromisedIncomplete, type PromisedFormState } from '../workOrderForm'
@@ -144,6 +145,7 @@ export function OrderInformationCard({
         onChange={(event) => onNotesChange(event.target.value)}
         multiline
         minRows={compact ? 5 : 3}
+        slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.orderNotes } }}
       />
     </Stack>
   )

@@ -33,6 +33,8 @@ interface FormCreatableAutocompleteProps {
   /** An emblem or avatar before the option's text, in the list and in the field once it is picked. */
   renderLeading?: (option: CreatableOption) => ReactNode
   onChange: (option: CreatableOption | null) => void
+  /** The most characters a new name takes. */
+  maxLength?: number
   /** Without it the field only picks from `options`: no "Create" row, a typed name that matches nothing finds nothing. */
   onCreate?: (name: string) => void
 }
@@ -46,6 +48,7 @@ export function FormCreatableAutocomplete({
   creating,
   disabled,
   renderLeading,
+  maxLength,
   onChange,
   onCreate,
 }: FormCreatableAutocompleteProps) {
@@ -115,6 +118,7 @@ export function FormCreatableAutocomplete({
           placeholder={placeholder}
           slotProps={{
             ...params.slotProps,
+            htmlInput: { ...params.slotProps.htmlInput, maxLength },
             input: {
               ...params.slotProps.input,
               startAdornment:

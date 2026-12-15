@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "ServiceDoc",
+    "invalidEmail": "Enter a valid email",
     "cancel": "Cancel",
     "close": "Close",
     "delete": "Delete",
@@ -178,7 +179,7 @@
     "email": "Email",
     "emailPlaceholder": "Enter email",
     "mobile": "Mobile",
-    "mobilePlaceholder": "Enter mobile"
+    "phoneIncomplete": "Enter the full number"
   },
   "vehicleInformation": {
     "title": "Vehicle Information",

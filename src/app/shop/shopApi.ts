@@ -1,4 +1,5 @@
 import { apiClient } from '../../api/apiClient'
+import type { ShopCountry } from './shopCountry'
 
 /** How an estimate item's Discount is read: a percent of its amount, or a fixed money amount. */
 export type DiscountType = 'Percent' | 'Fixed'
@@ -33,6 +34,8 @@ export interface ShopSettings {
   timeZoneIana: string
   /** The shop's language ("ru-RU"), chosen in the admin panel: the whole app is shown in it. */
   languageCode: string
+  /** Chosen in the admin panel; decides the phone mask. */
+  country: ShopCountry
   /** When on, the shop's open work orders get their tax calculated from item totals at `taxPercent`. */
   priceIncludesTax: boolean
   /** 1-99. Kept while `priceIncludesTax` is off. */

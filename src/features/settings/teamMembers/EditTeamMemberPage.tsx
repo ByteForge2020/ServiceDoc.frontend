@@ -20,6 +20,7 @@ import {
 import { useEmployeeScheduleQuery, useUpdateEmployeeScheduleMutation } from './scheduleQueries'
 import { EMPTY_TEAM_MEMBER, buildUpdateTeamMemberPayload, teamMemberToFormState } from './teamMemberForm'
 import { TEAM_MEMBERS_PATH } from '../../directories/DirectoriesPage'
+import { isValidEmail } from '../../../utils/email'
 
 const subdomainName = resolveSubdomain()
 
@@ -64,6 +65,7 @@ export function EditTeamMemberPage() {
     value.firstName.trim().length > 0 &&
     value.lastName.trim().length > 0 &&
     value.email.trim().length > 0 &&
+    isValidEmail(value.email) &&
     value.role !== '' &&
     (value.password.trim().length === 0 || value.password.trim().length >= 8) &&
     !!subdomainName &&

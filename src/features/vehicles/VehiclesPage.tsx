@@ -22,6 +22,7 @@ import { LastVisitCell } from './components/LastVisitCell'
 import { NextServiceCell } from './components/NextServiceCell'
 import { PlateCell } from './components/PlateCell'
 import { PriorityCell } from './components/PriorityCell'
+import { FIELD_LIMITS } from '../../utils/fieldLimits'
 import { isPriorityColorKey } from '../../utils/priorityColor'
 import { VehicleCell } from './components/VehicleCell'
 import { VehicleSummaryTiles } from './components/VehicleSummaryTiles'
@@ -88,7 +89,7 @@ export function VehiclesPage() {
           placeholder={t('vehicles.searchPlaceholder')}
           sx={{ width: '100%', maxWidth: 480 }}
           slotProps={{
-            htmlInput: { 'aria-label': t('vehicles.search') },
+            htmlInput: { 'aria-label': t('vehicles.search'), maxLength: FIELD_LIMITS.search },
             input: {
               startAdornment: (
                 <InputAdornment position="start">

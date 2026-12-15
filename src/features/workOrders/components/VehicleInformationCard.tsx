@@ -15,6 +15,7 @@ import { useBrandsQuery, useCreateBrandMutation } from '../../brands/queries'
 import { useCustomerVehiclesQuery } from '../../vehicles/queries'
 import type { Vehicle } from '../../vehicles/types'
 import { useCreateVehicleModelMutation, useModelsByBrandQuery } from '../../vehicleModels/queries'
+import { FIELD_LIMITS } from '../../../utils/fieldLimits'
 import { fieldsLayout, FULL_ROW } from './fieldsLayout'
 
 export interface VehicleFormState {
@@ -174,6 +175,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           loading={brandsLoading}
           creating={createBrandMutation.isPending}
           renderLeading={(option) => <BrandLogo name={option.label} size="small" />}
+          maxLength={FIELD_LIMITS.brandName}
           onChange={handleBrandChange}
           onCreate={handleCreateBrand}
         />
@@ -187,6 +189,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           creating={createModelMutation.isPending}
           disabled={!value.brandId}
           onChange={handleModelChange}
+          maxLength={FIELD_LIMITS.modelName}
           onCreate={handleCreateModel}
         />
 
@@ -203,6 +206,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           placeholder={t('vehicleInformation.platesPlaceholder')}
           value={value.licensePlate}
           onChange={(event) => onChange({ ...value, licensePlate: event.target.value })}
+          slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.licensePlate } }}
         />
 
         <FormTextField
@@ -210,6 +214,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           placeholder={t('vehicleInformation.vinPlaceholder')}
           value={value.vin}
           onChange={(event) => onChange({ ...value, vin: event.target.value })}
+          slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.vin } }}
         />
 
         <FormTextField
@@ -217,6 +222,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           placeholder={t('vehicleInformation.mileagePlaceholder')}
           value={value.mileage}
           onChange={(event) => onChange({ ...value, mileage: event.target.value.replace(/[^0-9]/g, '') })}
+          slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.mileageDigits, inputMode: 'numeric' } }}
           helperText={
             visitMileage && value.knownMileage != null
               ? t('vehicleInformation.lastKnownMileage', { value: value.knownMileage.toLocaleString(i18n.language) })

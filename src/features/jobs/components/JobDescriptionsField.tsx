@@ -8,6 +8,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { FIELD_LIMITS } from '../../../utils/fieldLimits'
 
 /** A description in the form: `id` is the server id of a saved one (null while new); `key` identifies it in the list. */
 export interface JobDescriptionDraft {
@@ -145,7 +146,7 @@ export function JobDescriptionsField({
             placeholder={placeholder}
             slotProps={{
               ...params.slotProps,
-              htmlInput: { ...params.slotProps.htmlInput, 'aria-labelledby': headingId },
+              htmlInput: { ...params.slotProps.htmlInput, 'aria-labelledby': headingId, maxLength: FIELD_LIMITS.catalogName },
             }}
           />
         )}

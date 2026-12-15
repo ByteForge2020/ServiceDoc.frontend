@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "ServiceDoc",
+    "invalidEmail": "Введите корректный email",
     "cancel": "Отмена",
     "close": "Закрыть",
     "delete": "Удалить",
@@ -178,7 +179,7 @@
     "email": "Email",
     "emailPlaceholder": "Введите email",
     "mobile": "Мобильный телефон",
-    "mobilePlaceholder": "Введите номер телефона"
+    "phoneIncomplete": "Введите номер полностью"
   },
   "vehicleInformation": {
     "title": "Информация об автомобиле",

@@ -23,6 +23,8 @@ interface CellFieldProps {
   displayDecimals?: number
   /** A larger number typed or pasted is replaced by this one. Text is left alone (and still not a number). */
   max?: number
+  /** The most characters a text cell takes (see FIELD_LIMITS). */
+  maxLength?: number
   /** A unit shown right after the value (e.g. a currency sign) while the field has one; not part of the value. */
   unit?: string
   error?: boolean
@@ -43,6 +45,7 @@ export function CellField({
   maxDecimals,
   displayDecimals,
   max,
+  maxLength,
   unit,
   error = false,
   placeholder,
@@ -98,6 +101,7 @@ export function CellField({
           'aria-label': ariaLabel,
           inputMode: numeric ? 'decimal' : 'text',
           readOnly,
+          maxLength,
           // Sized to the value so the unit hugs it: "50 р." rather than "50        р.".
           style: showUnit ? { width: `${(isEmpty ? (hint ?? '') : shown).length}ch`, paddingRight: 0 } : undefined,
         },

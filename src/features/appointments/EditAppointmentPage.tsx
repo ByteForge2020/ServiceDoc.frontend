@@ -8,6 +8,8 @@ import { extractErrorMessage } from '../../api/errorMessage'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
+import { isValidEmail } from '../../utils/email'
+import { isCompletePhone } from '../../utils/phoneMask'
 import { localDateAndMinutesToUtcIso, utcIsoToMinutesOfDay } from '../../utils/timeGrid'
 import { useAppointmentSettingsQuery } from '../settings/appointments/queries'
 import {
@@ -84,6 +86,8 @@ export function EditAppointmentPage() {
   const vehiclePayload = buildVehiclePayload(vehicle)
 
   const canSave =
+    isCompletePhone(customer.phone) &&
+    isValidEmail(customer.email) &&
     !!customerPayload &&
     !!vehiclePayload &&
     reasons.length > 0 &&

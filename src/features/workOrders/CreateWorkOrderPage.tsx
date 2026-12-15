@@ -9,6 +9,8 @@ import { useShopSettingsQuery } from '../../app/shop/queries'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
+import { isValidEmail } from '../../utils/email'
+import { isCompletePhone } from '../../utils/phoneMask'
 import { usePhasesQuery } from '../settings/phases/queries'
 import { WorkOrderFormLayout } from './components/WorkOrderFormLayout'
 import { useCreateWorkOrderMutation } from './queries'
@@ -62,7 +64,12 @@ export function CreateWorkOrderPage() {
   const [estimateItems, setEstimateItems] = useState<EstimateItemRow[]>([])
   const [spareParts, setSpareParts] = useState<SparePartRow[]>([])
 
-  const canSave = !spareParts.some(isSparePartRowMissingName) && !isPromisedIncomplete(promised) && !mutation.isPending
+  const canSave =
+    !spareParts.some(isSparePartRowMissingName) &&
+    !isPromisedIncomplete(promised) &&
+    isCompletePhone(customer.phone) &&
+    isValidEmail(customer.email) &&
+    !mutation.isPending
   const isDirty =
     JSON.stringify({ notes, phaseId, responsibleUserId, promised, customer, vehicle, estimateItems, spareParts }) !== EMPTY_FORM
   const { allowLeaving } = useUnsavedChangesGuard(isDirty)

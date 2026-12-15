@@ -4,7 +4,10 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { FIELD_LIMITS } from '../../../utils/fieldLimits'
+import { EmailField } from '../../../components/form/EmailField'
 import { FormTextField } from '../../../components/form/FormTextField'
+import { PhoneField } from '../../../components/form/PhoneField'
 import { SelectedEntityField } from '../../../components/form/SelectedEntityField'
 import { useSearchCustomersQuery } from '../../customers/queries'
 import type { CustomerSearchResult } from '../../customers/types'
@@ -99,6 +102,7 @@ export function CustomerInformationCard({ value, onChange, compact }: CustomerIn
                   {...params}
                   label={t('customerInformation.searchLabel')}
                   placeholder={t('customerInformation.searchPlaceholder')}
+                  slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, maxLength: FIELD_LIMITS.search } }}
                 />
               )}
             />
@@ -116,6 +120,7 @@ export function CustomerInformationCard({ value, onChange, compact }: CustomerIn
           placeholder={t('customerInformation.namePlaceholder')}
           value={value.firstName}
           onChange={(event) => onChange({ ...value, firstName: event.target.value })}
+          slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.personName } }}
         />
 
         <FormTextField
@@ -123,20 +128,21 @@ export function CustomerInformationCard({ value, onChange, compact }: CustomerIn
           placeholder={t('customerInformation.lastNamePlaceholder')}
           value={value.lastName}
           onChange={(event) => onChange({ ...value, lastName: event.target.value })}
+          slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.personName } }}
         />
 
-        <FormTextField
+        <EmailField
           label={t('customerInformation.email')}
           placeholder={t('customerInformation.emailPlaceholder')}
           value={value.email}
           onChange={(event) => onChange({ ...value, email: event.target.value })}
+          slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.email } }}
         />
 
-        <FormTextField
+        <PhoneField
           label={t('customerInformation.mobile')}
-          placeholder={t('customerInformation.mobilePlaceholder')}
           value={value.phone}
-          onChange={(event) => onChange({ ...value, phone: event.target.value })}
+          onChange={(phone) => onChange({ ...value, phone })}
         />
       </Box>
     </Stack>

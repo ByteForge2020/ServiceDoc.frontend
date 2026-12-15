@@ -24,6 +24,7 @@ import Typography from '@mui/material/Typography'
 import { AxiosError } from 'axios'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
+import { FIELD_LIMITS } from '../../../utils/fieldLimits'
 import type { EstimateMasterListItem } from '../../../api/estimateMasterListApi'
 import { useConfirm } from '../../../app/confirm/useConfirm'
 import { useToasters } from '../../../app/toasters/useToasters'
@@ -328,6 +329,7 @@ export function WorkCatalogTab() {
             }}
             ariaLabel={t('estimate.name')}
             numeric={false}
+            maxLength={FIELD_LIMITS.catalogName}
             error={nameTooLong || nameConflict}
             placeholder={t('workCatalog.namePlaceholder')}
             autoFocus={autoFocusName}

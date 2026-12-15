@@ -8,6 +8,7 @@ export const EMPTY_REPAIR_SHOP: RepairShopFormState = {
   phone: '',
   timeZoneId: '',
   languageId: '',
+  country: 'Russia',
 }
 
 const SUBDOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
@@ -24,6 +25,7 @@ export function repairShopToFormState(repairShop: RepairShop): RepairShopFormSta
     phone: repairShop.phone ?? '',
     timeZoneId: repairShop.timeZoneId,
     languageId: repairShop.languageId,
+    country: repairShop.country,
   }
 }
 
@@ -35,5 +37,6 @@ export function buildRepairShopPayload(value: RepairShopFormState): RepairShopPa
     phone: value.phone.trim() || null,
     timeZoneId: value.timeZoneId,
     languageId: value.languageId,
+    country: value.country,
   }
 }

@@ -12,6 +12,8 @@ import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import type { DaySchedule } from '../../../../api/appointmentSettingsApi'
 import { FormSelect } from '../../../../components/form/FormSelect'
+import { EmailField } from '../../../../components/form/EmailField'
+import { FIELD_LIMITS } from '../../../../utils/fieldLimits'
 import { FormTextField } from '../../../../components/form/FormTextField'
 import type { Role } from '../types'
 import type { EmployeeScheduleFormState } from '../scheduleForm'
@@ -115,6 +117,7 @@ export function TeamMemberFormLayout({
                   label={t('teamMemberForm.firstName')}
                   value={value.firstName}
                   onChange={(event) => onChange({ ...value, firstName: event.target.value })}
+                  slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.personName } }}
                   required
                 />
 
@@ -122,14 +125,15 @@ export function TeamMemberFormLayout({
                   label={t('teamMemberForm.lastName')}
                   value={value.lastName}
                   onChange={(event) => onChange({ ...value, lastName: event.target.value })}
+                  slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.personName } }}
                   required
                 />
 
-                <FormTextField
+                <EmailField
                   label={t('teamMemberForm.email')}
-                  type="email"
                   value={value.email}
                   onChange={(event) => onChange({ ...value, email: event.target.value })}
+                  slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.email } }}
                   error={emailError}
                   helperText={emailError ? emailErrorMessage : undefined}
                   required
@@ -150,6 +154,7 @@ export function TeamMemberFormLayout({
                   autoComplete="new-password"
                   value={value.password}
                   onChange={(event) => onChange({ ...value, password: event.target.value })}
+                  slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.password } }}
                   helperText={passwordHelperText}
                   required={passwordRequired}
                 />

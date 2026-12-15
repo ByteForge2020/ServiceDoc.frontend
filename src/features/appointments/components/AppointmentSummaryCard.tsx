@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography'
 import type { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { AutoNumberField } from '../../../components/form/AutoNumberField'
+import { useFormatPhone } from '../../../app/shop/useFormatPhone'
 import { BrandLogo } from '../../../components/BrandLogo'
 import { FormTextField } from '../../../components/form/FormTextField'
 import { minutesToLabel } from '../../../utils/timeGrid'
@@ -90,6 +91,7 @@ export function AppointmentSummaryCard({
   durationMinutes,
 }: AppointmentSummaryCardProps) {
   const { t, i18n } = useTranslation()
+  const formatPhone = useFormatPhone()
 
   const customerName = `${customer.firstName} ${customer.lastName}`.trim()
   const vehicleName = [vehicle.brandName, vehicle.modelName, vehicle.year].filter(Boolean).join(' ')
@@ -155,7 +157,7 @@ export function AppointmentSummaryCard({
           <SummaryRow
             label={t('appointmentForm.summaryCustomer')}
             primary={customerName}
-            secondary={customer.phone || customer.email}
+            secondary={formatPhone(customer.phone) || customer.email}
           />
           <SummaryRow
             label={t('appointmentForm.summaryVehicle')}

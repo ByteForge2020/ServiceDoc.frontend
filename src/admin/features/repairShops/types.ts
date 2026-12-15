@@ -1,3 +1,5 @@
+import type { ShopCountry } from '../../../app/shop/shopCountry'
+
 export interface RepairShop {
   id: string
   name: string
@@ -7,6 +9,7 @@ export interface RepairShop {
   createdAt: string
   timeZoneId: string
   languageId: string
+  country: ShopCountry
 }
 
 export interface RepairShopPayload {
@@ -16,4 +19,5 @@ export interface RepairShopPayload {
   phone: string | null
   timeZoneId: string
   languageId: string
+  country: ShopCountry
 }

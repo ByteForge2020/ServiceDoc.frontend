@@ -21,6 +21,7 @@ import { WorkOrdersBoard } from './board/WorkOrdersBoard'
 import { FilterBar } from './components/FilterBar'
 import { NewWorkOrderDialog } from './components/NewWorkOrderDialog'
 import { ViewToggle } from './components/ViewToggle'
+import { FIELD_LIMITS } from '../../utils/fieldLimits'
 import { WorkOrdersTable } from './components/WorkOrdersTable'
 import { useWorkOrdersBoardQuery, useWorkOrdersPageQuery } from './queries'
 import { useWorkOrderFilters } from './useWorkOrderFilters'
@@ -95,7 +96,7 @@ export function WorkOrdersPage() {
             '& .MuiOutlinedInput-root': { borderRadius: '12px' },
           }}
           slotProps={{
-            htmlInput: { 'aria-label': t('workOrders.filters.searchAria') },
+            htmlInput: { 'aria-label': t('workOrders.filters.searchAria'), maxLength: FIELD_LIMITS.search },
             input: {
               startAdornment: (
                 <InputAdornment position="start">

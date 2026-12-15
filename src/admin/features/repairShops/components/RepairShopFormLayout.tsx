@@ -8,6 +8,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { FormSelect, type FormSelectOption } from '../../../../components/form/FormSelect'
 import { FormTextField } from '../../../../components/form/FormTextField'
+import { FIELD_LIMITS } from '../../../../utils/fieldLimits'
+import { SHOP_COUNTRY_OPTIONS, type ShopCountry } from '../../../../app/shop/shopCountry'
 
 export interface RepairShopFormState {
   name: string
@@ -16,6 +18,7 @@ export interface RepairShopFormState {
   phone: string
   timeZoneId: string
   languageId: string
+  country: ShopCountry
 }
 
 interface RepairShopFormLayoutProps {
@@ -71,6 +74,7 @@ export function RepairShopFormLayout({
                 label="Name"
                 value={value.name}
                 onChange={(event) => onChange({ ...value, name: event.target.value })}
+                slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.shopName } }}
                 required
               />
 
@@ -79,6 +83,7 @@ export function RepairShopFormLayout({
                 placeholder="e.g. acme-motors"
                 value={value.subdomainName}
                 onChange={(event) => onChange({ ...value, subdomainName: event.target.value })}
+                slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.subdomain } }}
                 error={subdomainError}
                 helperText={subdomainError ? subdomainErrorMessage : 'Lowercase letters, digits and hyphens only'}
                 required
@@ -88,12 +93,14 @@ export function RepairShopFormLayout({
                 label="Address"
                 value={value.address}
                 onChange={(event) => onChange({ ...value, address: event.target.value })}
+                slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.address } }}
               />
 
               <FormTextField
                 label="Phone"
                 value={value.phone}
                 onChange={(event) => onChange({ ...value, phone: event.target.value })}
+                slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.phone } }}
               />
 
               <FormSelect
@@ -111,6 +118,14 @@ export function RepairShopFormLayout({
                 value={value.languageId}
                 onChange={(languageId) => onChange({ ...value, languageId })}
                 options={languageOptions}
+                required
+              />
+
+              <FormSelect
+                label="Country"
+                value={value.country}
+                onChange={(country) => country && onChange({ ...value, country })}
+                options={SHOP_COUNTRY_OPTIONS}
                 required
               />
             </Stack>

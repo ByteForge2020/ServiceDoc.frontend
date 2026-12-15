@@ -15,6 +15,8 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { CellField } from '../../../../components/form/CellField'
+import { FIELD_LIMITS } from '../../../../utils/fieldLimits'
+import { MAX_PRICE } from '../../estimateLimits'
 import {
   createSparePartRow,
   isSparePartRowMissingName,
@@ -80,6 +82,7 @@ export function ProductsTab({ spareParts, onSparePartsChange }: ProductsTabProps
                         ariaLabel={t('products.name')}
                         placeholder={t('products.namePlaceholder')}
                         numeric={false}
+                        maxLength={FIELD_LIMITS.sparePartName}
                         error={isSparePartRowMissingName(row)}
                         autoFocus={row.key === focusKey}
                       />
@@ -90,16 +93,23 @@ export function ProductsTab({ spareParts, onSparePartsChange }: ProductsTabProps
                         onChange={(value) => updateRow(row.key, { partNumber: value })}
                         ariaLabel={t('products.partNumber')}
                         numeric={false}
+                        maxLength={FIELD_LIMITS.sparePartNumber}
                       />
                     </TableCell>
                     <TableCell>
-                      <CellField value={row.qty} onChange={(value) => updateRow(row.key, { qty: value })} ariaLabel={t('products.qty')} />
+                      <CellField
+                        value={row.qty}
+                        onChange={(value) => updateRow(row.key, { qty: value })}
+                        ariaLabel={t('products.qty')}
+                        max={MAX_PRICE}
+                      />
                     </TableCell>
                     <TableCell>
                       <CellField
                         value={row.availQty}
                         onChange={(value) => updateRow(row.key, { availQty: value })}
                         ariaLabel={t('products.availQty')}
+                        max={MAX_PRICE}
                       />
                     </TableCell>
                     <TableCell>
@@ -107,6 +117,7 @@ export function ProductsTab({ spareParts, onSparePartsChange }: ProductsTabProps
                         value={row.costU}
                         onChange={(value) => updateRow(row.key, { costU: value })}
                         ariaLabel={t('products.cost')}
+                        max={MAX_PRICE}
                       />
                     </TableCell>
                     <TableCell>
@@ -114,6 +125,7 @@ export function ProductsTab({ spareParts, onSparePartsChange }: ProductsTabProps
                         value={row.priceU}
                         onChange={(value) => updateRow(row.key, { priceU: value })}
                         ariaLabel={t('products.price')}
+                        max={MAX_PRICE}
                       />
                     </TableCell>
                     <TableCell align="right">

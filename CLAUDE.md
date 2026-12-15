@@ -145,6 +145,18 @@ Every form that edits something that already exists (a full page or a modal) fol
 - A brand is `BrandLogo`, a plate is `LicensePlate`.
 - A "why is it like this" hint is `InfoHint` (`src/components/InfoHint.tsx`): a round `?` icon button with a tooltip (`title`) and an `aria-label` (`label`); a tap opens it on a touch screen. Show it only when there is something to explain, not as a standing decoration; use it instead of a hand-made `Tooltip` + `IconButton` pair.
 
+## Phone numbers — masked by the shop's country, saved plain
+- A person's phone is `PhoneField` (`src/components/form/PhoneField.tsx`), never a bare `FormTextField`. The mask (`src/utils/phoneMask.ts`) follows the shop's country (`useShopCountry()`, from `GET /api/v1/general/shop`) and is **only how the number is typed and shown**: what the field hands back, and what is saved, is the plain number with its country code, E.164 (`+79143147703`), so telephony and messengers can use it as it is. A number that was started and not finished is flagged by the field, and the form's `canSave` includes `isCompletePhone(phone)`.
+- A saved phone is shown with `useFormatPhone()` (`src/app/shop/`), never raw; the work order PDF does the same on the server (`PhoneFormat`, `General.Application`).
+- The country is a field of the shop, set in the admin panel (Russia, United States, Kazakhstan). A new country is a new value of `ShopCountry` (`src/app/shop/shopCountry.ts`), a mask in `phoneMask.ts` and in `PhoneFormat`, and the same value on the backend (`ShopCountry`, `ShopCountryDto`).
+
+## Email addresses
+- An email is `EmailField` (`src/components/form/EmailField.tsx`), never a bare `FormTextField`: it flags a wrong address ("Enter a valid email") only while the field is not focused, and the form's `canSave` includes `isValidEmail(value)` (`src/utils/email.ts`; an empty value is valid, whether it is required is the form's own rule). The server checks the same rule (`EmailRule` / `[ValidEmail]` in `Common.Validation`).
+
+## Text length — every text input has a limit
+- A text input takes at most as many characters as its column on the server: `maxLength` on the input from `FIELD_LIMITS` (`src/utils/fieldLimits.ts`; a `CellField` and `FormCreatableAutocomplete` take a `maxLength` prop). A search box takes `FIELD_LIMITS.search`, a password `FIELD_LIMITS.password`.
+- A new text field means a limit in three places that stay equal: the column (`HasMaxLength`), `FieldLimits` in `General.Core` with a FluentValidation rule on the request (see the backend `CLAUDE.md`), and `FIELD_LIMITS` here. Without a limit the server answers 400 with its message; a column limit alone would be a 500.
+
 ## Empty, loading and error states
 - **Empty list with a filter on**: one line saying nothing matches and a "Clear all" text button. **Empty with no filter**: one line saying what is not there yet and, if the user can add it, the page's primary action. No illustrations, no boxes.
 - **An empty lane or column stays empty**: its count says 0; no placeholder.
@@ -176,7 +188,7 @@ Use these libraries/patterns consistently across the project. Do not introduce a
 
 Before building a new UI primitive (form field, picker, dialog, provider/hook), check whether one already exists and reuse or extend it — never build a feature-local one-off duplicate.
 
-- **Form fields** (`src/components/form/`): `FormTextField`, `FormSelect`, `FormCreatableAutocomplete`, `SelectedEntityField`, `AppDatePicker`, `AppTimeField`, `ToggleSwitch` (see Switches). All share the same label-above-field pattern (`Typography` label with a red `*` when `required`, wrapped in `Stack spacing={1}`) and the same outlined-input look from `theme.ts`. Match this pattern exactly when adding a new field component so every form in the app looks consistent.
+- **Form fields** (`src/components/form/`): `FormTextField`, `FormSelect`, `FormCreatableAutocomplete`, `SelectedEntityField`, `AppDatePicker`, `AppTimeField`, `PhoneField` (see Phone numbers), `EmailField`, `ToggleSwitch` (see Switches). All share the same label-above-field pattern (`Typography` label with a red `*` when `required`, wrapped in `Stack spacing={1}`) and the same outlined-input look from `theme.ts`. Match this pattern exactly when adding a new field component so every form in the app looks consistent.
 - **Confirmation dialogs** (`src/app/confirm/`): `useConfirm()` — `const ok = await confirm({ message, title?, confirmLabel?, cancelLabel?, destructive? })`. One dialog is mounted once at the app root; every "are you sure?" prompt (deletes, discards, etc.) anywhere in the app must go through this hook instead of a new `Dialog` built inline.
 - **Hint icon** (`src/components/InfoHint.tsx`): `<InfoHint title="…" label="…" />`, see Icons, icon buttons and avatars.
 - **Toasts** (`src/app/toasters/`): `useToasters()` — see Notifications above.
@@ -199,3 +211,4 @@ Do not leave comments that merely restate what the code already says (`// open t
 6. New colors/styles → add to `theme.ts` first, then reference — never hardcode.
 7. New form field, dialog, or provider/hook → check `src/components/form/` and `src/app/` first; reuse what's there, or add it there if missing — never duplicate inside a `features/*` folder.
 8. New or changed edit form (page or modal) with a Save button → Save disabled until changed, and a confirmation before leaving with unsaved changes (see "Edit forms").
+9. **New input field → its validation, always.** A text input gets `maxLength` from `FIELD_LIMITS` (a new limit goes there and in `FieldLimits` on the server; see "Text length"). An email is `EmailField` and a phone is `PhoneField`; a number gets a `max` (and `maxDecimals`) that match the server's range. If the field is required or has a format, the form's `canSave` includes it. The same rule is added on the backend in the request's FluentValidation validator, never the frontend alone.

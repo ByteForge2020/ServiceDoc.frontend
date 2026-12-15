@@ -9,6 +9,8 @@ import { extractErrorMessage } from '../../api/errorMessage'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
+import { isValidEmail } from '../../utils/email'
+import { isCompletePhone } from '../../utils/phoneMask'
 import { localDateAndMinutesToUtcIso } from '../../utils/timeGrid'
 import { useAppointmentSettingsQuery } from '../settings/appointments/queries'
 import { EMPTY_CUSTOMER, EMPTY_VEHICLE, buildCustomerPayload, buildVehiclePayload } from '../workOrders/workOrderForm'
@@ -69,6 +71,8 @@ export function CreateAppointmentPage() {
 
   // Under automatic numbering the server assigns the number on save; otherwise it is typed here and required.
   const canSave =
+    isCompletePhone(customer.phone) &&
+    isValidEmail(customer.email) &&
     (autoNumbering || number.trim().length > 0) &&
     !!customerPayload &&
     !!vehiclePayload &&

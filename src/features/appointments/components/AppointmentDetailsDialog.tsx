@@ -16,6 +16,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useConfirm } from '../../../app/confirm/useConfirm'
 import { useShopSettingsQuery } from '../../../app/shop/queries'
+import { useFormatPhone } from '../../../app/shop/useFormatPhone'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { BrandLogo } from '../../../components/BrandLogo'
@@ -33,6 +34,7 @@ interface AppointmentDetailsDialogProps {
 
 export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDetailsDialogProps) {
   const { t } = useTranslation()
+  const formatPhone = useFormatPhone()
   const navigate = useNavigate()
   const zone = useShopTimeZone()
   const toasters = useToasters()
@@ -142,7 +144,7 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
             <DetailRow
               label={t('appointmentsPage.details.client')}
               value={appointment.customerName?.trim() || t('appointmentsPage.card.noCustomer')}
-              secondary={appointment.customer?.phone ?? appointment.customer?.email ?? undefined}
+              secondary={formatPhone(appointment.customer?.phone) || appointment.customer?.email || undefined}
             />
 
             <DetailRow

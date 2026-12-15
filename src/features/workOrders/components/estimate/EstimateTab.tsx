@@ -22,6 +22,7 @@ import { useToasters } from '../../../../app/toasters/useToasters'
 import { useConfirm } from '../../../../app/confirm/useConfirm'
 import type { DiscountType } from '../../../../app/shop/shopApi'
 import { formatFixedDecimal } from '../../../../utils/decimalInput'
+import { FIELD_LIMITS } from '../../../../utils/fieldLimits'
 import {
   calculateDiscountAmount,
   calculateTax,
@@ -249,7 +250,7 @@ function EstimateItemRowView({
           value={row.name}
           onChange={(event) => onChange({ name: event.target.value })}
           placeholder={t('estimate.name')}
-          slotProps={{ htmlInput: { 'aria-label': t('estimate.name') } }}
+          slotProps={{ htmlInput: { 'aria-label': t('estimate.name'), maxLength: FIELD_LIMITS.estimateItemName } }}
         />
       </TableCell>
       <TableCell>

@@ -14,6 +14,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
+import { FIELD_LIMITS } from '../../../utils/fieldLimits'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { VirtualizedListbox } from '../../../components/form/VirtualizedListbox'
 import {
@@ -234,7 +235,7 @@ export function AppointmentReasonsField({ reasons, onChange }: AppointmentReason
               placeholder={t('appointmentForm.reasonSearchPlaceholder')}
               slotProps={{
                 ...params.slotProps,
-                htmlInput: { ...params.slotProps.htmlInput, 'aria-label': t('appointmentForm.reasonLabel') },
+                htmlInput: { ...params.slotProps.htmlInput, 'aria-label': t('appointmentForm.reasonLabel'), maxLength: FIELD_LIMITS.catalogName },
                 input: {
                   ...params.slotProps.input,
                   endAdornment: (

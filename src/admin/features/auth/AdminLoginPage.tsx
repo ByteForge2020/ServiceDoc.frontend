@@ -7,6 +7,7 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { FormTextField } from '../../../components/form/FormTextField'
+import { FIELD_LIMITS } from '../../../utils/fieldLimits'
 import { useAdminAppDispatch, useAdminAppSelector } from '../../app/hooks'
 import { adminLogin } from './adminAuthSlice'
 
@@ -51,6 +52,7 @@ export function AdminLoginPage() {
               autoComplete="username"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
+              slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.email } }}
               required
             />
 
@@ -60,6 +62,7 @@ export function AdminLoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.password } }}
               required
             />
 

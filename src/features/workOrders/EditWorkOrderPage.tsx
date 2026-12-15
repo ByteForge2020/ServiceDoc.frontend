@@ -11,6 +11,8 @@ import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
 import { usePhasesQuery } from '../settings/phases/queries'
 import { WorkOrderFormLayout } from './components/WorkOrderFormLayout'
+import { isValidEmail } from '../../utils/email'
+import { isCompletePhone } from '../../utils/phoneMask'
 import { downloadBlob } from '../../utils/downloadBlob'
 import { formatShopDateTime } from '../../utils/formatShopDateTime'
 import { useDownloadWorkOrderPdfMutation, useUpdateWorkOrderMutation, useWorkOrderQuery } from './queries'
@@ -96,7 +98,12 @@ export function EditWorkOrderPage() {
 
   const isDirty =
     JSON.stringify({ notes, phaseId, responsibleUserId, promised, customer, vehicle, estimateItems, spareParts }) !== savedState
-  const canSave = !spareParts.some(isSparePartRowMissingName) && !isPromisedIncomplete(promised) && !mutation.isPending
+  const canSave =
+    !spareParts.some(isSparePartRowMissingName) &&
+    !isPromisedIncomplete(promised) &&
+    isCompletePhone(customer.phone) &&
+    isValidEmail(customer.email) &&
+    !mutation.isPending
   const { allowLeaving } = useUnsavedChangesGuard(initialized && isDirty)
 
   // A closed order is read-only, so say so (and who closed it) when it is opened.
