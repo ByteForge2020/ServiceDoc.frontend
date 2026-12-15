@@ -21,7 +21,7 @@ interface OrderInformationCardProps {
    * is never edited.
    */
   orderNumberPreview?: string
-  /** Selected phase id; empty means "not chosen yet", which shows (and saves) the shop's "No phase". */
+  /** Selected phase id; empty means "not chosen yet", which shows (and saves) the shop's "New" phase. */
   phaseId: string
   onPhaseChange: (value: string) => void
   /** The phase saved on the order (edit screen). If it has since been deleted it stays visible but cannot be re-selected. */

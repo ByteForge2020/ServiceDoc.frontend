@@ -1,19 +1,10 @@
-import { memo, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref } from 'react'
-import CheckIcon from '@mui/icons-material/Check'
+import { memo, type HTMLAttributes, type KeyboardEvent, type Ref } from 'react'
 import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
-import MoreVertIcon from '@mui/icons-material/MoreVert'
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
-import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import ListSubheader from '@mui/material/ListSubheader'
-import Menu from '@mui/material/Menu'
-import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
@@ -29,20 +20,11 @@ import { formatShopDateTime } from '../../../utils/formatShopDateTime'
 import type { WorkOrder } from '../types'
 import { relativeShort } from './cardFormat'
 
-export interface MoveTarget {
-  id: string
-  name: string
-  isClosed: boolean
-}
-
 interface WorkOrderCardProps {
   workOrder: WorkOrder
-  /** The phases the order can be moved to; the menu's alternative to dragging. */
-  targets?: MoveTarget[]
-  onMove?: (workOrder: WorkOrder, phaseId: string) => void
   onReopen?: (workOrder: WorkOrder) => void
   reopening?: boolean
-  /** The copy that follows the pointer: lifted, tilted, with no menu. */
+  /** The copy that follows the pointer: lifted and tilted. */
   lifted?: boolean
   /** The card that stays in its column while its copy is being dragged. */
   ghost?: boolean
@@ -61,12 +43,10 @@ const landingRing = (color: string) => keyframes`
 /**
  * A work order on the board: the number and age, the car (with its plate), the customer, the notes and who works on it
  * and when the next visit is. The whole card opens the order (click or Enter) and drags (a closed one stays put: it is
- * locked until it is returned to work); the same moves are in its menu for keyboards and touch screens.
+ * locked until it is returned to work). Keyboards pick it up with Space, touch screens after a short hold.
  */
 export const WorkOrderCard = memo(function WorkOrderCard({
   workOrder,
-  targets = [],
-  onMove,
   onReopen,
   reopening = false,
   lifted = false,
@@ -78,7 +58,6 @@ export const WorkOrderCard = memo(function WorkOrderCard({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const zone = useShopTimeZone()
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
 
   const closed = workOrder.isClosed
   const stamp = closed ? workOrder.closedAt : workOrder.openedAt
@@ -97,14 +76,6 @@ export const WorkOrderCard = memo(function WorkOrderCard({
       openOrder()
     }
   }
-
-  function closeMenu() {
-    setMenuAnchor(null)
-  }
-
-  // The menu is rendered in a portal, but React still bubbles its events to the card: a click would open the order and a
-  // press or a key would start a drag.
-  const keepInMenu = { onClick: stop, onMouseDown: stop, onTouchStart: stop, onKeyDown: stop }
 
   return (
     <Paper
@@ -130,15 +101,6 @@ export const WorkOrderCard = memo(function WorkOrderCard({
         transition: 'border-color 120ms, box-shadow 120ms, opacity 120ms',
         '&:hover': { borderColor: 'text.disabled', ...(!closed && { boxShadow: elevation.mid }) },
         '&:focus-visible': { outline: `2px solid ${theme.palette.primary.dark}`, outlineOffset: 2 },
-        // The menu button takes the place of the age while the card is hovered or focused, so neither moves the other.
-        '&:hover .card-menu, &:focus-within .card-menu, & .card-menu[aria-expanded="true"]': { opacity: 1 },
-        ...(!lifted && {
-          '&:hover .card-age, &:focus-within .card-age, &:has(.card-menu[aria-expanded="true"]) .card-age': { opacity: 0 },
-        }),
-        '@media (hover: none)': {
-          '& .card-menu': { opacity: 1, position: 'static', transform: 'none' },
-          '& .card-age': { opacity: 1 },
-        },
         ...(lifted && { boxShadow: theme.shadows[8], transform: 'rotate(1.5deg)', borderColor: 'primary.main' }),
         ...(highlight && { animation: `${landingRing(alpha(theme.palette.primary.main, 0.6))} 1.6s ease-out` }),
         '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none', animation: 'none' },
@@ -164,40 +126,13 @@ export const WorkOrderCard = memo(function WorkOrderCard({
             <bdi dir="ltr">{workOrder.orderNumber}</bdi>
           </Box>
         </Typography>
-        <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-          {age && (
-            <Tooltip title={stampTitle}>
-              <Typography variant="caption" noWrap className="card-age" sx={{ transition: 'opacity 120ms' }}>
-                {age}
-              </Typography>
-            </Tooltip>
-          )}
-          {!lifted && (
-            <IconButton
-              size="small"
-              className="card-menu"
-              aria-label={t('workOrders.board.cardMenuAria', { number: workOrder.orderNumber })}
-              aria-haspopup="menu"
-              aria-expanded={menuAnchor !== null}
-              onClick={(event: MouseEvent<HTMLElement>) => {
-                event.stopPropagation()
-                setMenuAnchor(event.currentTarget)
-              }}
-              onMouseDown={stop}
-              onTouchStart={stop}
-              sx={{
-                position: 'absolute',
-                top: '50%',
-                right: -6,
-                transform: 'translateY(-50%)',
-                opacity: 0,
-                transition: 'opacity 120ms',
-              }}
-            >
-              <MoreVertIcon fontSize="small" />
-            </IconButton>
-          )}
-        </Box>
+        {age && (
+          <Tooltip title={stampTitle}>
+            <Typography variant="caption" noWrap sx={{ flexShrink: 0 }}>
+              {age}
+            </Typography>
+          </Tooltip>
+        )}
       </Stack>
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
@@ -269,65 +204,6 @@ export const WorkOrderCard = memo(function WorkOrderCard({
         </Stack>
       )}
 
-      {menuAnchor && (
-        <Menu
-          open
-          anchorEl={menuAnchor}
-          onClose={closeMenu}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-          {...keepInMenu}
-        >
-          <MenuItem
-            onClick={() => {
-              closeMenu()
-              openOrder()
-            }}
-          >
-            <ListItemIcon>
-              <OpenInNewIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText>{t('workOrders.board.menuOpen')}</ListItemText>
-          </MenuItem>
-
-          {closed && onReopen && (
-            <MenuItem
-              onClick={() => {
-                closeMenu()
-                onReopen(workOrder)
-              }}
-            >
-              <ListItemIcon>
-                <LockOpenOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>{t('workOrderForm.reopenOrder')}</ListItemText>
-            </MenuItem>
-          )}
-
-          {!closed && onMove && [
-            <Divider key="divider" />,
-            <ListSubheader key="header" disableSticky sx={{ lineHeight: '32px' }}>
-              {t('workOrders.board.menuMoveTo')}
-            </ListSubheader>,
-            ...targets.map((target) => (
-              <MenuItem
-                key={target.id}
-                selected={target.id === workOrder.phaseId}
-                onClick={() => {
-                  closeMenu()
-                  if (target.id !== workOrder.phaseId) {
-                    onMove(workOrder, target.id)
-                  }
-                }}
-              >
-                <ListItemIcon>{target.id === workOrder.phaseId && <CheckIcon fontSize="small" />}</ListItemIcon>
-                <ListItemText>{target.name}</ListItemText>
-                {target.isClosed && <LockOutlinedIcon fontSize="small" sx={{ ml: 2, color: 'text.secondary' }} />}
-              </MenuItem>
-            )),
-          ]}
-        </Menu>
-      )}
     </Paper>
   )
 })

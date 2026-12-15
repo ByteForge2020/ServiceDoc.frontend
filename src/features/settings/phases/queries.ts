@@ -41,7 +41,7 @@ export function useDeletePhaseMutation() {
     mutationFn: (id: string) => phasesApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: phaseKeys.all })
-      // Orders that were in the deleted phase are moved to "No phase" by the server.
+      // Orders that were in the deleted phase are moved to "New" by the server.
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all })
     },
   })

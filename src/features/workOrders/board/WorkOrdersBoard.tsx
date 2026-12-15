@@ -28,7 +28,7 @@ import type { WorkOrder, WorkOrderBoard } from '../types'
 import { useReopenWorkOrder } from '../useReopenWorkOrder'
 import { BOARD_CHROME, BOARD_MIN_HEIGHT, COLUMN_MIN_WIDTH } from './boardLayout'
 import { BoardColumn } from './BoardColumn'
-import { WorkOrderCard, type MoveTarget } from './WorkOrderCard'
+import { WorkOrderCard } from './WorkOrderCard'
 
 interface WorkOrdersBoardProps {
   board: WorkOrderBoard
@@ -99,13 +99,6 @@ export function WorkOrdersBoard({ board, stale, onShowInList }: WorkOrdersBoardP
 
   const orders = useMemo(
     () => new Map(board.columns.flatMap((column) => column.items.map((order) => [order.id, order] as const))),
-    [board],
-  )
-  const targets = useMemo<MoveTarget[]>(
-    () =>
-      board.columns
-        .filter((column) => !column.isDeleted)
-        .map((column) => ({ id: column.phaseId, name: column.phaseName, isClosed: column.systemType === 'Closed' })),
     [board],
   )
   const shown = useMemo(
@@ -233,8 +226,6 @@ export function WorkOrdersBoard({ board, stale, onShowInList }: WorkOrdersBoardP
           <BoardColumn
             key={column.phaseId}
             column={column}
-            targets={targets}
-            onMove={move}
             onReopen={handleReopen}
             reopeningId={isReopening ? reopeningId : null}
             movedId={movedId}

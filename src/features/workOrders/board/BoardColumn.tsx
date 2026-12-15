@@ -14,12 +14,10 @@ import { useTranslation } from 'react-i18next'
 import { laneSurface, phaseTone, thinScrollbar } from '../../../theme'
 import type { WorkOrder, WorkOrderBoardColumn } from '../types'
 import type { DragData } from './boardLayout'
-import { WorkOrderCard, type MoveTarget } from './WorkOrderCard'
+import { WorkOrderCard } from './WorkOrderCard'
 
 interface BoardColumnProps {
   column: WorkOrderBoardColumn
-  targets: MoveTarget[]
-  onMove: (workOrder: WorkOrder, phaseId: string) => void
   onReopen: (workOrder: WorkOrder) => void
   reopeningId: string | null
   /** The order that was just moved, if any. */
@@ -31,7 +29,7 @@ interface BoardColumnProps {
  * One phase: a lane with its name and count, and the orders in it as cards. While a card is being dragged the lanes that
  * can take it show a dashed outline, and the one under the pointer fills with blue.
  */
-export function BoardColumn({ column, targets, onMove, onReopen, reopeningId, movedId, onShowInList }: BoardColumnProps) {
+export function BoardColumn({ column, onReopen, reopeningId, movedId, onShowInList }: BoardColumnProps) {
   const { t } = useTranslation()
   const { active } = useDndContext()
   const { setNodeRef, isOver } = useDroppable({ id: column.phaseId, disabled: column.isDeleted })
@@ -75,8 +73,6 @@ export function BoardColumn({ column, targets, onMove, onReopen, reopeningId, mo
           <DraggableCard
             key={workOrder.id}
             workOrder={workOrder}
-            targets={targets}
-            onMove={onMove}
             onReopen={onReopen}
             reopening={reopeningId === workOrder.id}
             highlight={movedId === workOrder.id}
@@ -120,8 +116,6 @@ function ColumnIcon({ column }: { column: WorkOrderBoardColumn }) {
 
 interface DraggableCardProps {
   workOrder: WorkOrder
-  targets: MoveTarget[]
-  onMove: (workOrder: WorkOrder, phaseId: string) => void
   onReopen: (workOrder: WorkOrder) => void
   reopening: boolean
   highlight: boolean
@@ -129,7 +123,7 @@ interface DraggableCardProps {
 
 // dnd-kit re-renders every draggable on every pointer move, so what is handed to the (memoised) card is kept stable:
 // otherwise all the cards would be rebuilt many times a second and the drag would lag.
-function DraggableCard({ workOrder, targets, onMove, onReopen, reopening, highlight }: DraggableCardProps) {
+function DraggableCard({ workOrder, onReopen, reopening, highlight }: DraggableCardProps) {
   const data: DragData = { phaseId: workOrder.phaseId }
   const node = useRef<HTMLDivElement | null>(null)
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -165,8 +159,6 @@ function DraggableCard({ workOrder, targets, onMove, onReopen, reopening, highli
   return (
     <WorkOrderCard
       workOrder={workOrder}
-      targets={targets}
-      onMove={onMove}
       onReopen={onReopen}
       reopening={reopening}
       ghost={isDragging}

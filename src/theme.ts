@@ -60,7 +60,7 @@ export const elevation = {
 // slower; `prefers-reduced-motion` switches all of it off.
 export const motion = { fast: '120ms', base: '150ms' }
 
-// What a status looks like wherever it is named (the board's lane, the list's chip): a custom status is blue, "no phase" is
+// What a status looks like wherever it is named (the board's lane, the list's chip): a custom status is blue, "new" is
 // grey, "closed" is green. `fg` meets 4.5:1 on its own `bg`.
 export const phaseTone = {
   custom: { fg: blue[700], bg: alpha(blue[600], 0.1), dot: blue[500] },
