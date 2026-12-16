@@ -3,6 +3,7 @@ import { useState } from 'react'
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined'
 import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined'
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
+import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined'
 import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
@@ -29,6 +30,7 @@ import type { EstimateItemRow, PromisedFormState, SparePartRow } from '../workOr
 import { CustomerInformationCard, type CustomerFormState } from './CustomerInformationCard'
 import { EstimateTab } from './estimate/EstimateTab'
 import { WorkOrderActivityDialog } from './activity/WorkOrderActivityDialog'
+import { WorkOrderShareLinkDialog } from './shareLink/WorkOrderShareLinkDialog'
 import { OrderInformationCard } from './OrderInformationCard'
 import { ProductsTab } from './products/ProductsTab'
 import { useAutoSelectVehicle } from './useAutoSelectVehicle'
@@ -119,6 +121,7 @@ export function WorkOrderFormLayout({
   const { t } = useTranslation()
   const [tab, setTab] = useState(0)
   const [activityOpen, setActivityOpen] = useState(false)
+  const [shareLinkOpen, setShareLinkOpen] = useState(false)
   const selectLatestVehicle = useAutoSelectVehicle(onVehicleChange, true)
   useAppBarTitle(title)
 
@@ -174,6 +177,12 @@ export function WorkOrderFormLayout({
                     </IconButton>
                   </Tooltip>
 
+                  <Tooltip title={t('shareLink.open')}>
+                    <IconButton size="small" onClick={() => setShareLinkOpen(true)} aria-label={t('shareLink.open')}>
+                      <LinkOutlinedIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+
                   {onPrintPdf && (
                     <Tooltip title={t('workOrderForm.printPdf')}>
                       <span>
@@ -185,6 +194,14 @@ export function WorkOrderFormLayout({
                   )}
                 </>
               }
+            />
+          )}
+
+          {workOrder && shareLinkOpen && (
+            <WorkOrderShareLinkDialog
+              workOrderId={workOrder.id}
+              orderNumber={workOrder.orderNumber}
+              onClose={() => setShareLinkOpen(false)}
             />
           )}
 

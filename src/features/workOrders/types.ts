@@ -208,7 +208,7 @@ export interface WorkOrderSummary {
   vehicleDescription?: string | null
 }
 
-export type WorkOrderActivityType = 'Created' | 'Updated' | 'Closed' | 'Reopened'
+export type WorkOrderActivityType = 'Created' | 'Updated' | 'Closed' | 'Reopened' | 'LinkShared' | 'LinkRevoked'
 export type WorkOrderActivitySubject = 'Order' | 'EstimateItem' | 'Product'
 export type WorkOrderActivityAction = 'Changed' | 'Added' | 'Removed'
 
@@ -233,6 +233,15 @@ export interface WorkOrderActivity {
   /** Null for an action of the system (the shop's tax rate moving every open order, ...). */
   userName: string | null
   changes: WorkOrderActivityChange[]
+}
+
+/** The working short link of an order; the address is built from `token` and the app's own origin. */
+export interface WorkOrderShareLink {
+  token: string
+  createdAt: string
+  /** How many times the customer's page was opened (the shop's own previews included). */
+  viewCount: number
+  lastViewedAt: string | null
 }
 
 export interface WorkOrderActivityPage {

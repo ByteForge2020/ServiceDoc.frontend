@@ -14,6 +14,7 @@ export const workOrderKeys = {
   detail: (id: string) => ['workOrders', id] as const,
   // Under `all`, so every save, move, close and reopen refreshes an open log too.
   activity: (id: string, page: number, pageSize: number) => ['workOrders', id, 'activity', page, pageSize] as const,
+  shareLink: (id: string) => ['workOrders', id, 'shareLink'] as const,
   recent: (take: number) => ['workOrders', 'recent', take] as const,
   search: (query: string) => ['workOrders', 'search', query] as const,
 }
@@ -151,5 +152,39 @@ export function useChangeWorkOrderPhaseMutation() {
 export function useDownloadWorkOrderPdfMutation(id: string) {
   return useMutation({
     mutationFn: () => workOrdersApi.getPdf(id),
+  })
+}
+
+export function useWorkOrderShareLinkQuery(id: string) {
+  return useQuery({
+    queryKey: workOrderKeys.shareLink(id),
+    queryFn: () => workOrdersApi.getShareLink(id),
+    // The view count changes in another tab (the customer's page), so coming back to this one refreshes it; the app default is off.
+    refetchOnWindowFocus: true,
+  })
+}
+
+/** Both change the link and write the order's log, so the open log is refreshed with the link. */
+export function useCreateShareLinkMutation(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (replace: boolean) => workOrdersApi.createShareLink(id, replace),
+    onSuccess: (link) => {
+      queryClient.setQueryData(workOrderKeys.shareLink(id), link)
+      queryClient.invalidateQueries({ queryKey: workOrderKeys.detail(id) })
+    },
+  })
+}
+
+export function useRevokeShareLinkMutation(id: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => workOrdersApi.revokeShareLink(id),
+    onSuccess: () => {
+      queryClient.setQueryData(workOrderKeys.shareLink(id), null)
+      queryClient.invalidateQueries({ queryKey: workOrderKeys.detail(id) })
+    },
   })
 }

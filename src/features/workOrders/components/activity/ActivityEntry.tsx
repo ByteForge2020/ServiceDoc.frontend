@@ -1,5 +1,7 @@
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import LinkOffOutlinedIcon from '@mui/icons-material/LinkOffOutlined'
+import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined'
 import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import Box from '@mui/material/Box'
@@ -23,6 +25,8 @@ const ICONS = {
   Updated: EditOutlinedIcon,
   Closed: LockOutlinedIcon,
   Reopened: LockOpenOutlinedIcon,
+  LinkShared: LinkOutlinedIcon,
+  LinkRevoked: LinkOffOutlinedIcon,
 } satisfies Record<WorkOrderActivityType, unknown>
 
 /** One action on the order: its kind on a rail marker, who and when under the title, then what it changed. */

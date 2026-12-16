@@ -5,6 +5,8 @@ import '@mui/x-date-pickers/themeAugmentation'
 // Slate (grey-blue) design system. This file is the source of the tokens; frontend/CLAUDE.md says how to use them.
 const slate = {
   900: '#0f172a',
+  // The tooltip face: white text on it is 7.6:1, softer than the near-black slate-900.
+  600: '#475569',
   500: '#64748b',
   // Body secondary text: 4.9:1 even on the lane surface (slate-500 is 4.3:1 there).
   550: '#5b6b82',
@@ -421,14 +423,14 @@ export const theme = createTheme({
     MuiTooltip: {
       styleOverrides: {
         tooltip: {
-          backgroundColor: slate[900],
+          backgroundColor: slate[600],
           borderRadius: 8,
           padding: '4px 8px',
           fontSize: 12,
           fontWeight: 500,
           lineHeight: '16px',
         },
-        arrow: { color: slate[900] },
+        arrow: { color: slate[600] },
       },
     },
     // What floats over the page: one shadow (`elevation.high`) and the card radius.

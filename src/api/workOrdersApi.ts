@@ -7,6 +7,7 @@ import type {
   WorkOrderBoard,
   WorkOrderListFilters,
   WorkOrderPage,
+  WorkOrderShareLink,
   WorkOrderSummary,
 } from '../features/workOrders/types'
 
@@ -45,6 +46,20 @@ export const workOrdersApi = {
     return apiClient
       .get<WorkOrderActivityPage>(`${BASE_PATH}/${id}/activity`, { params: { page, pageSize } })
       .then((res) => res.data)
+  },
+
+  /** The order's working link, or null when it has none (the server answers 204). */
+  getShareLink(id: string) {
+    return apiClient.get<WorkOrderShareLink | ''>(`${BASE_PATH}/${id}/share-link`).then((res) => res.data || null)
+  },
+
+  /** Returns the working link, making one when there is none; `replace` revokes it and makes a new one. */
+  createShareLink(id: string, replace = false) {
+    return apiClient.post<WorkOrderShareLink>(`${BASE_PATH}/${id}/share-link`, null, { params: { replace } }).then((res) => res.data)
+  },
+
+  revokeShareLink(id: string) {
+    return apiClient.delete(`${BASE_PATH}/${id}/share-link`).then(() => undefined)
   },
 
   getPdf(id: string) {

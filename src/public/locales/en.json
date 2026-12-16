@@ -1,0 +1,42 @@
+{
+  "publicOrder": {
+    "title": "Your work order",
+    "documentTitle": "Work order № {{number}} · {{shop}}",
+    "orderNumber": "Work order № {{number}}",
+    "updated": "updated {{date}}",
+    "promised": "We expect to be done by {{date}}.",
+    "closedNote": "The order is closed. Thank you for choosing us.",
+    "vehicle": "Vehicle",
+    "opened": "Received {{date}}",
+    "openedClosed": "Received {{opened}}, closed {{closed}}",
+    "works": "Services",
+    "parts": "Parts and materials",
+    "quantityLine": "× {{quantity}}",
+    "discountLine": "discount {{value}}",
+    "partNumber": "part no. {{number}}",
+    "partLine": "{{qty}} × {{price}}",
+    "worksTotal": "Services",
+    "partsTotal": "Parts",
+    "tax": "Tax included",
+    "total": "Total",
+    "noEstimate": "The estimate has not been made yet.",
+    "questions": "Questions about the order?",
+    "call": "Call the shop",
+    "problem": {
+      "notFound": {
+        "title": "This link does not work",
+        "text": "The shop may have revoked it, or the address has a typo. Ask them to send the link again."
+      },
+      "tooMany": {
+        "title": "Too many requests",
+        "text": "Wait a minute and refresh the page."
+      },
+      "failed": {
+        "title": "Could not load the order",
+        "text": "Check your connection and try again."
+      },
+      "retry": "Refresh"
+    },
+    "currencyShort": "$"
+  }
+}

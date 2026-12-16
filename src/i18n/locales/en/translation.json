@@ -147,7 +147,9 @@
       "Created": "Work order created",
       "Updated": "Work order updated",
       "Closed": "Work order closed",
-      "Reopened": "Work order returned to work"
+      "Reopened": "Work order returned to work",
+      "LinkShared": "Customer link created",
+      "LinkRevoked": "Customer link revoked"
     },
     "subject": {
       "Order": "Work order",
@@ -201,6 +203,28 @@
       "costU": "Cost",
       "priceU": "Price"
     }
+  },
+  "shareLink": {
+    "open": "Customer link",
+    "title": "Customer link",
+    "subtitle": "Work order № {{number}}",
+    "description": "You can send this link to the customer. With it, the customer will see the work order details (the status and all added services except rejected ones).",
+    "noLink": "There is no link yet. Create one and you can send it to the customer: with it, the customer will see the work order details (the status and all added services except rejected ones).",
+    "field": "Link",
+    "neverOpened": "The customer has not opened the link yet.",
+    "opened_one": "Opened {{count}} time, last on {{date}}.",
+    "opened_other": "Opened {{count}} times, last on {{date}}.",
+    "revoke": "Revoke link",
+    "revokeConfirmTitle": "Revoke the link?",
+    "revokeConfirmMessage": "The customer will no longer be able to open the order with this link. You can create a new one later.",
+    "revoked": "Link revoked.",
+    "copy": "Copy link",
+    "copied": "Link copied.",
+    "copyError": "Could not copy. Select the link and copy it by hand.",
+    "create": "Create link",
+    "createError": "Failed to create the link.",
+    "revokeError": "Failed to revoke the link.",
+    "loadError": "Failed to load the link."
   },
   "workOrderSummary": {
     "appointment": "Appointment",
@@ -919,7 +943,7 @@
     "allVehicles": "All vehicles",
     "table": {
       "vehicles": "Vehicles",
-    "directories": "Directories",
+      "directories": "Directories",
       "months": "Months",
       "mileage": "Mileage, km"
     },
