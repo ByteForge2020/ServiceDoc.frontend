@@ -8,9 +8,10 @@ import Stack from '@mui/material/Stack'
 import type { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import type { AppointmentSettings } from '../../../api/appointmentSettingsApi'
-import { FormCancelButton, FormPageActions, FormPageHeader, FormSaveButton } from '../../../components/form/FormPageHeader'
+import { FormCancelButton, FormPageActions, FormPageHeader, FormPageTitle, FormSaveButton } from '../../../components/form/FormPageHeader'
 import { FormSection } from '../../../components/form/FormSection'
 import { CustomerInformationCard, type CustomerFormState } from '../../workOrders/components/CustomerInformationCard'
+import { useAutoSelectVehicle } from '../../workOrders/components/useAutoSelectVehicle'
 import { VehicleInformationCard, type VehicleFormState } from '../../workOrders/components/VehicleInformationCard'
 import type { AppointmentReason } from '../types'
 import { AppointmentReasonsField } from './AppointmentReasonsField'
@@ -66,15 +67,14 @@ export function AppointmentFormLayout({
   isDirty = true,
 }: AppointmentFormLayoutProps) {
   const { t } = useTranslation()
+  const selectLatestVehicle = useAutoSelectVehicle(onVehicleChange)
 
   return (
     // The form wraps the header too, so the Save button up there submits it.
     <Box component="form" onSubmit={onSubmit} noValidate>
       <Stack>
         <FormPageHeader
-          title={title}
-          onBack={onBack}
-          backAriaLabel={t('appointmentForm.backAria')}
+          leading={<FormPageTitle title={title} onBack={onBack} backAriaLabel={t('appointmentForm.backAria')} />}
           actions={
             <FormPageActions>
               <FormCancelButton onClick={onCancel} disabled={saving}>
@@ -105,7 +105,12 @@ export function AppointmentFormLayout({
               }}
             >
               <FormSection icon={<PersonOutlinedIcon />} title={t('customerInformation.title')}>
-                <CustomerInformationCard value={customer} onChange={onCustomerChange} compact />
+                <CustomerInformationCard
+                  value={customer}
+                  onChange={onCustomerChange}
+                  onCustomerSelected={selectLatestVehicle}
+                  compact
+                />
               </FormSection>
 
               <FormSection icon={<DirectionsCarOutlinedIcon />} title={t('vehicleInformation.title')}>

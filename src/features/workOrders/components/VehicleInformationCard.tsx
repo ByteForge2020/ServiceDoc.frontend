@@ -17,6 +17,7 @@ import type { Vehicle } from '../../vehicles/types'
 import { useCreateVehicleModelMutation, useModelsByBrandQuery } from '../../vehicleModels/queries'
 import { FIELD_LIMITS } from '../../../utils/fieldLimits'
 import { fieldsLayout, FULL_ROW } from './fieldsLayout'
+import { vehicleToFormState } from './vehicleFormState'
 
 export interface VehicleFormState {
   vehicleId: string | null
@@ -62,18 +63,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
       return
     }
 
-    onChange({
-      vehicleId: vehicle.id,
-      brandId: vehicle.brandId,
-      brandName: vehicle.brandName ?? '',
-      modelId: vehicle.modelId,
-      modelName: vehicle.modelName ?? '',
-      year: vehicle.year,
-      vin: vehicle.vin ?? '',
-      licensePlate: vehicle.licensePlate ?? '',
-      mileage: !visitMileage && vehicle.mileage != null ? String(vehicle.mileage) : '',
-      knownMileage: vehicle.mileage,
-    })
+    onChange(vehicleToFormState(vehicle, visitMileage))
     setIsSearching(false)
   }
 

@@ -3,6 +3,7 @@ import type {
   CreateWorkOrderRequest,
   UpdateWorkOrderRequest,
   WorkOrder,
+  WorkOrderActivityPage,
   WorkOrderBoard,
   WorkOrderListFilters,
   WorkOrderPage,
@@ -38,6 +39,12 @@ export const workOrdersApi = {
 
   getById(id: string) {
     return apiClient.get<WorkOrder>(`${BASE_PATH}/${id}`).then((res) => res.data)
+  },
+
+  getActivity(id: string, page: number, pageSize: number) {
+    return apiClient
+      .get<WorkOrderActivityPage>(`${BASE_PATH}/${id}/activity`, { params: { page, pageSize } })
+      .then((res) => res.data)
   },
 
   getPdf(id: string) {

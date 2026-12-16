@@ -155,7 +155,6 @@ export function CreateWorkOrderPage() {
   return (
     <WorkOrderFormLayout
       title={t('workOrderForm.newTitle')}
-      onBack={() => navigate('/orders')}
       onCancel={() => navigate('/orders')}
       customer={customer}
       onCustomerChange={setCustomer}

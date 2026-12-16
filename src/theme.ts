@@ -37,6 +37,9 @@ const blue = {
 export const controlBorder = slate[300]
 // The frame of a table or calendar grid and the line under its header: one border, so they always match.
 export const tableBorder = `1px solid ${controlBorder}`
+// A hint of a line, not a rule: the vertical separators between side-by-side sections of one card, which only group
+// what is already apart by whitespace.
+export const faintDivider = slate[100]
 // Every filter pill is at least this wide (the width of the longest name, "Ответственный"), so the pills of a toolbar are one size
 // while off; one with a picked value grows past it.
 const FILTER_PILL_MIN_WIDTH = 144

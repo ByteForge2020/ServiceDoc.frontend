@@ -12,6 +12,8 @@ export const workOrderKeys = {
   boards: ['workOrders', 'board'] as const,
   board: (filters: WorkOrderListFilters) => ['workOrders', 'board', filters] as const,
   detail: (id: string) => ['workOrders', id] as const,
+  // Under `all`, so every save, move, close and reopen refreshes an open log too.
+  activity: (id: string, page: number, pageSize: number) => ['workOrders', id, 'activity', page, pageSize] as const,
   recent: (take: number) => ['workOrders', 'recent', take] as const,
   search: (query: string) => ['workOrders', 'search', query] as const,
 }
@@ -44,6 +46,15 @@ export function useWorkOrderQuery(id: string | undefined) {
     queryKey: workOrderKeys.detail(id ?? ''),
     queryFn: () => workOrdersApi.getById(id!),
     enabled: !!id,
+  })
+}
+
+export function useWorkOrderActivityQuery(id: string, page: number, pageSize: number) {
+  return useQuery({
+    queryKey: workOrderKeys.activity(id, page, pageSize),
+    queryFn: () => workOrdersApi.getActivity(id, page, pageSize),
+    // Keep showing the current entries while the next page loads.
+    placeholderData: keepPreviousData,
   })
 }
 

@@ -10,3 +10,6 @@ export interface AppBarSlots {
 }
 
 export const AppBarSlotContext = createContext<AppBarSlots>({ start: null, end: null })
+
+/** Lets a page below a section name itself in the app bar instead of the section (see `useAppBarTitle`). */
+export const AppBarTitleContext = createContext<(title: string | undefined) => void>(() => {})

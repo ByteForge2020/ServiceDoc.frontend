@@ -134,10 +134,82 @@
       "noDescription": "—"
     }
   },
+  "workOrderActivity": {
+    "open": "Журнал активности",
+    "title": "Журнал активности",
+    "subtitle": "Заказ-наряд № {{number}}",
+    "empty": "Записей в журнале пока нет.",
+    "loadError": "Не удалось загрузить журнал активности.",
+    "system": "Система",
+    "changedTo": "изменено на",
+    "km": "км",
+    "type": {
+      "Created": "Заказ-наряд создан",
+      "Updated": "Заказ-наряд изменён",
+      "Closed": "Заказ-наряд закрыт",
+      "Reopened": "Заказ-наряд возвращён в работу"
+    },
+    "subject": {
+      "Order": "Заказ-наряд",
+      "EstimateItem": "Услуга",
+      "Product": "Товар"
+    },
+    "added": {
+      "EstimateItem": "Услуга добавлена",
+      "Product": "Товар добавлен"
+    },
+    "removed": {
+      "EstimateItem": "Услуга удалена",
+      "Product": "Товар удалён"
+    },
+    "estimateStatus": {
+      "Draft": "Не решено",
+      "Approved": "Одобрено",
+      "Rejected": "Отклонено"
+    },
+    "fields": {
+      "customer": "Клиент",
+      "customerFirstName": "Имя",
+      "customerLastName": "Фамилия",
+      "customerEmail": "Email",
+      "customerPhone": "Телефон",
+      "vehicle": "Автомобиль",
+      "vehicleBrand": "Марка",
+      "vehicleModel": "Модель",
+      "vehicleYear": "Год",
+      "vehicleVin": "VIN",
+      "vehicleLicensePlate": "Госномер",
+      "mileage": "Пробег",
+      "phase": "Статус",
+      "responsible": "Ответственный",
+      "promisedAt": "Ожидаемая дата возврата",
+      "notes": "Примечания",
+      "taxPercent": "НДС",
+      "appointment": "Запись",
+      "status": "Решение клиента",
+      "name": "Наименование",
+      "type": "Тип стоимости",
+      "hours": "Часы",
+      "priceHr": "Цена/ч",
+      "price": "Цена",
+      "quantity": "Кол-во",
+      "discount": "Скидка",
+      "executors": "Исполнители",
+      "partNumber": "№ детали",
+      "qty": "Кол-во",
+      "availQty": "В наличии",
+      "costU": "Себестоимость",
+      "priceU": "Цена"
+    }
+  },
+  "workOrderSummary": {
+    "appointment": "Номер записи",
+    "created": "Создан",
+    "updated": "Последнее обновление"
+  },
   "workOrderForm": {
     "newTitle": "Новый заказ-наряд",
-    "detailsTitle": "Детали заказ-наряда № {{number}}",
-    "backAria": "Назад к заказ-нарядам",
+    "detailsTitle": "Детали заказ-наряда",
     "generalInformation": "Общая информация",
     "estimate": "Услуги",
     "products": "Товары",
@@ -167,7 +239,7 @@
     "closedInfoAt": "Закрыт {{date}}."
   },
   "customerInformation": {
-    "title": "Информация о клиенте",
+    "title": "Клиент",
     "searchLabel": "Поиск клиента по имени, телефону, номеру или VIN",
     "searchPlaceholder": "Начните вводить…",
     "keepTyping": "Продолжайте вводить для поиска…",
@@ -182,7 +254,7 @@
     "phoneIncomplete": "Введите номер полностью"
   },
   "vehicleInformation": {
-    "title": "Информация об автомобиле",
+    "title": "Автомобиль",
     "searchVehicle": "Поиск автомобиля",
     "startTyping": "Начните вводить…",
     "selectCustomerFirst": "Сначала выберите клиента",
@@ -203,8 +275,8 @@
     "createModelError": "Не удалось создать модель."
   },
   "orderInformation": {
-    "title": "Информация о заказе",
-    "orderNumber": "Номер заказа",
+    "title": "Заказ-наряд",
+    "orderNumber": "Номер",
     "orderNumberAutoHint": "Предварительный номер. Окончательный присваивается при сохранении.",
     "notes": "Примечания",
     "phase": "Статус",

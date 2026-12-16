@@ -18,10 +18,11 @@ import { EMPTY_PROMISED, isPromisedIncomplete, type PromisedFormState } from '..
 interface OrderInformationCardProps {
   /**
    * While an order is being created under automatic numbering: the number it would get now. It is shown in a locked field,
-   * since the server assigns the real one on save. Absent otherwise: a saved order's number is in the page header and
-   * is never edited.
+   * since the server assigns the real one on save.
    */
   orderNumberPreview?: string
+  /** A saved order's number, in a locked field: it is never edited. */
+  orderNumber?: string
   /** Selected phase id; empty means "not chosen yet", which shows (and saves) the shop's "New" phase. */
   phaseId: string
   onPhaseChange: (value: string) => void
@@ -44,6 +45,7 @@ interface OrderInformationCardProps {
 
 export function OrderInformationCard({
   orderNumberPreview,
+  orderNumber,
   phaseId,
   onPhaseChange,
   savedPhase,
@@ -83,27 +85,35 @@ export function OrderInformationCard({
         </Typography>
       )}
 
-      {orderNumberPreview !== undefined && (
-        <AutoNumberField
-          label={t('orderInformation.orderNumber')}
-          value={orderNumberPreview}
-          hint={t('orderInformation.orderNumberAutoHint')}
-        />
+      {(orderNumberPreview !== undefined || orderNumber !== undefined) && (
+        // The same two-column grid as Status below, so the number is as wide as that field.
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+          {orderNumberPreview !== undefined && (
+            <AutoNumberField
+              label={t('orderInformation.orderNumber')}
+              value={orderNumberPreview}
+              hint={t('orderInformation.orderNumberAutoHint')}
+            />
+          )}
+          {orderNumber !== undefined && <FormTextField label={t('orderInformation.orderNumber')} value={orderNumber} disabled />}
+        </Box>
       )}
 
-      <FormSelect
-        label={t('orderInformation.phase')}
-        value={phaseId || noPhaseId}
-        onChange={(value) => (value === closedPhaseId ? onRequestClose() : onPhaseChange(value))}
-        options={phaseOptions}
-      />
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+        <FormSelect
+          label={t('orderInformation.phase')}
+          value={phaseId || noPhaseId}
+          onChange={(value) => (value === closedPhaseId ? onRequestClose() : onPhaseChange(value))}
+          options={phaseOptions}
+        />
 
-      <FormSelect
-        label={t('orderInformation.responsible')}
-        value={responsibleUserId}
-        onChange={onResponsibleChange}
-        options={responsibleOptions}
-      />
+        <FormSelect
+          label={t('orderInformation.responsible')}
+          value={responsibleUserId}
+          onChange={onResponsibleChange}
+          options={responsibleOptions}
+        />
+      </Box>
 
       <Stack role="group" aria-labelledby={promisedLabelId} spacing={1}>
         <Typography id={promisedLabelId} variant="subtitle2" component="span" sx={{ color: 'text.primary' }}>

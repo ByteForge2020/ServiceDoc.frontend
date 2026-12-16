@@ -13,7 +13,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useAppDispatch } from '../../app/hooks'
 import { useShopLanguage } from '../../app/shop/useShopLanguage'
 import { signOut } from '../../features/auth/authSlice'
-import { AppBarSlotContext } from './appBarSlot'
+import { AppBarSlotContext, AppBarTitleContext } from './appBarSlot'
 import { findNavItem } from './navItems'
 import { Sidebar } from './Sidebar'
 
@@ -23,13 +23,15 @@ export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [startSlot, setStartSlot] = useState<HTMLElement | null>(null)
   const [endSlot, setEndSlot] = useState<HTMLElement | null>(null)
+  const [pageTitle, setPageTitle] = useState<string | undefined>(undefined)
   const slots = useMemo(() => ({ start: startSlot, end: endSlot }), [startSlot, endSlot])
   useShopLanguage()
   const { pathname } = useLocation()
 
   // The app bar names the section of the side menu the page belongs to (never the product name).
   const section = findNavItem(pathname)
-  // A section's own page has no heading of its own (the bar is it); a page below it (new / edit) brings its own.
+  // A section's own page has no heading of its own (the bar is it); a page below it (new / edit) brings its own,
+  // either in its body or, when it names itself with `useAppBarTitle`, in the bar.
   const isSectionRoot = section?.path === pathname
 
   return (
@@ -49,8 +51,8 @@ export function AppLayout() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography variant="h4" component={isSectionRoot ? 'h1' : 'div'} noWrap sx={{ flexShrink: 0 }}>
-            {section ? t(section.labelKey) : ''}
+          <Typography variant="h4" component={isSectionRoot || pageTitle ? 'h1' : 'div'} noWrap sx={{ flexShrink: 0 }}>
+            {pageTitle ?? (section ? t(section.labelKey) : '')}
           </Typography>
           <Box ref={setStartSlot} sx={{ display: 'flex', alignItems: 'center', ml: 4 }} />
           <Box sx={{ flexGrow: 1 }} />
@@ -66,9 +68,11 @@ export function AppLayout() {
       <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
         <Toolbar />
         <Container maxWidth={false} sx={{ py: 4, width: '90%' }}>
-          <AppBarSlotContext.Provider value={slots}>
-            <Outlet />
-          </AppBarSlotContext.Provider>
+          <AppBarTitleContext.Provider value={setPageTitle}>
+            <AppBarSlotContext.Provider value={slots}>
+              <Outlet />
+            </AppBarSlotContext.Provider>
+          </AppBarTitleContext.Provider>
         </Container>
       </Box>
     </Box>

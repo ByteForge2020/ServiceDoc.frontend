@@ -147,6 +147,11 @@ export interface WorkOrder {
   /** In the "Closed Order" phase: the order accepts no changes until it is returned to work. */
   isClosed: boolean
   createdAt: string
+  /** Last change by a user (an edit, a phase change, closing, reopening); equals `createdAt` until then. */
+  updatedAt: string
+  /** The appointment the order was made from; null for an order created directly. */
+  appointmentId: string | null
+  appointmentNumber: string | null
   promisedAt: string | null
   responsibleUserId: string | null
   /** The shop's discount type when the order was created; applies to every item's discount. */
@@ -201,4 +206,39 @@ export interface WorkOrderSummary {
   /** Who the order is for and what car: in the pickers' lists (search results show why an order matched). */
   customerName?: string | null
   vehicleDescription?: string | null
+}
+
+export type WorkOrderActivityType = 'Created' | 'Updated' | 'Closed' | 'Reopened'
+export type WorkOrderActivitySubject = 'Order' | 'EstimateItem' | 'Product'
+export type WorkOrderActivityAction = 'Changed' | 'Added' | 'Removed'
+
+/**
+ * One thing a user action changed. `field` is the key of the label in `workOrderActivity.fields` (null when an item was added
+ * or removed as a whole). Values are texts as they were at the time; `useActivityValueFormat` words the numbers, dates and enum names.
+ * For an added item `newValue` is its amount, for a removed one `oldValue` is.
+ */
+export interface WorkOrderActivityChange {
+  subject: WorkOrderActivitySubject
+  action: WorkOrderActivityAction
+  field: string | null
+  itemName: string | null
+  oldValue: string | null
+  newValue: string | null
+}
+
+export interface WorkOrderActivity {
+  id: string
+  type: WorkOrderActivityType
+  createdAt: string
+  /** Null for an action of the system (the shop's tax rate moving every open order, ...). */
+  userName: string | null
+  changes: WorkOrderActivityChange[]
+}
+
+export interface WorkOrderActivityPage {
+  items: WorkOrderActivity[]
+  totalCount: number
+  /** The page actually returned (1-based); the server moves a request past the last page back to the last page. */
+  page: number
+  pageSize: number
 }

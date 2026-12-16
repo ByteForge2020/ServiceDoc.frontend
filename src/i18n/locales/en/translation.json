@@ -134,10 +134,82 @@
       "noDescription": "—"
     }
   },
+  "workOrderActivity": {
+    "open": "Activity log",
+    "title": "Activity log",
+    "subtitle": "Work order № {{number}}",
+    "empty": "The log has no entries yet.",
+    "loadError": "Failed to load the activity log.",
+    "system": "System",
+    "changedTo": "changed to",
+    "km": "km",
+    "type": {
+      "Created": "Work order created",
+      "Updated": "Work order updated",
+      "Closed": "Work order closed",
+      "Reopened": "Work order returned to work"
+    },
+    "subject": {
+      "Order": "Work order",
+      "EstimateItem": "Service",
+      "Product": "Product"
+    },
+    "added": {
+      "EstimateItem": "Service added",
+      "Product": "Product added"
+    },
+    "removed": {
+      "EstimateItem": "Service removed",
+      "Product": "Product removed"
+    },
+    "estimateStatus": {
+      "Draft": "Undecided",
+      "Approved": "Approved",
+      "Rejected": "Rejected"
+    },
+    "fields": {
+      "customer": "Customer",
+      "customerFirstName": "First name",
+      "customerLastName": "Last name",
+      "customerEmail": "Email",
+      "customerPhone": "Phone",
+      "vehicle": "Vehicle",
+      "vehicleBrand": "Make",
+      "vehicleModel": "Model",
+      "vehicleYear": "Year",
+      "vehicleVin": "VIN",
+      "vehicleLicensePlate": "License plate",
+      "mileage": "Mileage",
+      "phase": "Status",
+      "responsible": "Responsible",
+      "promisedAt": "Expected return date",
+      "notes": "Notes",
+      "taxPercent": "Tax",
+      "appointment": "Appointment",
+      "status": "Customer decision",
+      "name": "Name",
+      "type": "Cost type",
+      "hours": "Hours",
+      "priceHr": "Price/h",
+      "price": "Price",
+      "quantity": "Qty",
+      "discount": "Discount",
+      "executors": "Executors",
+      "partNumber": "Part no.",
+      "qty": "Qty",
+      "availQty": "In stock",
+      "costU": "Cost",
+      "priceU": "Price"
+    }
+  },
+  "workOrderSummary": {
+    "appointment": "Appointment",
+    "created": "Created",
+    "updated": "Last update"
+  },
   "workOrderForm": {
     "newTitle": "New work order",
-    "detailsTitle": "Work order details № {{number}}",
-    "backAria": "Back to work orders",
+    "detailsTitle": "Work order details",
     "generalInformation": "General Information",
     "estimate": "Services",
     "products": "Products",

@@ -214,9 +214,9 @@ export function EditWorkOrderPage() {
 
   return (
     <WorkOrderFormLayout
-      title={t('workOrderForm.detailsTitle', { number: workOrder.orderNumber })}
-      onBack={() => navigate('/orders')}
+      title={t('workOrderForm.detailsTitle')}
       onCancel={() => navigate('/orders')}
+      workOrder={workOrder}
       customer={customer}
       onCustomerChange={setCustomer}
       vehicle={vehicle}

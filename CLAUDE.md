@@ -67,7 +67,8 @@ The whole look lives in `MuiButton` (and `solidStyle()`) in `theme.ts`; a button
 ## App bar title — never "ServiceDoc"
 The app bar (`src/components/layout/AppLayout.tsx`) must **not** show the product name "ServiceDoc" anywhere inside the signed-in app (the login page is the only place for it). It shows the title of the **nearest left side menu item** to the current page, taken from `NAV_ITEMS` / `findNavItem()` in `src/components/layout/navItems.tsx` (the same list the side menu is built from): `/orders`, `/orders/new`, `/orders/:id` → "Заказ-наряды"; `/appointments*` → "Записи"; `/calendar` → "Календарь занятости"; `/directories*` → "Справочники"; `/settings*` → "Настройки".
 - A section's **own page** (list, calendar, settings) has no `h1` in its body: the app bar is its title (it renders as the `h1`). Don't add a "Заказ-наряды" / "Записи" heading above the content again; the page's actions (e.g. "New work order") sit alone at the right.
-- A page **below** a section (new / edit / details: "Детали заказ-наряда № …", "Новая запись", "Редактировать запись") keeps its own title with the back arrow in the page header (`FormPageHeader`); the app bar then shows the section name.
+- A page **below** a section (new / edit / details: "Детали заказ-наряда", "Новая запись", "Редактировать запись") keeps its own title with the back arrow in the page header (`FormPageHeader`); the app bar then shows the section name.
+  - Exception, the work order page (`WorkOrderFormLayout`): it names itself in the app bar with `useAppBarTitle` ("Детали заказ-наряда" replaces the section name, still the `h1`), has no back arrow, and its header row holds the tabs on the left and Close order / Cancel / Save on the right. The order's own actions (print PDF, ...) sit at the left of the summary strip inside the card.
 - A new top-level page means a new entry in `NAV_ITEMS` (and a `nav.*` string in both locales), not a new title string in the app bar.
 
 ## Estimate rules (business logic that applies in every calculation)
@@ -98,7 +99,7 @@ Anything that holds white cards or rows to be dragged (a column of the work orde
 - Page every long list or table with `Pagination` (`src/components/Pagination.tsx`) and nothing else: `‹ 1 2 3 4 5 … 1271 ›` — round items, the current page a solid blue disc, grey arrows. Never MUI `TablePagination`, "rows per page" selectors, "1–10 of 50" labels, "Load more" buttons or a hand-made pager. The look lives in `MuiPaginationItem` in `theme.ts`.
 - Placement: **below** the table, **outside** its frame (not inside `TableContainer`), **centred**, with the page's normal `Stack` spacing. It renders nothing when everything fits on one page.
 - Paging is on the server: the endpoint takes `page` (1-based) and `pageSize` and returns `{ items, totalCount, page, pageSize }`; the server moves a page past the end back to the last page, so show `data.page`, not the requested one. Keep the previous rows while the next page loads (`placeholderData: keepPreviousData`). Reset to page 1 when a search or filter changes.
-- Page sizes are fixed per screen, not chosen by the user: work orders `9`, work catalog `10`, vehicles `10`.
+- Page sizes are fixed per screen, not chosen by the user: work orders `9`, work catalog `10`, vehicles `10`, a work order's activity log `20`.
 
 ## Edit forms — Save waits for a change, leaving asks first
 Every form that edits something that already exists (a full page or a modal) follows two rules. Do not make a new one without them.
@@ -167,6 +168,11 @@ Every form that edits something that already exists (a full page or a modal) fol
 ## Tokens exported from `theme.ts`
 `tableBorder`, `controlBorder`, `laneSurface`, `elevation` (low / mid / high), `motion` (fast / base), `phaseTone` (custom / noPhase / closed: `fg`, `bg`, `dot`), `technicianAvatar`, `thinScrollbar` (a scroll area inside the page), `PRIORITY_COLOR_*` (the shop's priority palette), and the palette entries `appointment`, `neutral`, `confirmed`, `now`. Reach for one of these before adding a value.
 
+## Activity log of a work order
+- The history button (`HistoryOutlined` icon button, `aria-label` "Activity log") sits at the left of the print button in the summary strip; it opens `WorkOrderActivityDialog` (`src/features/workOrders/components/activity/`), a read-only dialog: a timeline, newest first, each entry a rail marker with the kind of action, a title ("Work order updated"), who and when (shop zone), and under it one line per change (`ActivityChangeLine`: "Field: ~~old~~ → new", "Service added: «name» · amount"). The oldest entry is "Work order created". An action of the system reads "System". Paged with `Pagination`, 20 entries a page.
+- **A new field of the order, of an estimate item or of a product is not done until the log shows it**: the server compares it and gives it a key (see the backend `CLAUDE.md`), and here it needs `workOrderActivity.fields.<key>` in both locales and, when it is a number, a date or an enum, a case in `useActivityValueFormat`. A field with no label shows a raw key.
+- A rejected estimate item shows no amount in the log (the server leaves it out), like everywhere else.
+
 ## Where to look for specifics
 - Colors, palette tokens, component overrides (buttons, inputs, paper, app bar, table cells): `theme.ts`
 - Anything not yet covered in `theme.ts` (new component type, new state): add it there first, following the existing slate/blue palette, then use it.
@@ -212,3 +218,4 @@ Do not leave comments that merely restate what the code already says (`// open t
 7. New form field, dialog, or provider/hook → check `src/components/form/` and `src/app/` first; reuse what's there, or add it there if missing — never duplicate inside a `features/*` folder.
 8. New or changed edit form (page or modal) with a Save button → Save disabled until changed, and a confirmation before leaving with unsaved changes (see "Edit forms").
 9. **New input field → its validation, always.** A text input gets `maxLength` from `FIELD_LIMITS` (a new limit goes there and in `FieldLimits` on the server; see "Text length"). An email is `EmailField` and a phone is `PhoneField`; a number gets a `max` (and `maxDecimals`) that match the server's range. If the field is required or has a format, the form's `canSave` includes it. The same rule is added on the backend in the request's FluentValidation validator, never the frontend alone.
+10. **New field of a work order, an estimate item or a product → the activity log shows it** (label in both locales, formatting if it is not plain text; see "Activity log of a work order").

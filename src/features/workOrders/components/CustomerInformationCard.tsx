@@ -26,11 +26,13 @@ export interface CustomerFormState {
 interface CustomerInformationCardProps {
   value: CustomerFormState
   onChange: (value: CustomerFormState) => void
+  /** Called when a customer is picked from the search (not when the fields are typed into). */
+  onCustomerSelected?: (customerId: string) => void
   /** The surrounding section carries the heading, and the short fields sit two to a row (the appointment form). */
   compact?: boolean
 }
 
-export function CustomerInformationCard({ value, onChange, compact }: CustomerInformationCardProps) {
+export function CustomerInformationCard({ value, onChange, onCustomerSelected, compact }: CustomerInformationCardProps) {
   const { t } = useTranslation()
   const [searchInput, setSearchInput] = useState('')
   const [isSearching, setIsSearching] = useState(false)
@@ -53,6 +55,7 @@ export function CustomerInformationCard({ value, onChange, compact }: CustomerIn
     })
     setSearchInput('')
     setIsSearching(false)
+    onCustomerSelected?.(result.customerId)
   }
 
   return (

@@ -7,12 +7,11 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
 interface FormPageHeaderProps {
-  title: string
-  onBack: () => void
-  backAriaLabel: string
+  /** Where we are, on the left: a `FormPageTitle`, or the page's own navigation (tabs). */
+  leading: ReactNode
   /** The buttons on the right: put them in a `FormPageActions`. */
   actions: ReactNode
-  /** Rides along under the title row inside the sticky block (e.g. tabs). */
+  /** Rides along under the title row inside the sticky block. */
   children?: ReactNode
 }
 
@@ -20,7 +19,7 @@ interface FormPageHeaderProps {
  * The header of a full-page form: where we are on the left, what can be done on the right. It sticks under the app bar,
  * so Save stays at hand however far the form scrolls. It has to sit inside the `<form>` for its Save button to submit it.
  */
-export function FormPageHeader({ title, onBack, backAriaLabel, actions, children }: FormPageHeaderProps) {
+export function FormPageHeader({ leading, actions, children }: FormPageHeaderProps) {
   return (
     <Box
       sx={{
@@ -47,20 +46,33 @@ export function FormPageHeader({ title, onBack, backAriaLabel, actions, children
           pb: children ? 2 : 0,
         }}
       >
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 0 }}>
-          <IconButton onClick={onBack} aria-label={backAriaLabel}>
-            <ArrowBackIcon />
-          </IconButton>
-          <Typography variant="h2" component="h1">
-            {title}
-          </Typography>
-        </Stack>
+        {leading}
 
         {actions}
       </Box>
 
       {children}
     </Box>
+  )
+}
+
+interface FormPageTitleProps {
+  title: string
+  onBack: () => void
+  backAriaLabel: string
+}
+
+/** The usual `leading` of a form header: the back arrow and the page's title. */
+export function FormPageTitle({ title, onBack, backAriaLabel }: FormPageTitleProps) {
+  return (
+    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 0 }}>
+      <IconButton onClick={onBack} aria-label={backAriaLabel}>
+        <ArrowBackIcon />
+      </IconButton>
+      <Typography variant="h2" component="h1">
+        {title}
+      </Typography>
+    </Stack>
   )
 }
 
