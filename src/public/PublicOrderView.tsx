@@ -130,7 +130,7 @@ export function PublicOrderView({ order }: PublicOrderViewProps) {
                 : t('publicOrder.opened', { date: formatDate(order.openedAt, false) })}
             </Typography>
           </Box>
-          {vehicle?.licensePlate && <LicensePlate value={vehicle.licensePlate} />}
+          {vehicle?.licensePlate && <LicensePlate value={vehicle.licensePlate} country={vehicle.licensePlateCountry} />}
         </Box>
 
         {order.works.length > 0 && (

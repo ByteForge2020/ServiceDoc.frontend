@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon'
 import type { EstimateMasterListItem, EstimateType } from '../../api/estimateMasterListApi'
 import type { DiscountType } from '../../app/shop/shopApi'
+import { DEFAULT_PLATE_COUNTRY } from '../../utils/plateMask'
 import type { Customer } from '../customers/types'
 import type { Vehicle } from '../vehicles/types'
 import type { CustomerFormState } from './components/CustomerInformationCard'
@@ -33,6 +34,7 @@ export const EMPTY_VEHICLE: VehicleFormState = {
   year: null,
   vin: '',
   licensePlate: '',
+  plateCountry: DEFAULT_PLATE_COUNTRY,
   mileage: '',
 }
 
@@ -121,6 +123,7 @@ export function vehicleToFormState(vehicle: Vehicle | null): VehicleFormState {
     year: vehicle.year,
     vin: vehicle.vin ?? '',
     licensePlate: vehicle.licensePlate ?? '',
+    plateCountry: vehicle.licensePlateCountry ?? DEFAULT_PLATE_COUNTRY,
     mileage: vehicle.mileage != null ? String(vehicle.mileage) : '',
   }
 }
@@ -146,7 +149,8 @@ export function buildCustomerPayload(customer: CustomerFormState): CustomerPaylo
   }
 }
 
-export function buildVehiclePayload(vehicle: VehicleFormState): VehiclePayload | null {
+/** `plateMask` is whether the shop uses the plate countries: elsewhere the plate is free text and has no country. */
+export function buildVehiclePayload(vehicle: VehicleFormState, plateMask: boolean): VehiclePayload | null {
   const hasAnyField =
     !!vehicle.vehicleId ||
     !!vehicle.brandId ||
@@ -167,6 +171,7 @@ export function buildVehiclePayload(vehicle: VehicleFormState): VehiclePayload |
     year: vehicle.year,
     vin: vehicle.vin.trim() || null,
     licensePlate: vehicle.licensePlate.trim() || null,
+    licensePlateCountry: plateMask && vehicle.licensePlate.trim() ? vehicle.plateCountry : null,
     mileage: vehicle.mileage.trim() ? Number(vehicle.mileage) : null,
   }
 }

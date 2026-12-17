@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { BrandLogo } from '../../../components/BrandLogo'
-import { LicensePlate } from '../../../components/LicensePlate'
+import { VehiclePlate } from '../../../components/VehiclePlate'
 import { elevation } from '../../../theme'
 import { formatShopDateTime } from '../../../utils/formatShopDateTime'
 import type { WorkOrder } from '../types'
@@ -41,7 +41,7 @@ const landingRing = (color: string) => keyframes`
 `
 
 /**
- * A work order on the board: the number and age, the car (with its plate), the customer, the notes and who works on it
+ * A work order on the board: the number and age, the car (with its plate), the customer and who works on it
  * and when the next visit is. The whole card opens the order (click or Enter) and drags (a closed one stays put: it is
  * locked until it is returned to work). Keyboards pick it up with Space, touch screens after a short hold.
  */
@@ -147,8 +147,8 @@ export const WorkOrderCard = memo(function WorkOrderCard({
       </Stack>
 
       {(workOrder.vehicle?.licensePlate || workOrder.customerName) && (
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-          {workOrder.vehicle?.licensePlate && <LicensePlate value={workOrder.vehicle.licensePlate} />}
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, flexWrap: 'wrap', rowGap: 1 }}>
+          {workOrder.vehicle?.licensePlate && <VehiclePlate value={workOrder.vehicle.licensePlate} country={workOrder.vehicle.licensePlateCountry} />}
           {workOrder.customerName && (
             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0, color: 'text.secondary' }}>
               <PersonOutlinedIcon fontSize="small" />
@@ -158,22 +158,6 @@ export const WorkOrderCard = memo(function WorkOrderCard({
             </Stack>
           )}
         </Stack>
-      )}
-
-      {workOrder.notes && (
-        <Typography
-          variant="body2"
-          sx={{
-            color: 'text.secondary',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {workOrder.notes}
-        </Typography>
       )}
 
       {closed && (

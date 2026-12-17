@@ -589,6 +589,8 @@ export const theme = createTheme({
         },
         input: {
           padding: '10px 14px',
+          // A value that does not fit ends in "…" while the field is not focused (the browser shows the whole text when it is).
+          textOverflow: 'ellipsis',
           '&::placeholder': {
             color: slate[500],
             opacity: 1,

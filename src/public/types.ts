@@ -1,4 +1,6 @@
 // Kept local on purpose: this entry must not import anything of the staff app (see the lint rule in eslint.config.js).
+import type { PlateCountry } from '../components/LicensePlate'
+
 export type PublicPhaseType = 'None' | 'NoPhase' | 'Closed'
 export type PublicDiscountType = 'Percent' | 'Fixed'
 
@@ -15,7 +17,13 @@ export interface PublicOrder {
   closedAt: string | null
   promisedAt: string | null
   updatedAt: string
-  vehicle: { brand: string | null; model: string | null; year: number | null; licensePlate: string | null } | null
+  vehicle: {
+    brand: string | null
+    model: string | null
+    year: number | null
+    licensePlate: string | null
+    licensePlateCountry: PlateCountry | null
+  } | null
   discountType: PublicDiscountType
   works: PublicWork[]
   parts: PublicPart[]

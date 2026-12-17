@@ -1,6 +1,7 @@
 import type { EstimateType } from '../../api/estimateMasterListApi'
 import type { PhaseSystemType } from '../../api/phasesApi'
 import type { DiscountType } from '../../app/shop/shopApi'
+import type { PlateCountry } from '../../utils/plateMask'
 import type { Customer } from '../customers/types'
 import type { Vehicle } from '../vehicles/types'
 
@@ -19,6 +20,7 @@ export interface VehiclePayload {
   year: number | null
   vin: string | null
   licensePlate: string | null
+  licensePlateCountry: PlateCountry | null
   mileage: number | null
 }
 

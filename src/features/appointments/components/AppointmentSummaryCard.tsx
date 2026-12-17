@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { AutoNumberField } from '../../../components/form/AutoNumberField'
 import { useFormatPhone } from '../../../app/shop/useFormatPhone'
 import { BrandLogo } from '../../../components/BrandLogo'
+import { LicensePlate } from '../../../components/LicensePlate'
 import { FormTextField } from '../../../components/form/FormTextField'
 import { minutesToLabel } from '../../../utils/timeGrid'
 import { MANUAL_NUMBER_MAX_LENGTH } from '../../../utils/numbering'
@@ -162,7 +163,7 @@ export function AppointmentSummaryCard({
           <SummaryRow
             label={t('appointmentForm.summaryVehicle')}
             primary={vehicleName}
-            secondary={vehicle.licensePlate}
+            secondary={vehicle.licensePlate && <LicensePlate value={vehicle.licensePlate} country={vehicle.plateCountry} />}
             leading={<BrandLogo name={vehicle.brandName} size="small" />}
           />
           <SummaryRow

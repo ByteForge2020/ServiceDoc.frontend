@@ -34,6 +34,8 @@ export function useActivityValueFormat(discountType: DiscountType): (field: stri
         return formatShopDateTime(value, zone)
       case 'customerPhone':
         return formatPhone(value)
+      case 'vehicleLicensePlateCountry':
+        return t(`plateCountries.${value}`, { defaultValue: value })
       case 'status':
         return t(`workOrderActivity.estimateStatus.${value}`, { defaultValue: value })
       case 'type':

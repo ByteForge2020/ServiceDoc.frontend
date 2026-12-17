@@ -6,6 +6,7 @@ import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { extractErrorMessage } from '../../api/errorMessage'
+import { useIsPlateValid, usePlateMaskAvailable } from '../../app/shop/usePlateMask'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
@@ -38,6 +39,8 @@ export function CreateAppointmentPage() {
   const [numberConflict, setNumberConflict] = useState(false)
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
   const [vehicle, setVehicle] = useState(EMPTY_VEHICLE)
+  const isPlateValid = useIsPlateValid(vehicle)
+  const plateMask = usePlateMaskAvailable()
   const [reasons, setReasons] = useState<AppointmentReason[]>([])
   const [date, setDate] = useState<DateTime | null>(
     prefill ? DateTime.fromISO(prefill.dateIso, { zone }) : DateTime.local().setZone(zone).startOf('day'),
@@ -65,7 +68,7 @@ export function CreateAppointmentPage() {
   }
 
   const customerPayload = buildCustomerPayload(customer)
-  const vehiclePayload = buildVehiclePayload(vehicle)
+  const vehiclePayload = buildVehiclePayload(vehicle, plateMask)
   const defaultDurationMinutes = settings.defaultAppointmentDurationMinutes
   const autoNumbering = settings.numbering.enabled
 
@@ -73,6 +76,7 @@ export function CreateAppointmentPage() {
   const canSave =
     isCompletePhone(customer.phone) &&
     isValidEmail(customer.email) &&
+    isPlateValid &&
     (autoNumbering || number.trim().length > 0) &&
     !!customerPayload &&
     !!vehiclePayload &&

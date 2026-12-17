@@ -6,6 +6,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { extractErrorMessage } from '../../api/errorMessage'
 import { useConfirm } from '../../app/confirm/useConfirm'
 import { useShopSettingsQuery } from '../../app/shop/queries'
+import { useIsPlateValid, usePlateMaskAvailable } from '../../app/shop/usePlateMask'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
@@ -98,11 +99,14 @@ export function EditWorkOrderPage() {
 
   const isDirty =
     JSON.stringify({ notes, phaseId, responsibleUserId, promised, customer, vehicle, estimateItems, spareParts }) !== savedState
+  const isPlateValid = useIsPlateValid(vehicle)
+  const plateMask = usePlateMaskAvailable()
   const canSave =
     !spareParts.some(isSparePartRowMissingName) &&
     !isPromisedIncomplete(promised) &&
     isCompletePhone(customer.phone) &&
     isValidEmail(customer.email) &&
+    isPlateValid &&
     !mutation.isPending
   const { allowLeaving } = useUnsavedChangesGuard(initialized && isDirty)
 
@@ -133,7 +137,7 @@ export function EditWorkOrderPage() {
         phaseId: closePhaseId ?? (phaseId || null),
         notes: notes.trim() ? notes.trim() : null,
         customer: buildCustomerPayload(customer),
-        vehicle: buildVehiclePayload(vehicle),
+        vehicle: buildVehiclePayload(vehicle, plateMask),
         mileage: buildOrderMileage(vehicle),
         promisedAt: buildPromisedAt(promised, zone),
         responsibleUserId: responsibleUserId || null,

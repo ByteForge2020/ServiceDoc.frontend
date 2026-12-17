@@ -151,6 +151,10 @@ Every form that edits something that already exists (a full page or a modal) fol
 - A saved phone is shown with `useFormatPhone()` (`src/app/shop/`), never raw; the work order PDF does the same on the server (`PhoneFormat`, `General.Application`).
 - The country is a field of the shop, set in the admin panel (Russia, United States, Kazakhstan). A new country is a new value of `ShopCountry` (`src/app/shop/shopCountry.ts`), a mask in `phoneMask.ts` and in `PhoneFormat`, and the same value on the backend (`ShopCountry`, `ShopCountryDto`).
 
+## License plates — country, mask, drawing
+- A plate has a country (`PlateCountry`, `src/utils/plateMask.ts`: the mask, the letters' alphabet, the region part) that is **saved with the vehicle** (`licensePlateCountry`; null for a plate saved before it was kept). The picker and the mask exist only for a shop of Russia (`usePlateMaskAvailable()`); any other shop saves the plate as free text with no country (`buildVehiclePayload(vehicle, plateMask)`).
+- A framed plate is `LicensePlate value country`. With a country it is drawn as that country's real plate (`plateParts()` cuts it into the number and the region): the flag and code where the country prints them, a rule beside a region that has a cell of its own, smaller letters than digits for Russia and Kazakhstan, dashes in place of a region that is not filled in. Without a country, or with a plate the mask does not hold, it is the plain tag. A new framed plate on a screen gets `country` from its data. The work orders list (`variant="plain"`) and lists of suggestions show plain text. The customer link's page, the appointment screens and the PDF draw it too.
+
 ## Email addresses
 - An email is `EmailField` (`src/components/form/EmailField.tsx`), never a bare `FormTextField`: it flags a wrong address ("Enter a valid email") only while the field is not focused, and the form's `canSave` includes `isValidEmail(value)` (`src/utils/email.ts`; an empty value is valid, whether it is required is the form's own rule). The server checks the same rule (`EmailRule` / `[ValidEmail]` in `Common.Validation`).
 

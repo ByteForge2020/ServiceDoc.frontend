@@ -49,12 +49,12 @@ interface EstimateTabProps {
 
 // Column widths in px. Cost holds the type toggle plus hours x rate. Discount holds "-100%" plus its money equivalent, and total (with the tax under it) can reach hundreds of billions.
 const COLUMN_WIDTH = {
-  name: 220,
-  executors: 280,
-  cost: 340,
+  name: 380,
+  executors: 208,
+  cost: 316,
   quantity: 96,
   discount: 150,
-  total: 240,
+  total: 176,
   actions: 96,
 }
 // A numeric column's title ends where its numbers end: the cell padding plus the input's own padding.

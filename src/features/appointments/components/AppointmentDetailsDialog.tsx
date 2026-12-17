@@ -20,6 +20,7 @@ import { useFormatPhone } from '../../../app/shop/useFormatPhone'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { BrandLogo } from '../../../components/BrandLogo'
+import { VehiclePlate } from '../../../components/VehiclePlate'
 import { formatScheduledRange } from '../../../utils/timeGrid'
 import { OrderNumberDialog } from '../../workOrders/components/OrderNumberDialog'
 import { useConvertAppointmentMutation } from '../queries'
@@ -150,7 +151,11 @@ export function AppointmentDetailsDialog({ appointment, onClose }: AppointmentDe
             <DetailRow
               label={t('appointmentsPage.details.vehicle')}
               value={appointment.vehicleDescription ?? t('appointmentsPage.details.noVehicle')}
-              secondary={appointment.vehicle?.licensePlate ?? undefined}
+              secondary={
+                appointment.vehicle?.licensePlate ? (
+                  <VehiclePlate value={appointment.vehicle.licensePlate} country={appointment.vehicle.licensePlateCountry} />
+                ) : undefined
+              }
               leading={appointment.vehicle ? <BrandLogo name={appointment.vehicle.brandName} size="small" /> : undefined}
             />
 
@@ -220,7 +225,7 @@ function DetailRow({
 }: {
   label: string
   value: string
-  secondary?: string
+  secondary?: ReactNode
   leading?: ReactNode
 }) {
   return (

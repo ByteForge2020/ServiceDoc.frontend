@@ -5,6 +5,7 @@ import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { extractErrorMessage } from '../../api/errorMessage'
+import { useIsPlateValid, usePlateMaskAvailable } from '../../app/shop/usePlateMask'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { useToasters } from '../../app/toasters/useToasters'
 import { useUnsavedChangesGuard } from '../../app/unsavedChanges/useUnsavedChangesGuard'
@@ -46,6 +47,8 @@ export function EditAppointmentPage() {
 
   const [customer, setCustomer] = useState(EMPTY_CUSTOMER)
   const [vehicle, setVehicle] = useState(EMPTY_VEHICLE)
+  const isPlateValid = useIsPlateValid(vehicle)
+  const plateMask = usePlateMaskAvailable()
   const [reasons, setReasons] = useState<AppointmentReason[]>([])
   const [date, setDate] = useState<DateTime | null>(null)
   const [minutes, setMinutes] = useState<number | null>(null)
@@ -83,11 +86,12 @@ export function EditAppointmentPage() {
   }
 
   const customerPayload = buildCustomerPayload(customer)
-  const vehiclePayload = buildVehiclePayload(vehicle)
+  const vehiclePayload = buildVehiclePayload(vehicle, plateMask)
 
   const canSave =
     isCompletePhone(customer.phone) &&
     isValidEmail(customer.email) &&
+    isPlateValid &&
     !!customerPayload &&
     !!vehiclePayload &&
     reasons.length > 0 &&

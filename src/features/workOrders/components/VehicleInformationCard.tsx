@@ -10,12 +10,14 @@ import { BrandLogo } from '../../../components/BrandLogo'
 import { FormCreatableAutocomplete, type CreatableOption } from '../../../components/form/FormCreatableAutocomplete'
 import { FormSelect } from '../../../components/form/FormSelect'
 import { FormTextField } from '../../../components/form/FormTextField'
+import { PlateField } from '../../../components/form/PlateField'
 import { SelectedEntityField } from '../../../components/form/SelectedEntityField'
 import { useBrandsQuery, useCreateBrandMutation } from '../../brands/queries'
 import { useCustomerVehiclesQuery } from '../../vehicles/queries'
 import type { Vehicle } from '../../vehicles/types'
 import { useCreateVehicleModelMutation, useModelsByBrandQuery } from '../../vehicleModels/queries'
 import { FIELD_LIMITS } from '../../../utils/fieldLimits'
+import type { PlateCountry } from '../../../utils/plateMask'
 import { fieldsLayout, FULL_ROW } from './fieldsLayout'
 import { vehicleToFormState } from './vehicleFormState'
 
@@ -28,6 +30,8 @@ export interface VehicleFormState {
   year: number | null
   vin: string
   licensePlate: string
+  /** Which country's mask the plate is typed in; saved with the plate. */
+  plateCountry: PlateCountry
   mileage: string
   /** The vehicle's last known mileage, shown as a hint next to the field when it is the order's own reading. */
   knownMileage?: number | null
@@ -191,12 +195,13 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           options={YEARS.map((year) => ({ value: year, label: String(year) }))}
         />
 
-        <FormTextField
+        <PlateField
           label={t('vehicleInformation.plates')}
           placeholder={t('vehicleInformation.platesPlaceholder')}
           value={value.licensePlate}
-          onChange={(event) => onChange({ ...value, licensePlate: event.target.value })}
-          slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.licensePlate } }}
+          country={value.plateCountry}
+          onChange={(licensePlate) => onChange({ ...value, licensePlate })}
+          onCountryChange={(plateCountry) => onChange({ ...value, plateCountry })}
         />
 
         <FormTextField

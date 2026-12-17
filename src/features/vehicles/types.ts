@@ -1,3 +1,5 @@
+import type { PlateCountry } from '../../utils/plateMask'
+
 export interface Vehicle {
   id: string
   customerId: string | null
@@ -8,6 +10,8 @@ export interface Vehicle {
   year: number | null
   vin: string | null
   licensePlate: string | null
+  /** The format the plate was typed in; null for a plate saved before the country was kept. */
+  licensePlateCountry: PlateCountry | null
   mileage: number | null
 }
 
@@ -20,6 +24,7 @@ export interface VehicleListItem {
   modelName: string | null
   year: number | null
   licensePlate: string | null
+  licensePlateCountry: PlateCountry | null
   vin: string | null
   customerName: string | null
   customerPhone: string | null

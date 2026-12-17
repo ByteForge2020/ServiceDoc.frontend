@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import MenuItem from '@mui/material/MenuItem'
 import Select, { type SelectChangeEvent } from '@mui/material/Select'
+import type { SxProps, Theme } from '@mui/material/styles'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
@@ -12,9 +13,12 @@ export interface FormSelectOption<T extends string | number> {
   disabled?: boolean
   /** Decoration before the label, in the menu and in the closed field (e.g. a brand emblem). */
   leading?: ReactNode
+  /** Shown in the menu and in the closed field instead of the label (e.g. a flag with its code). The label stays the plain text. */
+  content?: ReactNode
 }
 
 function OptionContent({ option }: { option: FormSelectOption<string | number> }) {
+  if (option.content) return <>{option.content}</>
   if (!option.leading) return <>{option.label}</>
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
@@ -33,6 +37,10 @@ export interface FormSelectProps<T extends string | number> {
   disabled?: boolean
   required?: boolean
   id?: string
+  /** For a select that sits beside another field and is not to share the row equally. */
+  sx?: SxProps<Theme>
+  /** For a select whose options are taller than a line of text. */
+  selectSx?: SxProps<Theme>
 }
 
 export function FormSelect<T extends string | number>({
@@ -44,6 +52,8 @@ export function FormSelect<T extends string | number>({
   disabled,
   required,
   id,
+  sx,
+  selectSx,
 }: FormSelectProps<T>) {
   const generatedId = useId()
   const selectId = id ?? generatedId
@@ -53,7 +63,7 @@ export function FormSelect<T extends string | number>({
   }
 
   return (
-    <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+    <Stack spacing={1} sx={[{ flex: 1, minWidth: 0 }, ...(Array.isArray(sx) ? sx : [sx])]}>
       <Typography variant="subtitle2" component="label" htmlFor={selectId} sx={{ color: 'text.primary' }}>
         {label}
         {required && (
@@ -69,6 +79,7 @@ export function FormSelect<T extends string | number>({
         disabled={disabled}
         displayEmpty
         fullWidth
+        sx={selectSx}
         renderValue={(selected) => {
           if (selected === '') {
             return (

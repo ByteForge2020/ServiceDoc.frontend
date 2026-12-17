@@ -1,6 +1,6 @@
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
-import { LicensePlate } from '../../../components/LicensePlate'
+import { VehiclePlate } from '../../../components/VehiclePlate'
 import type { VehicleListItem } from '../types'
 
 /** The plate as a small framed tag; a vehicle without one shows its VIN, quietly. */
@@ -8,7 +8,7 @@ export function PlateCell({ vehicle }: { vehicle: VehicleListItem }) {
   const { t } = useTranslation()
 
   if (vehicle.licensePlate) {
-    return <LicensePlate value={vehicle.licensePlate} />
+    return <VehiclePlate value={vehicle.licensePlate} country={vehicle.licensePlateCountry} />
   }
 
   if (vehicle.vin) {
