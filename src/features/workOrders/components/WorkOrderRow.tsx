@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { extractErrorMessage } from '../../../api/errorMessage'
 import { useSlotDeleteConfirm } from '../../jobs/useSlotDeleteConfirm'
+import { useFormatPhone } from '../../../app/shop/useFormatPhone'
 import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { BrandLogo } from '../../../components/BrandLogo'
@@ -81,6 +82,7 @@ export function WorkOrderRow({ workOrder, responsibleName }: WorkOrderRowProps) 
   const { t } = useTranslation()
   const navigate = useNavigate()
   const zone = useShopTimeZone()
+  const formatPhone = useFormatPhone()
   const toasters = useToasters()
   const confirmSlotDelete = useSlotDeleteConfirm()
   const deleteJobMutation = useDeleteJobMutation()
@@ -89,6 +91,7 @@ export function WorkOrderRow({ workOrder, responsibleName }: WorkOrderRowProps) 
   const [calendarTarget, setCalendarTarget] = useState<JobsCalendarDialogTarget | null>(null)
 
   const order = { id: workOrder.id, orderNumber: workOrder.orderNumber }
+  const phone = formatPhone(workOrder.customer?.phone)
 
   async function handleDeleteBooking(booking: ServiceBayBookingSummary) {
     const choice = await confirmSlotDelete({
@@ -170,7 +173,16 @@ export function WorkOrderRow({ workOrder, responsibleName }: WorkOrderRowProps) 
         <TableCell>
           <Chip size="small" label={workOrder.phaseName} />
         </TableCell>
-        <TableCell>{workOrder.customerName ?? <Empty />}</TableCell>
+        <TableCell sx={{ py: 1 }}>
+          {workOrder.customerName || phone ? (
+            <Stack>
+              {workOrder.customerName && <Typography variant="body1">{workOrder.customerName}</Typography>}
+              {phone && <Typography variant="caption">{phone}</Typography>}
+            </Stack>
+          ) : (
+            <Empty />
+          )}
+        </TableCell>
         <TableCell sx={{ py: 1 }}>
           {workOrder.vehicleDescription || workOrder.vehicle?.licensePlate ? (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>

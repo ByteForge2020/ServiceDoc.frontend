@@ -56,7 +56,6 @@
   },
   "filters": {
     "searchClear": "Clear search",
-    "reset": "Reset",
     "clearAll": "Clear all",
     "found": "Found: {{count}}",
     "andMore": "{{first}} +{{count}}",
@@ -94,8 +93,6 @@
       "shownOf": "Showing {{shown}} of {{total}}",
       "openInList": "See all in list",
       "noVehicle": "No vehicle",
-      "openedAt": "Opened {{date}}",
-      "closedAt": "Closed {{date}}",
       "closedBy": "Closed by {{name}}",
       "moveError": "Failed to move the work order.",
       "closeConfirmTitle": "Close order No. {{number}}?",
@@ -939,8 +936,9 @@
       "noRule": "No matching rule",
       "noVisits": "No visits"
     },
-    "tiles": {
-      "all": "All vehicles"
+    "filters": {
+      "brand": "Make",
+      "model": "Model"
     },
     "noCustomer": "No customer",
     "found": "Found: {{count}}",

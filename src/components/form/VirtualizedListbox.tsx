@@ -2,12 +2,15 @@ import { Children, cloneElement, forwardRef, isValidElement, type CSSProperties,
 import { autocompleteClasses } from '@mui/material/Autocomplete'
 import { styled } from '@mui/material/styles'
 import { List, type RowComponentProps } from 'react-window'
+import { thinScrollbar } from '../../theme'
 
 const ROW_HEIGHT = 40
 const MAX_VISIBLE_ROWS = 8
 
 const ListboxRoot = styled('div')(({ theme }) => ({
   padding: '8px 0',
+  // The scrolling element is the one react-window renders inside.
+  '& > div': thinScrollbar,
   [`& .${autocompleteClasses.option}`]: {
     minHeight: ROW_HEIGHT,
     display: 'flex',

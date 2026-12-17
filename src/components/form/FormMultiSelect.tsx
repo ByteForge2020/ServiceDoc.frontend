@@ -76,7 +76,7 @@ export function FormMultiSelect<T extends string | number>({
       >
         {options.map((option) => (
           <MenuItem key={option.value} value={option.value} disabled={option.disabled}>
-            <Checkbox size="small" checked={values.includes(option.value)} tabIndex={-1} disableRipple sx={{ p: 0.5, mr: 1 }} />
+            <Checkbox size="small" checked={values.includes(option.value)} tabIndex={-1} disableRipple sx={{ mr: 1 }} />
             <ListItemText primary={option.label} />
           </MenuItem>
         ))}

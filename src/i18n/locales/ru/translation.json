@@ -56,7 +56,6 @@
   },
   "filters": {
     "searchClear": "Очистить поиск",
-    "reset": "Сбросить",
     "clearAll": "Сбросить всё",
     "found": "Найдено: {{count}}",
     "andMore": "{{first}} +{{count}}",
@@ -94,8 +93,6 @@
       "shownOf": "Показано {{shown}} из {{total}}",
       "openInList": "Все в списке",
       "noVehicle": "Автомобиль не указан",
-      "openedAt": "Создан {{date}}",
-      "closedAt": "Закрыт {{date}}",
       "closedBy": "Закрыл {{name}}",
       "moveError": "Не удалось перенести заказ-наряд.",
       "closeConfirmTitle": "Закрыть заказ № {{number}}?",
@@ -943,8 +940,9 @@
       "noRule": "Нет подходящего правила",
       "noVisits": "Нет визитов"
     },
-    "tiles": {
-      "all": "Все автомобили"
+    "filters": {
+      "brand": "Марка",
+      "model": "Модель"
     },
     "noCustomer": "Без клиента",
     "found": "Найдено: {{count}}",

@@ -6,6 +6,11 @@ export const vehicleKeys = {
   all: ['vehicles'] as const,
   byCustomer: (customerId: string) => ['vehicles', 'byCustomer', customerId] as const,
   search: (params: VehicleSearchParams) => ['vehicles', 'search', params] as const,
+  filterOptions: ['vehicles', 'filterOptions'] as const,
+}
+
+export function useVehicleFilterOptionsQuery() {
+  return useQuery({ queryKey: vehicleKeys.filterOptions, queryFn: vehiclesApi.getFilterOptions })
 }
 
 export function useCustomerVehiclesQuery(customerId: string | null) {

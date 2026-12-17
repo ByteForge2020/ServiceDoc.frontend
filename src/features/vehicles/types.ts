@@ -66,4 +66,12 @@ export interface VehicleSearchParams {
   priority?: VehiclePriorityFilter
   search?: string
   sortDir: SortDir
+  brandIds?: string[]
+  modelIds?: string[]
+}
+
+/** The makes and models the shop's vehicles actually have: the choices of the list's filters. */
+export interface VehicleFilterOptions {
+  brands: { id: string; name: string }[]
+  models: { id: string; brandId: string; name: string }[]
 }

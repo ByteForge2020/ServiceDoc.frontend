@@ -20,6 +20,7 @@ import { technicianDisplayName } from '../../../jobs/technicianUtils'
 import { useTeamMembersQuery } from '../../../settings/teamMembers/queries'
 import type { TeamMember } from '../../../settings/teamMembers/types'
 import { SharesBar } from './SharesBar'
+import { thinScrollbar } from '../../../../theme'
 import {
   MAX_EXECUTORS,
   addExecutor,
@@ -270,7 +271,7 @@ function ExecutorPicker({ anchor, open, members, executors, onChange, onClose, o
             slotProps={{ htmlInput: { 'aria-label': t('estimate.executors.searchPlaceholder') } }}
           />
         </Box>
-        <List dense disablePadding sx={{ maxHeight: 320, overflowY: 'auto', pb: 0.5 }}>
+        <List dense disablePadding sx={{ maxHeight: 320, overflowY: 'auto', pb: 0.5, ...thinScrollbar }}>
           {selected.length === 0 && others.length === 0 && (
             <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1 }}>
               {t('estimate.executors.noResults')}

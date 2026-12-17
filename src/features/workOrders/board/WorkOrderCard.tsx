@@ -12,13 +12,10 @@ import Typography from '@mui/material/Typography'
 import { alpha, keyframes } from '@mui/material/styles'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { BrandLogo } from '../../../components/BrandLogo'
 import { VehiclePlate } from '../../../components/VehiclePlate'
 import { elevation } from '../../../theme'
-import { formatShopDateTime } from '../../../utils/formatShopDateTime'
 import type { WorkOrder } from '../types'
-import { relativeShort } from './cardFormat'
 
 interface WorkOrderCardProps {
   workOrder: WorkOrder
@@ -41,7 +38,7 @@ const landingRing = (color: string) => keyframes`
 `
 
 /**
- * A work order on the board: the number and age, the car (with its plate), the customer and who works on it
+ * A work order on the board: the number, the car (with its plate), the customer and who works on it
  * and when the next visit is. The whole card opens the order (click or Enter) and drags (a closed one stays put: it is
  * locked until it is returned to work). Keyboards pick it up with Space, touch screens after a short hold.
  */
@@ -57,14 +54,8 @@ export const WorkOrderCard = memo(function WorkOrderCard({
 }: WorkOrderCardProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const zone = useShopTimeZone()
 
   const closed = workOrder.isClosed
-  const stamp = closed ? workOrder.closedAt : workOrder.openedAt
-  const age = relativeShort(stamp)
-  const stampTitle = t(closed ? 'workOrders.board.closedAt' : 'workOrders.board.openedAt', {
-    date: formatShopDateTime(stamp, zone),
-  })
   const path = `/orders/${workOrder.id}`
 
   function openOrder() {
@@ -106,7 +97,7 @@ export const WorkOrderCard = memo(function WorkOrderCard({
         '@media (prefers-reduced-motion: reduce)': { transition: 'none', transform: 'none', animation: 'none' },
       })}
     >
-      {/* The car is what a mechanic looks for on the board, so it is the card's title; the number and the age are its small print. */}
+      {/* The car is what a mechanic looks for on the board, so it is the card's title; the number is its small print. */}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: (theme) => theme.spacing(2) }}>
         {closed && <LockOutlinedIcon sx={{ fontSize: 14, color: 'text.secondary' }} />}
         <Typography
@@ -126,13 +117,6 @@ export const WorkOrderCard = memo(function WorkOrderCard({
             <bdi dir="ltr">{workOrder.orderNumber}</bdi>
           </Box>
         </Typography>
-        {age && (
-          <Tooltip title={stampTitle}>
-            <Typography variant="caption" noWrap sx={{ flexShrink: 0 }}>
-              {age}
-            </Typography>
-          </Tooltip>
-        )}
       </Stack>
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>

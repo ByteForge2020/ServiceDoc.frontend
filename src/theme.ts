@@ -1,6 +1,11 @@
-import type { CSSProperties } from 'react'
+import { createElement, type CSSProperties } from 'react'
 import { createTheme, alpha } from '@mui/material/styles'
 import '@mui/x-date-pickers/themeAugmentation'
+import {
+  CheckboxCheckedIcon,
+  CheckboxIndeterminateIcon,
+  CheckboxUncheckedIcon,
+} from './components/form/checkboxIcons'
 
 // Slate (grey-blue) design system. This file is the source of the tokens; frontend/CLAUDE.md says how to use them.
 const slate = {
@@ -53,6 +58,18 @@ export const monoFontFamily = "ui-monospace, 'Cascadia Mono', 'SF Mono', Consola
 // darker than the page, so what sits on it stands out. One colour for all of them.
 export const laneSurface = slate[100]
 
+// A faint hairline under a row of a floating list (menu, dropdown), the full width of the panel. The last row has none.
+const rowDivider = {
+  content: '""',
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  bottom: 0,
+  height: 1,
+  backgroundColor: slate[200],
+  pointerEvents: 'none',
+} as const
+
 // Elevation: three shadows and no others. low = a card resting on a surface; mid = a card under the pointer, a popover's
 // small cousin; high = what floats over the page (menus, popovers, dialogs).
 export const elevation = {
@@ -76,14 +93,21 @@ export const phaseTone = {
 // A technician's initials: a solid tint (not a translucent one), so avatars that overlap in a group hide each other cleanly.
 export const technicianAvatar = { bg: '#e0e9fc', fg: blue[700] }
 
-// A thin scrollbar for a scroll area inside the page (the board's lanes): the native one is a fat dark bar.
+// A slim scrollbar for a scroll area inside the page (the board's lanes, every dropdown and menu): the native one is a fat
+// bar with arrows. Here: no arrows, no track, a 6px rounded thumb floating in a 10px gutter (the transparent border does
+// it), slate-300, one step darker under the pointer. Firefox has no such pseudo-elements and gets its own thin bar.
 export const thinScrollbar = {
-  scrollbarWidth: 'thin',
-  scrollbarColor: `${slate[300]} transparent`,
-  '&::-webkit-scrollbar': { width: 8, height: 8 },
-  '&::-webkit-scrollbar-thumb': { backgroundColor: slate[300], borderRadius: 4 },
-  '&::-webkit-scrollbar-thumb:hover': { backgroundColor: slate[400] },
+  '&::-webkit-scrollbar': { width: 10, height: 10 },
+  '&::-webkit-scrollbar-thumb': {
+    backgroundColor: slate[300],
+    borderRadius: 8,
+    border: '2px solid transparent',
+    backgroundClip: 'content-box',
+  },
+  '&::-webkit-scrollbar-thumb:hover': { backgroundColor: slate[400], backgroundClip: 'content-box' },
   '&::-webkit-scrollbar-track': { backgroundColor: 'transparent' },
+  '&::-webkit-scrollbar-button': { display: 'none' },
+  '@supports not selector(::-webkit-scrollbar)': { scrollbarWidth: 'thin', scrollbarColor: `${slate[300]} transparent` },
 } as const
 
 // Destructive actions: a muted red. 600 is the face and the text colour (white on it, and it on white, both 4.6:1).
@@ -435,10 +459,40 @@ export const theme = createTheme({
     },
     // What floats over the page: one shadow (`elevation.high`) and the card radius.
     MuiMenu: {
-      styleOverrides: { paper: { boxShadow: elevation.high } },
+      styleOverrides: {
+        paper: { boxShadow: elevation.high, borderRadius: 12, border: `1px solid ${slate[200]}`, ...thinScrollbar },
+        list: { padding: 0 },
+      },
     },
     MuiPopover: {
-      styleOverrides: { paper: { boxShadow: elevation.high } },
+      styleOverrides: {
+        paper: { boxShadow: elevation.high, borderRadius: 12, border: `1px solid ${slate[200]}`, ...thinScrollbar },
+      },
+    },
+    // A checkbox is a rounded box: slate edge (3:1 on white, as the edge is all that shows it) when off, the solid-button
+    // blue with a white tick when on. Inside a row of a menu or a list the row already shows the hover.
+    MuiCheckbox: {
+      defaultProps: {
+        icon: createElement(CheckboxUncheckedIcon),
+        checkedIcon: createElement(CheckboxCheckedIcon),
+        indeterminateIcon: createElement(CheckboxIndeterminateIcon),
+      },
+      styleOverrides: {
+        root: {
+          padding: 8,
+          color: slate[450],
+          transition: `background-color ${motion.fast}`,
+          '&:hover': { backgroundColor: alpha(solidBlue.face, 0.08) },
+          '.MuiMenuItem-root &:hover, .MuiAutocomplete-option &:hover, .MuiListItemButton-root &:hover': {
+            backgroundColor: 'transparent',
+          },
+          '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: solidBlue.face },
+          '&.Mui-focusVisible': { outline: `2px solid ${blue[600]}`, outlineOffset: 1 },
+          '&.Mui-disabled': { opacity: 0.5, color: slate[450] },
+          '&.Mui-checked.Mui-disabled': { color: solidBlue.face },
+        },
+        sizeSmall: { padding: 4, '& .MuiSvgIcon-root': { fontSize: 22 } },
+      },
     },
     // A dialog: a heading (h4), the content, and a row of buttons at the right: the secondary one (Cancel) first, the primary
     // one last. The buttons are 8 px apart (not MUI's own margin), 24 px from the edges.
@@ -637,6 +691,35 @@ export const theme = createTheme({
     },
     MuiAutocomplete: {
       styleOverrides: {
+        paper: { boxShadow: elevation.high, borderRadius: 12, border: `1px solid ${slate[200]}` },
+        // The row height is set here, not on `option`: MUI sizes its options from the listbox's own rule (and drops the
+        // minimum at the `sm` breakpoint), which a rule on the option alone does not beat. A row with a checkbox carries a
+        // box of its own, so it is a step lower than a plain one.
+        listbox: {
+          padding: 0,
+          ...thinScrollbar,
+          '& .MuiAutocomplete-option': {
+            minHeight: 40,
+            '@media (min-width:600px)': { minHeight: 40 },
+            '&:has(> .MuiCheckbox-root:first-of-type)': { minHeight: 44, '@media (min-width:600px)': { minHeight: 44 } },
+          },
+        },
+        // The same rows as `MuiMenuItem`: full width, a hairline between them, light grey under the pointer, a blue wash
+        // and bold blue text when picked.
+        option: {
+          position: 'relative',
+          paddingLeft: 16,
+          paddingRight: 16,
+          '&:not(:last-child)::after': rowDivider,
+          '&.Mui-focused, &[data-focus="true"]': { backgroundColor: slate[100] },
+          '&[aria-selected="true"]': {
+            backgroundColor: alpha(blue[600], 0.07),
+            color: blue[700],
+            fontWeight: 600,
+            '&.Mui-focused, &[data-focus="true"]': { backgroundColor: alpha(blue[600], 0.12) },
+          },
+          '& > .MuiCheckbox-root:first-of-type': { marginLeft: -4 },
+        },
         inputRoot: {
           paddingTop: 0,
           paddingBottom: 0,
@@ -746,7 +829,7 @@ export const theme = createTheme({
           width: 'auto',
           color: slate[500],
           '&:hover': {
-            backgroundColor: slate[50],
+            backgroundColor: slate[100],
             color: slate[900],
           },
           '&.Mui-selected': {
@@ -823,17 +906,30 @@ export const theme = createTheme({
         },
       },
     },
+    // A row of a list that floats: full width, 40px (44px with a checkbox), a hairline between rows, the text 16px from the edge (a leading checkbox
+    // is pulled back so its box lines up with the panel's title). Hover is light grey (slate-100) everywhere; the picked row
+    // is a faint blue wash with bold blue text (blue-700 on it is 5.5:1), kept light so several picked rows don't turn the
+    // panel into blue blocks.
     MuiMenuItem: {
       styleOverrides: {
         root: {
+          paddingLeft: 16,
+          paddingRight: 16,
+          color: slate[900],
+          transition: `background-color ${motion.fast}`,
+          '&:not(:last-child)::after': rowDivider,
+          '&:hover, &.Mui-focusVisible': { backgroundColor: slate[100] },
           '&.Mui-selected': {
-            backgroundColor: alpha(blue[500], 0.12),
-            color: blue[600],
+            backgroundColor: alpha(blue[600], 0.07),
+            color: blue[700],
             fontWeight: 600,
-            '&:hover': {
-              backgroundColor: alpha(blue[500], 0.18),
-            },
+            '&:hover, &.Mui-focusVisible': { backgroundColor: alpha(blue[600], 0.12) },
           },
+          '& > .MuiCheckbox-root:first-of-type': { marginLeft: -4 },
+          // Tripled class: MUI's own `minHeight: auto` from the `sm` breakpoint would win over fewer. A row with a checkbox
+          // carries a box of its own, so it is a step lower than a plain one.
+          '&&&': { minHeight: 40 },
+          '&&&:has(> .MuiCheckbox-root:first-of-type)': { minHeight: 44 },
         },
       },
     },

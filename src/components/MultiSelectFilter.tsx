@@ -4,7 +4,6 @@ import Checkbox from '@mui/material/Checkbox'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { alpha } from '@mui/material/styles'
 
 const DEFAULT_WIDTH = 280
 const MIN_WIDTH = 160
@@ -76,7 +75,7 @@ export function MultiSelectFilter({
 
         return (
           <li key={key} {...optionProps}>
-            <Checkbox size="small" checked={isSelected} tabIndex={-1} disableRipple sx={{ mr: 1, p: 0.5 }} />
+            <Checkbox size="small" checked={isSelected} tabIndex={-1} disableRipple sx={{ mr: 1 }} />
             {option.color && (
               <Box sx={{ mr: 1, display: 'flex' }}>
                 <ColorDot color={option.color} />
@@ -117,19 +116,6 @@ export function MultiSelectFilter({
           sx={{ '& input::placeholder': { color: 'text.primary', opacity: 1 } }}
         />
       )}
-      slotProps={{
-        listbox: {
-          sx: {
-            // Tighter sides, so the longest option ("Не подтверждён") stays on one line in a field this narrow.
-            '& .MuiAutocomplete-option': { px: 1.5 },
-            '& .MuiAutocomplete-option[aria-selected="true"]': {
-              color: 'primary.dark',
-              fontWeight: 600,
-              bgcolor: (theme) => alpha(theme.palette.primary.main, 0.12),
-            },
-          },
-        },
-      }}
       // 40px: as high as the buttons it stands beside.
       sx={{
         width,

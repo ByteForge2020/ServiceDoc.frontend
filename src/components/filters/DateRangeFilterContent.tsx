@@ -1,18 +1,14 @@
-import Button from '@mui/material/Button'
 import Divider from '@mui/material/Divider'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
+import MenuItem from '@mui/material/MenuItem'
+import MenuList from '@mui/material/MenuList'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import {
   DATE_PRESET_KEYS,
-  NO_DATE_FILTER,
   dateTimeToDay,
   dayToDateTime,
-  isDateFilterSet,
   resolveDateFilter,
   type DateFilter,
 } from '../../utils/dateRange'
@@ -51,40 +47,28 @@ export function DateRangeFilterContent({ value, onChange, zone }: DateRangeFilte
   }
 
   return (
-    <Stack spacing={2}>
-      <List disablePadding>
+    <Stack>
+      <MenuList disablePadding>
         {DATE_PRESET_KEYS.map((key) => (
-          <ListItemButton
+          <MenuItem
             key={key}
             selected={value.preset === key}
             onClick={() => onChange({ preset: key, from: null, to: null })}
-            sx={{ mx: 0, my: 0 }}
           >
-            <ListItemText primary={t(`filters.presets.${key}`)} slotProps={{ primary: { variant: 'body1' } }} />
-          </ListItemButton>
+            {t(`filters.presets.${key}`)}
+          </MenuItem>
         ))}
-      </List>
+      </MenuList>
 
       <Divider />
 
-      <Stack spacing={1}>
-        <Typography variant="subtitle2">
-          {t('filters.customRange')}
-        </Typography>
+      <Stack spacing={1} sx={{ p: 2 }}>
+        <Typography variant="subtitle2">{t('filters.customRange')}</Typography>
         <Stack direction="row" spacing={1}>
           <AppDatePicker label={t('filters.dateFrom')} value={dayToDateTime(range.from)} onChange={changeFrom} />
           <AppDatePicker label={t('filters.dateTo')} value={dayToDateTime(range.to)} onChange={changeTo} />
         </Stack>
       </Stack>
-
-      <Button
-        variant="text"
-        disabled={!isDateFilterSet(value)}
-        onClick={() => onChange(NO_DATE_FILTER)}
-        sx={{ alignSelf: 'flex-start' }}
-      >
-        {t('filters.reset')}
-      </Button>
     </Stack>
   )
 }

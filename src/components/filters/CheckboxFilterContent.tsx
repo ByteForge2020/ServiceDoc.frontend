@@ -1,9 +1,6 @@
-import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import FormGroup from '@mui/material/FormGroup'
-import Stack from '@mui/material/Stack'
-import { useTranslation } from 'react-i18next'
+import MenuItem from '@mui/material/MenuItem'
+import MenuList from '@mui/material/MenuList'
 
 export interface CheckboxFilterOption {
   id: string
@@ -18,38 +15,22 @@ interface CheckboxFilterContentProps {
 
 /** The content of a `FilterChip` that picks any number of options; none picked means the filter is off. */
 export function CheckboxFilterContent({ options, selectedIds, onChange }: CheckboxFilterContentProps) {
-  const { t } = useTranslation()
-
-  function toggle(id: string, checked: boolean) {
-    onChange(checked ? [...selectedIds, id] : selectedIds.filter((selectedId) => selectedId !== id))
+  function toggle(id: string) {
+    onChange(selectedIds.includes(id) ? selectedIds.filter((selectedId) => selectedId !== id) : [...selectedIds, id])
   }
 
   return (
-    <Stack spacing={1}>
-      <FormGroup>
-        {options.map((option) => (
-          <FormControlLabel
-            key={option.id}
-            label={option.label}
-            control={
-              <Checkbox
-                size="small"
-                checked={selectedIds.includes(option.id)}
-                onChange={(event) => toggle(option.id, event.target.checked)}
-              />
-            }
-          />
-        ))}
-      </FormGroup>
+    <MenuList disablePadding>
+      {options.map((option) => {
+        const checked = selectedIds.includes(option.id)
 
-      <Button
-        variant="text"
-        disabled={selectedIds.length === 0}
-        onClick={() => onChange([])}
-        sx={{ alignSelf: 'flex-start' }}
-      >
-        {t('filters.reset')}
-      </Button>
-    </Stack>
+        return (
+          <MenuItem key={option.id} role="menuitemcheckbox" aria-checked={checked} selected={checked} onClick={() => toggle(option.id)}>
+            <Checkbox size="small" checked={checked} tabIndex={-1} disableRipple sx={{ mr: 1 }} />
+            {option.label}
+          </MenuItem>
+        )
+      })}
+    </MenuList>
   )
 }

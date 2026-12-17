@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom'
 import { useShopSettingsQuery } from '../../app/shop/queries'
 import { useShopTimeZone } from '../../app/shop/useShopTimeZone'
 import { AppBarActions } from '../../components/layout/AppBarActions'
+import { fillViewport } from '../../components/layout/fillViewport'
 import { Pagination } from '../../components/Pagination'
 import { usePhasesQuery } from '../settings/phases/queries'
 import { BoardSkeleton } from './board/BoardSkeleton'
@@ -77,7 +78,9 @@ export function WorkOrdersPage() {
   }
 
   return (
-    <Stack spacing={2}>
+    // The list is one screen tall (the table scrolls inside, the pager stays at the bottom); the board flows as usual.
+    // `gap`, not `spacing`, so the pager's `mt: auto` is not overridden.
+    <Stack sx={(theme) => ({ ...(boardView ? {} : fillViewport(theme)), gap: 2 })}>
       <AppBarActions>
         <ViewToggle value={view} onChange={setView} />
       </AppBarActions>
@@ -145,7 +148,6 @@ export function WorkOrdersPage() {
           {list.data && (
             <WorkOrdersTable
               workOrders={list.data.items}
-              pageSize={PAGE_SIZE}
               onClearAll={clearAll}
               stale={list.isPlaceholderData}
               filtered={filtered}
@@ -153,12 +155,14 @@ export function WorkOrdersPage() {
           )}
 
           {list.data && (
-            <Pagination
-              page={currentPage}
-              totalCount={list.data.totalCount}
-              pageSize={PAGE_SIZE}
-              onChange={(page) => setPageState({ page, filterKey })}
-            />
+            <Box sx={{ mt: 'auto', flexShrink: 0 }}>
+              <Pagination
+                page={currentPage}
+                totalCount={list.data.totalCount}
+                pageSize={PAGE_SIZE}
+                onChange={(page) => setPageState({ page, filterKey })}
+              />
+            </Box>
           )}
         </>
       )}

@@ -14,20 +14,24 @@ interface FilterChipProps {
   onClear: () => void
   /** The width of the popover, in px. */
   width?: number
+  /** Show all of the content with no scrolling box (see `FilterPopover`). */
+  fitContent?: boolean
   /** The choices. They apply at once, so there is no "Apply" button; each content brings its own "Reset". */
   children: ReactNode
 }
 
 /**
  * A filter as a pill, for screens with no table header to hang a funnel on (the board). Off it reads "Opened ⌄"; on it
- * turns blue and reads "Opened: Today ✕", so what is filtering the view is always in sight.
+ * turns blue and reads just the pick, "Today ✕", so what is filtering the view is always in sight.
  */
-export function FilterChip({ label, value, onClear, width, children }: FilterChipProps) {
+export function FilterChip({ label, value, onClear, width, fitContent, children }: FilterChipProps) {
   const { t } = useTranslation()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const popoverId = useId()
   const active = value !== undefined
-  const text = active ? t('filters.chipValue', { name: label, value }) : label
+  // The name is spoken for screen readers; on screen the pick alone is shown (the popover's title names the filter).
+  const spokenName = active ? t('filters.chipValue', { name: label, value }) : label
+  const text = active ? value : label
 
   return (
     <>
@@ -35,6 +39,7 @@ export function FilterChip({ label, value, onClear, width, children }: FilterChi
         variant="outlined"
         color={active ? 'primary' : 'default'}
         clickable
+        aria-label={spokenName}
         aria-haspopup="dialog"
         aria-expanded={anchor !== null}
         aria-controls={anchor ? popoverId : undefined}
@@ -50,10 +55,10 @@ export function FilterChip({ label, value, onClear, width, children }: FilterChi
         }
         onClick={(event) => setAnchor(event.currentTarget)}
         onDelete={active ? onClear : undefined}
-        deleteIcon={<CancelIcon aria-label={t('filters.removeChip', { name: text })} />}
+        deleteIcon={<CancelIcon aria-label={t('filters.removeChip', { name: spokenName })} />}
       />
 
-      <FilterPopover id={popoverId} anchor={anchor} onClose={() => setAnchor(null)} title={label} width={width}>
+      <FilterPopover id={popoverId} anchor={anchor} onClose={() => setAnchor(null)} title={label} width={width} fitContent={fitContent}>
         {children}
       </FilterPopover>
     </>

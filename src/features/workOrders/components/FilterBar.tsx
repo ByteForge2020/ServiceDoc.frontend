@@ -1,29 +1,16 @@
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import type { Phase } from '../../../api/phasesApi'
-import { CheckboxFilterContent, type CheckboxFilterOption } from '../../../components/filters/CheckboxFilterContent'
+import { CheckboxFilterContent } from '../../../components/filters/CheckboxFilterContent'
 import { DateRangeFilterContent } from '../../../components/filters/DateRangeFilterContent'
 import { FilterChip } from '../../../components/filters/FilterChip'
+import { selectionLabel } from '../../../components/filters/selectionLabel'
 import { NO_DATE_FILTER, formatDateFilter, isDateFilterSet } from '../../../utils/dateRange'
 import { technicianDisplayName } from '../../jobs/technicianUtils'
 import { useTeamMembersQuery } from '../../settings/teamMembers/queries'
 import { hasActiveFilters, type WorkOrderFilters } from '../workOrderFilters'
-
-/** "Repair" for one picked option, "Repair +2" for several; undefined while nothing is picked (the pill stays off). */
-function selectionLabel(options: CheckboxFilterOption[], selectedIds: string[], t: TFunction): string | undefined {
-  if (selectedIds.length === 0) {
-    return undefined
-  }
-
-  const names = options.filter((option) => selectedIds.includes(option.id)).map((option) => option.label)
-
-  return names.length > 1
-    ? t('filters.andMore', { first: names[0], count: names.length - 1 })
-    : (names[0] ?? String(selectedIds.length))
-}
 
 interface FilterBarProps {
   filters: WorkOrderFilters
@@ -65,6 +52,7 @@ export function FilterBar({ filters, phases, zone, onChange, onClearAll, totalCo
         value={isDateFilterSet(filters.opened) ? formatDateFilter(filters.opened, t) : undefined}
         onClear={() => onChange({ opened: NO_DATE_FILTER })}
         width={320}
+        fitContent
       >
         <DateRangeFilterContent value={filters.opened} onChange={(opened) => onChange({ opened })} zone={zone} />
       </FilterChip>
