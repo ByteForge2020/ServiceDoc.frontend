@@ -76,7 +76,7 @@ export function FormSelect<T extends string | number>({
   const showClear = clearable && value !== '' && !disabled
 
   return (
-    <Stack spacing={1} sx={[{ flex: 1, minWidth: 0 }, ...(Array.isArray(sx) ? sx : [sx])]}>
+    <Stack spacing={0.75} sx={[{ flex: 1, minWidth: 0 }, ...(Array.isArray(sx) ? sx : [sx])]}>
       <Typography variant="subtitle2" component="label" htmlFor={selectId} sx={{ color: 'text.primary' }}>
         {label}
         {required && (

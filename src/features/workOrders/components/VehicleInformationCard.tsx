@@ -5,6 +5,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { extractErrorMessage } from '../../../api/errorMessage'
+import { useShopTimeZone } from '../../../app/shop/useShopTimeZone'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { BrandLogo } from '../../../components/BrandLogo'
 import { FormCreatableAutocomplete, type CreatableOption } from '../../../components/form/FormCreatableAutocomplete'
@@ -17,6 +18,7 @@ import { useCustomerVehiclesQuery } from '../../vehicles/queries'
 import type { Vehicle } from '../../vehicles/types'
 import { useCreateVehicleModelMutation, useModelsByBrandQuery } from '../../vehicleModels/queries'
 import { FIELD_LIMITS } from '../../../utils/fieldLimits'
+import { formatShopDateParts } from '../../../utils/formatShopDateTime'
 import type { PlateCountry } from '../../../utils/plateMask'
 import { fieldsLayout, FULL_ROW } from './fieldsLayout'
 import { vehicleToFormState } from './vehicleFormState'
@@ -32,9 +34,11 @@ export interface VehicleFormState {
   licensePlate: string
   /** Which country's mask the plate is typed in; saved with the plate. */
   plateCountry: PlateCountry
+  /** The visit's own odometer reading (a work order's). A vehicle keeps none of its own, so only the order form shows the field. */
   mileage: string
-  /** The vehicle's last known mileage, shown as a hint next to the field when it is the order's own reading. */
+  /** The reading of the vehicle's newest order, with that order's date: a hint under the mileage field. */
   knownMileage?: number | null
+  knownMileageAt?: string | null
 }
 
 interface VehicleInformationCardProps {
@@ -43,15 +47,25 @@ interface VehicleInformationCardProps {
   customerId: string | null
   /** The surrounding section carries the heading, and the short fields sit two to a row (the appointment form). */
   compact?: boolean
-  /** The mileage field is the visit's own reading (a work order), not the vehicle's: picking a vehicle does not fill it in. */
+  /** Shows the mileage field: the visit's own reading, which only a work order has (picking a vehicle does not fill it in). */
   visitMileage?: boolean
+  /** The vehicle is fixed (its own page): no picker of the customer's vehicles above the fields. */
+  hideSearch?: boolean
 }
 
 const CURRENT_YEAR = new Date().getFullYear()
 const YEARS = Array.from({ length: CURRENT_YEAR + 1 - 1950 + 1 }, (_, i) => CURRENT_YEAR + 1 - i)
 
-export function VehicleInformationCard({ value, onChange, customerId, compact, visitMileage }: VehicleInformationCardProps) {
+export function VehicleInformationCard({
+  value,
+  onChange,
+  customerId,
+  compact,
+  visitMileage,
+  hideSearch,
+}: VehicleInformationCardProps) {
   const { t, i18n } = useTranslation()
+  const zone = useShopTimeZone()
   const toasters = useToasters()
   const [isSearching, setIsSearching] = useState(false)
   const { data: vehicles } = useCustomerVehiclesQuery(customerId)
@@ -61,13 +75,21 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
   const createModelMutation = useCreateVehicleModelMutation()
   const showSearch = isSearching || !value.vehicleId
   const fullRow = compact ? FULL_ROW : undefined
+  const knownDate = formatShopDateParts(value.knownMileageAt ?? null, zone)?.date
+  const knownMileageHint =
+    value.knownMileage != null
+      ? t('vehicleInformation.lastKnownMileage', {
+          value: value.knownMileage.toLocaleString(i18n.language),
+          date: knownDate ?? '—',
+        })
+      : undefined
 
   function handleSelectVehicle(vehicle: Vehicle | null) {
     if (!vehicle) {
       return
     }
 
-    onChange(vehicleToFormState(vehicle, visitMileage))
+    onChange(vehicleToFormState(vehicle))
     setIsSearching(false)
   }
 
@@ -123,43 +145,45 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
       )}
 
       <Box sx={fieldsLayout(compact)}>
-        <Box sx={fullRow}>
-          {showSearch ? (
-            <Autocomplete<Vehicle, false, false, false>
-              options={vehicles ?? []}
-              disabled={!customerId}
-              onChange={(_event, newValue) => handleSelectVehicle(newValue)}
-              getOptionLabel={(option) =>
-                [option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')
-              }
-              isOptionEqualToValue={(option, val) => option.id === val.id}
-              fullWidth
-              sx={{ flex: 1, minWidth: 0 }}
-              renderOption={(props, option) => (
-                <li {...props} key={option.id}>
-                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-                    <BrandLogo name={option.brandName} size="small" />
-                    <span>{[option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')}</span>
-                  </Stack>
-                </li>
-              )}
-              renderInput={(params) => (
-                <FormTextField
-                  {...params}
-                  label={t('vehicleInformation.searchVehicle')}
-                  placeholder={customerId ? t('vehicleInformation.startTyping') : t('vehicleInformation.selectCustomerFirst')}
-                />
-              )}
-            />
-          ) : (
-            <SelectedEntityField
-              label={t('vehicleInformation.searchVehicle')}
-              displayText={[value.brandName, value.modelName, value.licensePlate].filter(Boolean).join(' ')}
-              leading={<BrandLogo name={value.brandName} size="small" />}
-              onChange={() => setIsSearching(true)}
-            />
-          )}
-        </Box>
+        {!hideSearch && (
+          <Box sx={fullRow}>
+            {showSearch ? (
+              <Autocomplete<Vehicle, false, false, false>
+                options={vehicles ?? []}
+                disabled={!customerId}
+                onChange={(_event, newValue) => handleSelectVehicle(newValue)}
+                getOptionLabel={(option) =>
+                  [option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')
+                }
+                isOptionEqualToValue={(option, val) => option.id === val.id}
+                fullWidth
+                sx={{ flex: 1, minWidth: 0 }}
+                renderOption={(props, option) => (
+                  <li {...props} key={option.id}>
+                    <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+                      <BrandLogo name={option.brandName} size="small" />
+                      <span>{[option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')}</span>
+                    </Stack>
+                  </li>
+                )}
+                renderInput={(params) => (
+                  <FormTextField
+                    {...params}
+                    label={t('vehicleInformation.searchVehicle')}
+                    placeholder={customerId ? t('vehicleInformation.startTyping') : t('vehicleInformation.selectCustomerFirst')}
+                  />
+                )}
+              />
+            ) : (
+              <SelectedEntityField
+                label={t('vehicleInformation.searchVehicle')}
+                displayText={[value.brandName, value.modelName, value.licensePlate].filter(Boolean).join(' ')}
+                leading={<BrandLogo name={value.brandName} size="small" />}
+                onChange={() => setIsSearching(true)}
+              />
+            )}
+          </Box>
+        )}
 
         <FormCreatableAutocomplete
           label={t('vehicleInformation.brand')}
@@ -213,18 +237,16 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.vin } }}
         />
 
-        <FormTextField
-          label={t('vehicleInformation.mileage')}
-          placeholder={t('vehicleInformation.mileagePlaceholder')}
-          value={value.mileage}
-          onChange={(event) => onChange({ ...value, mileage: event.target.value.replace(/[^0-9]/g, '') })}
-          slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.mileageDigits, inputMode: 'numeric' } }}
-          helperText={
-            visitMileage && value.knownMileage != null
-              ? t('vehicleInformation.lastKnownMileage', { value: value.knownMileage.toLocaleString(i18n.language) })
-              : undefined
-          }
-        />
+        {visitMileage && (
+          <FormTextField
+            label={t('vehicleInformation.mileage')}
+            placeholder={t('vehicleInformation.mileagePlaceholder')}
+            value={value.mileage}
+            onChange={(event) => onChange({ ...value, mileage: event.target.value.replace(/[^0-9]/g, '') })}
+            slotProps={{ htmlInput: { maxLength: FIELD_LIMITS.mileageDigits, inputMode: 'numeric' } }}
+            helperText={knownMileageHint}
+          />
+        )}
       </Box>
     </Stack>
   )

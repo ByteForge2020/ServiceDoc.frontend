@@ -58,7 +58,9 @@ export function WorkOrdersTable({ workOrders, onClearAll, stale, filtered }: Wor
             <TableCell>{t('workOrders.table.customer')}</TableCell>
             <TableCell>{t('workOrders.table.vehicle')}</TableCell>
             <TableCell sx={{ width: COLUMN_WIDTH.responsible }}>{t('workOrders.table.responsible')}</TableCell>
-            <TableCell>{t('workOrders.table.notes')}</TableCell>
+            <TableCell align="right" sx={{ width: COLUMN_WIDTH.amount }}>
+              {t('workOrders.table.cost')}
+            </TableCell>
             <TableCell sx={{ width: COLUMN_WIDTH.date }}>{t('workOrders.table.opened')}</TableCell>
             <TableCell sx={{ width: COLUMN_WIDTH.date }}>{t('workOrders.table.closed')}</TableCell>
           </TableRow>

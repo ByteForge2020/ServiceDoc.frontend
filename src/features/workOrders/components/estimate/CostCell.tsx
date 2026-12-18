@@ -53,7 +53,7 @@ export function CostCell({ row, onChange }: CostCellProps) {
       >
         {typeOptions.map((option) => (
           <Tooltip key={option.value} title={option.label}>
-            <ToggleButton value={option.value} aria-label={option.label} sx={{ flex: 1, height: 40, px: 0 }}>
+            <ToggleButton value={option.value} aria-label={option.label} sx={{ flex: 1, height: 38, px: 0 }}>
               {TYPE_ICON[option.value]}
             </ToggleButton>
           </Tooltip>

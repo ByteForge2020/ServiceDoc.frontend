@@ -122,7 +122,7 @@ export function WorkOrderFormLayout({
   const [tab, setTab] = useState(0)
   const [activityOpen, setActivityOpen] = useState(false)
   const [shareLinkOpen, setShareLinkOpen] = useState(false)
-  const selectLatestVehicle = useAutoSelectVehicle(onVehicleChange, true)
+  const selectLatestVehicle = useAutoSelectVehicle(onVehicleChange)
   useAppBarTitle(title)
 
   return (

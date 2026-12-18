@@ -82,6 +82,7 @@ export const elevation = {
 // slower; `prefers-reduced-motion` switches all of it off.
 export const motion = { fast: '120ms', base: '150ms' }
 
+
 // What a status looks like wherever it is named (the board's lane, the list's chip): a custom status is blue, "new" is
 // grey, "closed" is green. `fg` meets 4.5:1 on its own `bg`.
 export const phaseTone = {
@@ -89,6 +90,10 @@ export const phaseTone = {
   noPhase: { fg: slate[500], bg: slate[100], dot: slate[400] },
   closed: { fg: '#15803d', bg: alpha(status.success, 0.14), dot: status.success },
 }
+
+// A field in a toolbar is 40px, not the form fields' 38px: it stands in one row with the filter pills and the primary button, which are
+// 40px high. Spread into the `sx` of its `TextField`.
+export const toolbarFieldSx = { '& .MuiOutlinedInput-input': { paddingTop: '10px', paddingBottom: '10px' } } as const
 
 // A technician's initials: a solid tint (not a translucent one), so avatars that overlap in a group hide each other cleanly.
 export const technicianAvatar = { bg: '#e0e9fc', fg: blue[700] }
@@ -642,7 +647,8 @@ export const theme = createTheme({
           },
         },
         input: {
-          padding: '10px 14px',
+          // 38px high (a 20px line and 9px above and below): the one height of every field in a form. Toolbars are the exception, see `toolbarFieldSx`.
+          padding: '9px 14px',
           // A value that does not fit ends in "…" while the field is not focused (the browser shows the whole text when it is).
           textOverflow: 'ellipsis',
           '&::placeholder': {
@@ -652,12 +658,12 @@ export const theme = createTheme({
         },
       },
     },
-    // The date field of the pickers (`AppDatePicker`): the same box as `AppTimeField` beside it in the forms — 42px high,
+    // The date field of the pickers (`AppDatePicker`): the same box as `AppTimeField` beside it in the forms — 38px high,
     // a slate border, 8px corners, a blue ring when focused — instead of the picker's own 53px tall box with a dark border.
     MuiPickersOutlinedInput: {
       styleOverrides: {
         root: {
-          height: 42,
+          height: 38,
           borderRadius: 8,
           backgroundColor: '#ffffff',
           '& .MuiPickersOutlinedInput-notchedOutline': {
@@ -724,8 +730,8 @@ export const theme = createTheme({
           paddingTop: 0,
           paddingBottom: 0,
           '& .MuiAutocomplete-input': {
-            paddingTop: '10px',
-            paddingBottom: '10px',
+            paddingTop: '9px',
+            paddingBottom: '9px',
           },
         },
       },

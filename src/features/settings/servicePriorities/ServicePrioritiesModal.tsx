@@ -132,7 +132,7 @@ export function ServicePrioritiesModal({ priorities, isSaving, onClose, onSave }
 
       <DialogContent>
         <form onSubmit={handleSubmit}>
-          <Stack spacing={3} sx={{ pt: 1 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {t('servicePriorities.editHint')}
             </Typography>

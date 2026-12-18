@@ -106,7 +106,7 @@ export function SlotScheduleFields({
           required
         />
         {/* What the start and the duration make: the time the booking ends at, so it needs no counting in the head. */}
-        <Stack spacing={1}>
+        <Stack spacing={0.75}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Typography variant="subtitle2">
               {t('jobs.addJobModal.endsAt')}
@@ -115,7 +115,7 @@ export function SlotScheduleFields({
           </Box>
           {/* Indented like the digits of the time field above it (its border and padding), so the two times line up. */}
           <Typography
-            sx={{ height: 42, display: 'flex', alignItems: 'center', pl: '15px', fontVariantNumeric: 'tabular-nums' }}
+            sx={{ height: 38, display: 'flex', alignItems: 'center', pl: '15px', fontVariantNumeric: 'tabular-nums' }}
           >
             {endsAt}
           </Typography>

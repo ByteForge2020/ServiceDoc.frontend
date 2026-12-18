@@ -118,6 +118,7 @@
       "notes": "Notes",
       "opened": "Opened",
       "responsible": "Responsible",
+      "cost": "Cost",
       "closed": "Closed",
       "expandAria": "Show jobs",
       "collapseAria": "Hide jobs"
@@ -199,6 +200,7 @@
       "taxPercent": "Tax",
       "appointment": "Appointment",
       "status": "Customer decision",
+      "rejectionReason": "Rejection reason",
       "name": "Name",
       "type": "Cost type",
       "hours": "Hours",
@@ -319,7 +321,7 @@
     "vinPlaceholder": "Enter VIN",
     "mileage": "Mileage",
     "mileagePlaceholder": "Enter mileage",
-    "lastKnownMileage": "Last known mileage: {{value}} km",
+    "lastKnownMileage": "Last reading: {{value}} km, {{date}}",
     "createBrandError": "Failed to create brand.",
     "createModelError": "Failed to create model."
   },
@@ -409,6 +411,8 @@
     "rejectTitle": "Reject service",
     "rejectConfirm": "Reject the service “{{name}}”? It will be left out of the estimate but kept on the vehicle's card for future repairs. It stays in the rejected list and can be put back.",
     "rejectConfirmLabel": "Reject",
+    "rejectReason": "Rejection reason",
+    "rejectReasonPlaceholder": "For example, too expensive or the customer will do it later",
     "removeTooltip": "Remove",
     "restoreAria": "Put service back in the estimate",
     "restoreTooltip": "Put back in the estimate",
@@ -956,6 +960,42 @@
     "daysAgo": "{{count}} d ago",
     "inDays": "in {{count}} d",
     "overdueBy": "{{count}} d overdue"
+  },
+  "vehicleDetails": {
+    "title": "Vehicle detail",
+    "backToList": "Vehicles",
+    "owner": "Owner and contact",
+    "save": "Save",
+    "saveSuccess": "Vehicle updated.",
+    "unsaved": "You have unsaved changes",
+    "saveError": "Could not save the vehicle.",
+    "notFound": "This vehicle was not found.",
+    "noWorkOrders": "This vehicle has no work orders yet.",
+    "summary": {
+      "unknownVehicle": "Vehicle",
+      "vin": "VIN",
+      "mileage": "Mileage",
+      "km": "km",
+      "workOrders": "Work orders",
+      "rejectedServices": "Rejected services"
+    },
+    "rejectedServices": {
+      "title": "Rejected services",
+      "service": "Service",
+      "reason": "Rejection reason",
+      "empty": "This vehicle has no rejected services."
+    },
+    "tabs": {
+      "activities": "Activities",
+      "messages": "Messages",
+      "workOrders": "Work orders",
+      "activityLog": "Activity log"
+    },
+    "comingSoon": {
+      "activities": "Activities will appear here.",
+      "messages": "Messages will appear here.",
+      "activityLog": "The vehicle's activity log will appear here."
+    }
   },
   "serviceRules": {
     "tabLabel": "Service rules",

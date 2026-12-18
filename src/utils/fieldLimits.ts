@@ -10,6 +10,7 @@ export const FIELD_LIMITS = {
   licensePlate: 20,
   orderNotes: 4000,
   estimateItemName: 500,
+  rejectionReason: 500,
   sparePartName: 500,
   sparePartNumber: 100,
   shopName: 200,
@@ -24,6 +25,6 @@ export const FIELD_LIMITS = {
   password: 128,
   /** What is typed into a search box: more than any name or number it can match. */
   search: 100,
-  /** The vehicle's mileage in digits (the server takes up to 9 999 999). */
+  /** A visit's mileage reading in digits (the server takes up to 9 999 999). */
   mileageDigits: 7,
 } as const

@@ -51,7 +51,7 @@ export function ServiceBayFormModal({ open, title, initialName, isSaving, onClos
 
       <DialogContent>
         <form onSubmit={handleSubmit}>
-          <Stack spacing={3} sx={{ pt: 1 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <FormTextField
               label={t('serviceBays.nameLabel')}
               placeholder={t('serviceBays.namePlaceholder')}

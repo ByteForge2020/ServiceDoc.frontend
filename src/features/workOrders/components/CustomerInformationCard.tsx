@@ -30,9 +30,17 @@ interface CustomerInformationCardProps {
   onCustomerSelected?: (customerId: string) => void
   /** The surrounding section carries the heading, and the short fields sit two to a row (the appointment form). */
   compact?: boolean
+  /** The customer is fixed (the vehicle's page): no search of other customers above the fields. */
+  hideSearch?: boolean
 }
 
-export function CustomerInformationCard({ value, onChange, onCustomerSelected, compact }: CustomerInformationCardProps) {
+export function CustomerInformationCard({
+  value,
+  onChange,
+  onCustomerSelected,
+  compact,
+  hideSearch,
+}: CustomerInformationCardProps) {
   const { t } = useTranslation()
   const [searchInput, setSearchInput] = useState('')
   const [isSearching, setIsSearching] = useState(false)
@@ -67,56 +75,58 @@ export function CustomerInformationCard({ value, onChange, onCustomerSelected, c
       )}
 
       <Box sx={fieldsLayout(compact)}>
-        <Box sx={fullRow}>
-          {showSearch ? (
-            <Autocomplete<CustomerSearchResult, false, false, false>
-              options={results ?? []}
-              filterOptions={(options) => options}
-              loading={isFetching}
-              inputValue={searchInput}
-              onInputChange={(_event, newValue) => setSearchInput(newValue)}
-              onChange={(_event, newValue) => handleSelect(newValue)}
-              getOptionLabel={(option) => `${option.firstName} ${option.lastName}`}
-              isOptionEqualToValue={(option, val) =>
-                option.customerId === val.customerId && option.vehicleId === val.vehicleId
-              }
-              noOptionsText={
-                debouncedSearch.trim().length < 2
-                  ? t('customerInformation.keepTyping')
-                  : t('customerInformation.noCustomersFound')
-              }
-              fullWidth
-              sx={{ flex: 1, minWidth: 0 }}
-              renderOption={(props, option) => (
-                <li {...props} key={`${option.customerId}-${option.vehicleId ?? 'none'}`}>
-                  <Typography variant="body1">
-                    {highlightMatch(`${option.firstName} ${option.lastName}`, debouncedSearch)}
-                    {' / '}
-                    {highlightMatch(option.phone ?? '—', debouncedSearch)}
-                    {' / '}
-                    {highlightMatch(option.licensePlate ?? '—', debouncedSearch)}
-                    {' / '}
-                    {highlightMatch(option.vin ?? '—', debouncedSearch)}
-                  </Typography>
-                </li>
-              )}
-              renderInput={(params) => (
-                <FormTextField
-                  {...params}
-                  label={t('customerInformation.searchLabel')}
-                  placeholder={t('customerInformation.searchPlaceholder')}
-                  slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, maxLength: FIELD_LIMITS.search } }}
-                />
-              )}
-            />
-          ) : (
-            <SelectedEntityField
-              label={t('customerInformation.searchLabel')}
-              displayText={`${value.firstName} ${value.lastName}`.trim()}
-              onChange={() => setIsSearching(true)}
-            />
-          )}
-        </Box>
+        {!hideSearch && (
+          <Box sx={fullRow}>
+            {showSearch ? (
+              <Autocomplete<CustomerSearchResult, false, false, false>
+                options={results ?? []}
+                filterOptions={(options) => options}
+                loading={isFetching}
+                inputValue={searchInput}
+                onInputChange={(_event, newValue) => setSearchInput(newValue)}
+                onChange={(_event, newValue) => handleSelect(newValue)}
+                getOptionLabel={(option) => `${option.firstName} ${option.lastName}`}
+                isOptionEqualToValue={(option, val) =>
+                  option.customerId === val.customerId && option.vehicleId === val.vehicleId
+                }
+                noOptionsText={
+                  debouncedSearch.trim().length < 2
+                    ? t('customerInformation.keepTyping')
+                    : t('customerInformation.noCustomersFound')
+                }
+                fullWidth
+                sx={{ flex: 1, minWidth: 0 }}
+                renderOption={(props, option) => (
+                  <li {...props} key={`${option.customerId}-${option.vehicleId ?? 'none'}`}>
+                    <Typography variant="body1">
+                      {highlightMatch(`${option.firstName} ${option.lastName}`, debouncedSearch)}
+                      {' / '}
+                      {highlightMatch(option.phone ?? '—', debouncedSearch)}
+                      {' / '}
+                      {highlightMatch(option.licensePlate ?? '—', debouncedSearch)}
+                      {' / '}
+                      {highlightMatch(option.vin ?? '—', debouncedSearch)}
+                    </Typography>
+                  </li>
+                )}
+                renderInput={(params) => (
+                  <FormTextField
+                    {...params}
+                    label={t('customerInformation.searchLabel')}
+                    placeholder={t('customerInformation.searchPlaceholder')}
+                    slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, maxLength: FIELD_LIMITS.search } }}
+                  />
+                )}
+              />
+            ) : (
+              <SelectedEntityField
+                label={t('customerInformation.searchLabel')}
+                displayText={`${value.firstName} ${value.lastName}`.trim()}
+                onChange={() => setIsSearching(true)}
+              />
+            )}
+          </Box>
+        )}
 
         <FormTextField
           label={t('customerInformation.name')}

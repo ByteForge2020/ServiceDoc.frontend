@@ -22,6 +22,7 @@ import { WorkOrdersBoard } from './board/WorkOrdersBoard'
 import { FilterBar } from './components/FilterBar'
 import { NewWorkOrderDialog } from './components/NewWorkOrderDialog'
 import { ViewToggle } from './components/ViewToggle'
+import { toolbarFieldSx } from '../../theme'
 import { FIELD_LIMITS } from '../../utils/fieldLimits'
 import { WorkOrdersTable } from './components/WorkOrdersTable'
 import { useWorkOrdersBoardQuery, useWorkOrdersPageQuery } from './queries'
@@ -95,6 +96,7 @@ export function WorkOrdersPage() {
           sx={{
             flex: '0 1 420px',
             minWidth: 240,
+            ...toolbarFieldSx,
             // The same corners as the filter pills and the button it stands between (12px), not the 8px of a form input.
             '& .MuiOutlinedInput-root': { borderRadius: '12px' },
           }}

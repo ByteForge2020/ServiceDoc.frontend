@@ -51,7 +51,14 @@ export function AppLayout() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography variant="h4" component={isSectionRoot || pageTitle ? 'h1' : 'div'} noWrap sx={{ flexShrink: 0 }}>
+          {/* A page's own title can be long (a vehicle's name, plate and VIN): it gives way with an ellipsis rather than push sign-out off a phone. */}
+          <Typography
+            variant="h4"
+            component={isSectionRoot || pageTitle ? 'h1' : 'div'}
+            noWrap
+            title={pageTitle}
+            sx={{ flexShrink: pageTitle ? 1 : 0, minWidth: 0 }}
+          >
             {pageTitle ?? (section ? t(section.labelKey) : '')}
           </Typography>
           <Box ref={setStartSlot} sx={{ display: 'flex', alignItems: 'center', ml: 4 }} />

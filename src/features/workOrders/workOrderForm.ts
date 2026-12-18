@@ -39,8 +39,8 @@ export const EMPTY_VEHICLE: VehicleFormState = {
 }
 
 /**
- * The form's mileage field is the visit's own reading: it starts empty for a picked vehicle (its last known mileage is only a
- * hint), so an order never silently repeats the previous reading.
+ * The form's mileage field is the visit's own reading: it starts empty for a picked vehicle (its last known reading is only a
+ * hint), so an order never silently repeats the previous reading. A vehicle keeps no mileage of its own.
  */
 export function orderVehicleToFormState(vehicle: Vehicle | null, orderMileage: number | null): VehicleFormState {
   if (!vehicle) {
@@ -50,7 +50,8 @@ export function orderVehicleToFormState(vehicle: Vehicle | null, orderMileage: n
   return {
     ...vehicleToFormState(vehicle),
     mileage: orderMileage != null ? String(orderMileage) : '',
-    knownMileage: vehicle.mileage,
+    knownMileage: vehicle.lastMileage,
+    knownMileageAt: vehicle.lastMileageAt,
   }
 }
 
@@ -124,7 +125,7 @@ export function vehicleToFormState(vehicle: Vehicle | null): VehicleFormState {
     vin: vehicle.vin ?? '',
     licensePlate: vehicle.licensePlate ?? '',
     plateCountry: vehicle.licensePlateCountry ?? DEFAULT_PLATE_COUNTRY,
-    mileage: vehicle.mileage != null ? String(vehicle.mileage) : '',
+    mileage: '',
   }
 }
 
@@ -157,8 +158,7 @@ export function buildVehiclePayload(vehicle: VehicleFormState, plateMask: boolea
     !!vehicle.modelId ||
     vehicle.year != null ||
     !!vehicle.vin.trim() ||
-    !!vehicle.licensePlate.trim() ||
-    !!vehicle.mileage.trim()
+    !!vehicle.licensePlate.trim()
 
   if (!hasAnyField) {
     return null
@@ -172,14 +172,13 @@ export function buildVehiclePayload(vehicle: VehicleFormState, plateMask: boolea
     vin: vehicle.vin.trim() || null,
     licensePlate: vehicle.licensePlate.trim() || null,
     licensePlateCountry: plateMask && vehicle.licensePlate.trim() ? vehicle.plateCountry : null,
-    mileage: vehicle.mileage.trim() ? Number(vehicle.mileage) : null,
   }
 }
 
 export interface EstimateItemRow {
   key: string
   id: string | null
-  /** Whether the customer approved, rejected or has not yet decided on the item. A rejected item is counted nowhere (see `isCountedItem`). */
+  /** `Draft` is an item in the estimate, `Rejected` one taken out of it. A rejected item is counted nowhere (see `isCountedItem`). */
   status: EstimateStatus
   name: string
   type: EstimateType
@@ -197,6 +196,8 @@ export interface EstimateItemRow {
   total: string
   /** Employees doing this item: empty, or whole-percent shares adding up to 100 (see executorShares). */
   executors: ExecutorShare[]
+  /** Why the item was rejected (optional). Only meaningful while `status` is `Rejected`: the payload drops it otherwise. */
+  rejectionReason: string
 }
 
 // Type/Hours/PriceHr/Price of a master list item, copied into a new row. The row is not linked to the master
@@ -226,6 +227,7 @@ export function createEstimateItemRow(name = '', defaults?: EstimateItemDefaults
     discount: '',
     total: price,
     executors: [],
+    rejectionReason: '',
   }
 }
 
@@ -251,6 +253,7 @@ export function estimateItemsToFormState(items: EstimateItem[]): EstimateItemRow
         discount: item.discount != null ? String(item.discount) : '',
         total: item.total != null ? String(item.total) : '',
         executors: (item.executors ?? []).map(({ userId, percent }) => ({ userId, percent })),
+        rejectionReason: item.rejectionReason ?? '',
       }
     })
 }
@@ -399,6 +402,7 @@ export function buildEstimateItemsPayload(rows: EstimateItemRow[]): EstimateItem
     quantity: quantityValue(row),
     discount: toNullableNumber(row.discount),
     executors: row.executors.map(({ userId, percent }) => ({ userId, percent })),
+    rejectionReason: row.status === 'Rejected' ? row.rejectionReason.trim() || null : null,
   }))
 }
 

@@ -87,7 +87,7 @@ export function ServiceRuleFormModal({ title, rule, isSaving, onClose, onSave }:
 
       <DialogContent>
         <form onSubmit={handleSubmit}>
-          <Stack spacing={3} sx={{ pt: 1 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: '4fr 4fr 3fr', gap: 2 }}>
               <FormCreatableAutocomplete
                 label={t('serviceRules.brand')}

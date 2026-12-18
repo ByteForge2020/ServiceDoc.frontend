@@ -21,7 +21,6 @@ export interface VehiclePayload {
   vin: string | null
   licensePlate: string | null
   licensePlateCountry: PlateCountry | null
-  mileage: number | null
 }
 
 export type EstimateStatus = 'Draft' | 'Approved' | 'Rejected'
@@ -46,6 +45,8 @@ export interface EstimateItemPayload {
   discount: number | null
   /** Who does the item. Empty, or whole-percent shares that add up to 100. */
   executors: EstimateItemExecutor[]
+  /** Why the item was rejected; only sent (and returned) for a rejected item. */
+  rejectionReason: string | null
 }
 
 export interface EstimateItem extends EstimateItemPayload {
@@ -139,6 +140,7 @@ export interface WorkOrder {
   vehicle: Vehicle | null
   phaseId: string
   phaseName: string
+  phaseType: PhaseSystemType
   notes: string | null
   openedAt: string
   closedAt: string | null
@@ -163,6 +165,8 @@ export interface WorkOrder {
    * follows the shop's rate, a closed one keeps the rate it was closed with.
    */
   taxPercent: number | null
+  /** The estimate's total without tax: every item but the rejected ones (see `isCountedItem`). */
+  estimateTotal: number
   estimateItems: EstimateItem[]
   spareParts: SparePart[]
   jobs: JobSummary[]
@@ -200,6 +204,8 @@ export interface WorkOrderListFilters {
   openedFrom?: string
   openedTo?: string
   responsibleUserIds?: string[]
+  /** Only the orders of this vehicle (the list takes it; the board does not). */
+  vehicleId?: string
 }
 
 export interface WorkOrderSummary {

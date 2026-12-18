@@ -9,7 +9,7 @@ import { vehicleToFormState } from './vehicleFormState'
  * After a customer is picked from the search, fills in their latest added vehicle (the server lists them newest first).
  * A customer without vehicles leaves the vehicle fields as they are, so a new car can still be typed in.
  */
-export function useAutoSelectVehicle(onVehicleChange: (value: VehicleFormState) => void, visitMileage?: boolean) {
+export function useAutoSelectVehicle(onVehicleChange: (value: VehicleFormState) => void) {
   const queryClient = useQueryClient()
   const latestCustomerId = useRef<string | null>(null)
 
@@ -28,7 +28,7 @@ export function useAutoSelectVehicle(onVehicleChange: (value: VehicleFormState) 
         return
       }
 
-      onVehicleChange(vehicleToFormState(vehicles[0], visitMileage))
+      onVehicleChange(vehicleToFormState(vehicles[0]))
     } catch {
       // A convenience only: on failure the vehicle is simply picked by hand.
     }

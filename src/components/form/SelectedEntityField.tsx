@@ -17,7 +17,7 @@ export function SelectedEntityField({ label, displayText, leading, onChange }: S
   const { t } = useTranslation()
 
   return (
-    <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+    <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
       <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
         {label}
       </Typography>

@@ -112,7 +112,7 @@ export function TeamMemberFormLayout({
 
           {tab === 'general' && (
             <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-              <Stack spacing={3} sx={{ maxWidth: 480 }}>
+              <Stack spacing={2} sx={{ maxWidth: 480 }}>
                 <FormTextField
                   label={t('teamMemberForm.firstName')}
                   value={value.firstName}

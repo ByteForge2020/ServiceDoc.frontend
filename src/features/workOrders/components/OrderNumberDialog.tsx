@@ -61,7 +61,7 @@ export function OrderNumberDialog({
 
       <DialogContent>
         <form onSubmit={handleSubmit} noValidate>
-          <Stack spacing={3} sx={{ pt: 1 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <FormTextField
               label={t('orderNumberDialog.orderNumber')}
               placeholder={t('orderNumberDialog.orderNumberPlaceholder')}

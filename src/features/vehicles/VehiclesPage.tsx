@@ -3,6 +3,7 @@ import DirectionsCarOutlinedIcon from '@mui/icons-material/DirectionsCarOutlined
 import SearchIcon from '@mui/icons-material/Search'
 import Box from '@mui/material/Box'
 import InputAdornment from '@mui/material/InputAdornment'
+import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
@@ -16,9 +17,10 @@ import TableSortLabel from '@mui/material/TableSortLabel'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { fillViewport } from '../../components/layout/fillViewport'
 import { Pagination } from '../../components/Pagination'
-import { thinScrollbar } from '../../theme'
+import { thinScrollbar, toolbarFieldSx } from '../../theme'
 import { useDebouncedValue } from '../workOrders/components/useDebouncedValue'
 import { CustomerCell } from './components/CustomerCell'
 import { LastVisitCell } from './components/LastVisitCell'
@@ -38,6 +40,7 @@ const COLUMNS = 6
 
 export function VehiclesPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [requestedPage, setRequestedPage] = useState(1)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(NO_VEHICLE_FILTERS)
@@ -102,6 +105,7 @@ export function VehiclesPage() {
           sx={{
             flex: '0 1 420px',
             minWidth: 240,
+            ...toolbarFieldSx,
             // The same corners as the filter pills it stands beside (12px), not the 8px of a form input.
             '& .MuiOutlinedInput-root': { borderRadius: '12px' },
           }}
@@ -168,7 +172,7 @@ export function VehiclesPage() {
             )}
 
             {data?.items.map((vehicle) => (
-              <TableRow key={vehicle.id} hover>
+              <TableRow key={vehicle.id} hover onClick={() => navigate(`/vehicles/${vehicle.id}`)} sx={{ cursor: 'pointer' }}>
                 <TableCell
                   sx={(theme) => ({
                     // A stripe in the priority's colour down the row's left edge: urgency reads before any text does.
@@ -177,7 +181,17 @@ export function VehiclesPage() {
                       : 'none',
                   })}
                 >
-                  <VehicleCell vehicle={vehicle} />
+                  {/* The row opens the vehicle for a mouse; the name is the same way in for a keyboard and for "open in a new tab". */}
+                  <Link
+                    component={RouterLink}
+                    to={`/vehicles/${vehicle.id}`}
+                    underline="none"
+                    color="inherit"
+                    onClick={(event) => event.stopPropagation()}
+                    sx={{ display: 'block' }}
+                  >
+                    <VehicleCell vehicle={vehicle} />
+                  </Link>
                 </TableCell>
                 <TableCell>
                   <PlateCell vehicle={vehicle} />

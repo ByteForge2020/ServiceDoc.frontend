@@ -4,11 +4,11 @@ import Box from '@mui/material/Box'
 import { alpha } from '@mui/material/styles'
 import { brandLogoUrl } from '../utils/brandLogo'
 
-type BrandLogoSize = 'small' | 'compact' | 'medium'
+type BrandLogoSize = 'small' | 'compact' | 'medium' | 'large'
 
 // Side of the square tile in theme spacing units. `compact` (28 px) is off the spacing scale on purpose: a trial for the
 // work orders table, where 24 px looks small beside two lines of text and 32 px looks heavy.
-const TILE: Record<BrandLogoSize, number> = { small: 3, compact: 3.5, medium: 4 }
+const TILE: Record<BrandLogoSize, number> = { small: 3, compact: 3.5, medium: 4, large: 6 }
 
 interface BrandLogoProps {
   name: string | null | undefined

@@ -78,7 +78,7 @@ export function OrderInformationCard({
   }
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2}>
       {!compact && (
         <Typography variant="h4" component="h2">
           {t('orderInformation.title')}
@@ -117,7 +117,7 @@ export function OrderInformationCard({
         />
       </Box>
 
-      <Stack role="group" aria-labelledby={promisedLabelId} spacing={1}>
+      <Stack role="group" aria-labelledby={promisedLabelId} spacing={0.75}>
         <Typography id={promisedLabelId} variant="subtitle2" component="span" sx={{ color: 'text.primary' }}>
           {t('orderInformation.promisedAt')}
         </Typography>

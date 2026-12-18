@@ -290,7 +290,7 @@ export function SlotFormModal({
       </DialogTitle>
 
       <DialogContent>
-        <Stack spacing={3} sx={{ pt: 1 }}>
+        <Stack spacing={2} sx={{ pt: 1 }}>
           <Stack spacing={1}>
             <ParentPicker
               selectedParent={parent}
@@ -352,7 +352,7 @@ export function SlotFormModal({
             </Box>
           </Box>
 
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <SlotScheduleFields
               startDate={startDate}
               startMinutes={startMinutes}

@@ -40,7 +40,7 @@ export function FormMultiSelect<T extends string | number>({
   }
 
   return (
-    <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+    <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
       <Typography variant="subtitle2" component="label" htmlFor={selectId} sx={{ color: 'text.primary' }}>
         {label}
       </Typography>

@@ -36,6 +36,7 @@ import { CostCell } from './CostCell'
 import { DiscountField } from './DiscountField'
 import { EstimateSummary } from './EstimateSummary'
 import { ExecutorsCell } from './ExecutorsCell'
+import { RejectServiceDialog } from './RejectServiceDialog'
 import { SearchInputDropdown } from './SearchInputDropdown'
 
 interface EstimateTabProps {
@@ -78,12 +79,16 @@ const QUIET_INPUTS_SX = {
 } as const
 const TABLE_MIN_WIDTH =Object.values(COLUMN_WIDTH).reduce((sum, width) => sum + width, 0)
 
+// Putting an item back forgets why it was rejected.
+const RESTORED: Partial<EstimateItemRow> = { status: 'Draft', rejectionReason: '' }
+
 export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: EstimateTabProps) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const toasters = useToasters()
   // Rejected rows are hidden by default (they take part in nothing); the switch brings them back, struck through.
   const [showRejected, setShowRejected] = useState(false)
+  const [rejecting, setRejecting] = useState<{ key: string; name: string } | null>(null)
   const rejectedCount = items.filter((item) => !isCountedItem(item)).length
   // With nothing rejected there is nothing to show, whatever the switch was left at.
   const visibleItems = showRejected ? items : items.filter(isCountedItem)
@@ -100,16 +105,20 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
     })
   }
 
-  function confirmReject(name: string): Promise<boolean> {
-    return confirm({
-      title: t('estimate.rejectTitle'),
-      message: t('estimate.rejectConfirm', { name: name.trim() || t('estimate.unnamedItem') }),
-      confirmLabel: t('estimate.rejectConfirmLabel'),
-    })
-  }
-
   function updateItem(key: string, patch: Partial<EstimateItemRow>) {
     onItemsChange(items.map((item) => (item.key === key ? { ...item, ...patch } : item)))
+  }
+
+  function rejectItem(key: string, reason: string) {
+    setRejecting(null)
+    updateItem(key, { status: 'Rejected', rejectionReason: reason })
+    // The row leaves the list at once: say where it went, and let the click be taken back.
+    if (!showRejected) {
+      toasters.info(t('estimate.rejectedHidden'), {
+        label: t('estimate.undo'),
+        onClick: () => updateItem(key, RESTORED),
+      })
+    }
   }
 
   return (
@@ -158,20 +167,8 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
                       row={item}
                       discountType={discountType}
                       taxPercent={taxPercent}
-                      onReject={async () => {
-                        if (!(await confirmReject(item.name))) {
-                          return
-                        }
-                        updateItem(item.key, { status: 'Rejected' })
-                        // The row leaves the list at once: say where it went, and let the click be taken back.
-                        if (!showRejected) {
-                          toasters.info(t('estimate.rejectedHidden'), {
-                            label: t('estimate.undo'),
-                            onClick: () => updateItem(item.key, { status: 'Draft' }),
-                          })
-                        }
-                      }}
-                      onRestore={() => updateItem(item.key, { status: 'Draft' })}
+                      onReject={() => setRejecting({ key: item.key, name: item.name })}
+                      onRestore={() => updateItem(item.key, RESTORED)}
                       onChange={(patch) => updateItem(item.key, patch)}
                       onRemove={async () => {
                         if (await confirmRemove(item.name)) {
@@ -197,6 +194,14 @@ export function EstimateTab({ items, onItemsChange, discountType, taxPercent }: 
         </Box>
         {items.length > 0 && <EstimateSummary items={items} taxPercent={taxPercent} />}
       </Stack>
+
+      {rejecting && (
+        <RejectServiceDialog
+          name={rejecting.name}
+          onConfirm={(reason) => rejectItem(rejecting.key, reason)}
+          onClose={() => setRejecting(null)}
+        />
+      )}
     </Stack>
   )
 }
@@ -285,7 +290,7 @@ function EstimateItemRowView({
             alignItems: 'flex-end',
             justifyContent: 'center',
             // Exactly as tall as the row's inputs: the amount and its tax line (36px) fit inside, so a tax never stretches the row.
-            height: 40,
+            height: 38,
             fontVariantNumeric: 'tabular-nums',
             whiteSpace: 'nowrap',
           }}

@@ -1,5 +1,13 @@
 import { apiClient } from './apiClient'
-import type { Vehicle, VehicleFilterOptions, VehiclePage, VehicleSearchParams } from '../features/vehicles/types'
+import type {
+  RejectedServicePage,
+  UpdateVehicleRequest,
+  Vehicle,
+  VehicleDetails,
+  VehicleFilterOptions,
+  VehiclePage,
+  VehicleSearchParams,
+} from '../features/vehicles/types'
 
 const BASE_PATH = '/api/v1/general/vehicles'
 
@@ -16,6 +24,20 @@ export const vehiclesApi = {
         paramsSerializer: { indexes: null },
       })
       .then((res) => res.data)
+  },
+
+  getById(id: string) {
+    return apiClient.get<VehicleDetails>(`${BASE_PATH}/${id}`).then((res) => res.data)
+  },
+
+  getRejectedServices(id: string, page: number, pageSize: number) {
+    return apiClient
+      .get<RejectedServicePage>(`${BASE_PATH}/${id}/rejected-services`, { params: { page, pageSize } })
+      .then((res) => res.data)
+  },
+
+  update(id: string, request: UpdateVehicleRequest) {
+    return apiClient.put<VehicleDetails>(`${BASE_PATH}/${id}`, request).then((res) => res.data)
   },
 
   getFilterOptions() {

@@ -121,7 +121,7 @@ export function LocationTab() {
               {t('locationInfo.detailsTitle')}
             </Typography>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 3 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, rowGap: 2, columnGap: 3 }}>
               <Box sx={{ gridColumn: { md: '1 / -1' }, display: 'flex' }}>
                 <FormTextField
                   label={t('locationInfo.address')}

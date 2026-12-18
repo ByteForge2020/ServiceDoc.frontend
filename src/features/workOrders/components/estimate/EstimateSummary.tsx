@@ -17,7 +17,7 @@ function sumRows(rows: EstimateItemRow[], amountOf: (total: string) => string): 
   return cents / 100
 }
 
-/** The bottom line of the estimate: approved and undecided rows count, rejected ones never do (shown or hidden). */
+/** The bottom line of the estimate: every row counts but the rejected ones, shown or hidden. */
 export function EstimateSummary({ items: allItems, taxPercent }: EstimateSummaryProps) {
   const items = allItems.filter(isCountedItem)
   const { t, i18n } = useTranslation()

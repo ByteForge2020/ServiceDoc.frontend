@@ -28,6 +28,7 @@ import { initials } from '../board/cardFormat'
 import { ROW_HEIGHT } from '../tableLayout'
 import { useScrollParentWidth } from '../useScrollParentWidth'
 import type { JobSummary, ServiceBayBookingSummary, WorkOrder } from '../types'
+import { OrderCost } from './OrderCost'
 import { WorkOrderSchedule } from './WorkOrderSchedule'
 
 interface WorkOrderRowProps {
@@ -194,17 +195,8 @@ export function WorkOrderRow({ workOrder, responsibleName }: WorkOrderRowProps) 
             <Empty />
           )}
         </TableCell>
-        <TableCell>
-          {/* Most orders have no notes, so an empty cell stays empty: a dash in every row would be the loudest thing in the column. */}
-          {workOrder.notes && (
-            <Typography
-              variant="body1"
-              title={workOrder.notes}
-              sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
-            >
-              {workOrder.notes}
-            </Typography>
-          )}
+        <TableCell align="right">
+          <OrderCost value={workOrder.estimateTotal} />
         </TableCell>
         <TableCell sx={{ py: 1 }}>
           <DateCell value={workOrder.openedAt} zone={zone} />

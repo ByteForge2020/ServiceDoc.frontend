@@ -58,7 +58,7 @@ export function ExecutorsCell({ executors, onChange }: ExecutorsCellProps) {
   const names = executors.map((executor) => memberName(membersById.get(executor.userId), unknown))
 
   return (
-    <Box ref={setCell} sx={{ display: 'flex', alignItems: 'center', minHeight: 40 }}>
+    <Box ref={setCell} sx={{ display: 'flex', alignItems: 'center', minHeight: 38 }}>
       {executors.length === 0 ? (
         <Button
           size="small"
@@ -76,7 +76,7 @@ export function ExecutorsCell({ executors, onChange }: ExecutorsCellProps) {
             aria-label={t('estimate.executors.manage', { names: names.join(', ') })}
             sx={{
               width: '100%',
-              height: 40,
+              height: 38,
               px: 1,
               gap: 1,
               justifyContent: 'flex-start',

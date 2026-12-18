@@ -61,7 +61,7 @@ export function LoginPage() {
     >
       <Container maxWidth="xs">
         <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
-          <Stack spacing={3} component="form" onSubmit={handleSubmit}>
+          <Stack spacing={2} component="form" onSubmit={handleSubmit}>
             <Typography variant="h3" component="h1" sx={{ textAlign: 'center' }}>
               {t('common.appName')}
             </Typography>

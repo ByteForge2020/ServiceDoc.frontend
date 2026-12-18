@@ -8,6 +8,7 @@ import { EditTeamMemberPage } from '../features/settings/teamMembers/EditTeamMem
 import { CreateWorkOrderPage } from '../features/workOrders/CreateWorkOrderPage'
 import { EditWorkOrderPage } from '../features/workOrders/EditWorkOrderPage'
 import { WorkOrdersPage } from '../features/workOrders/WorkOrdersPage'
+import { VehicleDetailsPage } from '../features/vehicles/VehicleDetailsPage'
 import { VehiclesPage } from '../features/vehicles/VehiclesPage'
 import { JobsPage } from '../features/jobs/JobsPage'
 import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
@@ -32,6 +33,7 @@ export function AppRouter() {
           <Route path="/appointments/new" element={<CreateAppointmentPage />} />
           <Route path="/appointments/:id" element={<EditAppointmentPage />} />
           <Route path="/vehicles" element={<VehiclesPage />} />
+          <Route path="/vehicles/:id" element={<VehicleDetailsPage />} />
           <Route path="/directories" element={<DirectoriesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/directories/team-members/new" element={<CreateTeamMemberPage />} />

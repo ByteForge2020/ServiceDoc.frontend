@@ -88,7 +88,8 @@ export function PlateField({ label, placeholder, value, country, onChange, onCou
         })}
         sx={{ flex: '0 0 auto', width: (theme) => theme.spacing(10) }}
         selectSx={{
-          height: (theme) => theme.spacing(5),
+          // As high as the plate's own field beside it (38px, the height of a form field).
+          height: (theme) => theme.spacing(4.75),
           '&& .MuiSelect-select': {
             display: 'flex',
             alignItems: 'center',

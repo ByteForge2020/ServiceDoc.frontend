@@ -1,4 +1,7 @@
+import type { PhaseSystemType } from '../../api/phasesApi'
 import type { PlateCountry } from '../../utils/plateMask'
+import type { Customer } from '../customers/types'
+import type { CustomerPayload, VehiclePayload } from '../workOrders/types'
 
 export interface Vehicle {
   id: string
@@ -12,7 +15,44 @@ export interface Vehicle {
   licensePlate: string | null
   /** The format the plate was typed in; null for a plate saved before the country was kept. */
   licensePlateCountry: PlateCountry | null
-  mileage: number | null
+  /**
+   * The reading of the vehicle's newest order that has one, and that order's date. A vehicle has no mileage of its own:
+   * every reading belongs to a visit. Filled by the vehicle's own endpoints; null inside an order or an appointment.
+   */
+  lastMileage: number | null
+  lastMileageAt: string | null
+}
+
+/** A vehicle with its owner (null for a vehicle saved without one): what the vehicle's own page edits. */
+export interface VehicleDetails {
+  vehicle: Vehicle
+  customer: Customer | null
+}
+
+/** The vehicle's id is the address's; `customer` edits its current owner, or makes one for a vehicle that has none. */
+/** A service the customer rejected on one of the vehicle's orders. */
+export interface RejectedService {
+  id: string
+  workOrderId: string
+  orderNumber: string
+  phaseName: string
+  phaseType: PhaseSystemType
+  serviceName: string
+  rejectionReason: string | null
+  openedAt: string
+  closedAt: string | null
+}
+
+export interface RejectedServicePage {
+  items: RejectedService[]
+  totalCount: number
+  page: number
+  pageSize: number
+}
+
+export interface UpdateVehicleRequest {
+  vehicle: VehiclePayload
+  customer: CustomerPayload | null
 }
 
 export type NextServiceBasis = 'Months' | 'Mileage'

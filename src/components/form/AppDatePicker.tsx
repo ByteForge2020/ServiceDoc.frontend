@@ -32,7 +32,7 @@ export function AppDatePicker({
   const inputId = id ?? generatedId
 
   return (
-    <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+    <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
       {label && (
         <Typography variant="subtitle2" component="label" htmlFor={inputId} sx={{ color: 'text.primary' }}>
           {label}

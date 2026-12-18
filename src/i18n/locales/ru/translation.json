@@ -118,6 +118,7 @@
       "notes": "Примечания",
       "opened": "Создан",
       "responsible": "Ответственный",
+      "cost": "Стоимость",
       "closed": "Закрыт",
       "expandAria": "Показать работы",
       "collapseAria": "Скрыть работы"
@@ -199,6 +200,7 @@
       "taxPercent": "НДС",
       "appointment": "Запись",
       "status": "Решение клиента",
+      "rejectionReason": "Причина отклонения",
       "name": "Наименование",
       "type": "Тип стоимости",
       "hours": "Часы",
@@ -321,7 +323,7 @@
     "vinPlaceholder": "Введите VIN",
     "mileage": "Пробег",
     "mileagePlaceholder": "Введите пробег",
-    "lastKnownMileage": "Последний известный пробег: {{value}} км",
+    "lastKnownMileage": "Последний пробег: {{value}} км, {{date}}",
     "createBrandError": "Не удалось создать марку.",
     "createModelError": "Не удалось создать модель."
   },
@@ -411,6 +413,8 @@
     "rejectTitle": "Отклонение услуги",
     "rejectConfirm": "Отклонить услугу «{{name}}»? Она не попадёт в расчёт, но сохранится в карточке автомобиля для будущих ремонтов. Услуга останется в списке отклонённых, и её можно вернуть в расчёт.",
     "rejectConfirmLabel": "Отклонить",
+    "rejectReason": "Причина отклонения",
+    "rejectReasonPlaceholder": "Например, дорого или клиент решил отложить",
     "removeTooltip": "Удалить",
     "restoreAria": "Вернуть услугу в расчёт",
     "restoreTooltip": "Вернуть в расчёт",
@@ -960,6 +964,42 @@
     "daysAgo": "{{count}} дн. назад",
     "inDays": "через {{count}} дн.",
     "overdueBy": "просрочено на {{count}} дн."
+  },
+  "vehicleDetails": {
+    "title": "Детали автомобиля",
+    "backToList": "Автомобили",
+    "owner": "Владелец и контакт",
+    "save": "Сохранить",
+    "saveSuccess": "Автомобиль обновлён.",
+    "unsaved": "Есть несохранённые изменения",
+    "saveError": "Не удалось сохранить автомобиль.",
+    "notFound": "Автомобиль не найден.",
+    "noWorkOrders": "У этого автомобиля пока нет заказ-нарядов.",
+    "summary": {
+      "unknownVehicle": "Автомобиль",
+      "vin": "VIN",
+      "mileage": "Пробег",
+      "km": "км",
+      "workOrders": "Заказ-нарядов",
+      "rejectedServices": "Отклонено услуг"
+    },
+    "rejectedServices": {
+      "title": "Отклонённые услуги",
+      "service": "Услуга",
+      "reason": "Причина отклонения",
+      "empty": "У этого автомобиля нет отклонённых услуг."
+    },
+    "tabs": {
+      "activities": "Активности",
+      "messages": "Сообщения",
+      "workOrders": "Заказ-наряды",
+      "activityLog": "Журнал активностей"
+    },
+    "comingSoon": {
+      "activities": "Здесь появятся активности.",
+      "messages": "Здесь появятся сообщения.",
+      "activityLog": "Здесь появится журнал активностей автомобиля."
+    }
   },
   "serviceRules": {
     "tabLabel": "Правила ТО",

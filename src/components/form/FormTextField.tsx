@@ -13,7 +13,7 @@ export function FormTextField({ label, required, id, ...props }: FormTextFieldPr
   const inputId = id ?? generatedId
 
   return (
-    <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+    <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
       <Typography variant="subtitle2" component="label" htmlFor={inputId} sx={{ color: 'text.primary' }}>
         {label}
         {required && (
