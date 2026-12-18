@@ -63,10 +63,10 @@ export function OrderInformationCard({
   const { data: members = [] } = useTeamMembersQuery()
   const promisedLabelId = useId()
 
-  const responsibleOptions: FormSelectOption<string>[] = [
-    { value: '', label: t('orderInformation.noResponsible') },
-    ...members.map((member) => ({ value: member.id, label: technicianDisplayName(member) })),
-  ]
+  const responsibleOptions: FormSelectOption<string>[] = members.map((member) => ({
+    value: member.id,
+    label: technicianDisplayName(member),
+  }))
   const promisedIncomplete = isPromisedIncomplete(promised)
 
   const noPhaseId = phases.find((phase) => phase.systemType === 'NoPhase')?.id ?? ''
@@ -109,9 +109,11 @@ export function OrderInformationCard({
 
         <FormSelect
           label={t('orderInformation.responsible')}
+          placeholder={t('orderInformation.noResponsible')}
           value={responsibleUserId}
           onChange={onResponsibleChange}
           options={responsibleOptions}
+          clearable
         />
       </Box>
 

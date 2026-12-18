@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import IconButton from '@mui/material/IconButton'
@@ -27,24 +26,9 @@ import { slotErrorMessage } from '../../jobs/slotErrorMessage'
 import { useDeleteServiceBayBookingMutation } from '../../serviceBayBookings/queries'
 import { initials } from '../board/cardFormat'
 import { ROW_HEIGHT } from '../tableLayout'
+import { useScrollParentWidth } from '../useScrollParentWidth'
 import type { JobSummary, ServiceBayBookingSummary, WorkOrder } from '../types'
-import { WorkOrderBookingTile } from './WorkOrderBookingTile'
-import { WorkOrderJobTile } from './WorkOrderJobTile'
-
-// The "add" links above the tiles: plain text, no background or border.
-const linkButtonSx = {
-  alignSelf: 'flex-start',
-  p: 0,
-  minWidth: 0,
-  fontWeight: 600,
-  '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
-} as const
-
-const tileGridSx = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-  gap: 1.5,
-} as const
+import { WorkOrderSchedule } from './WorkOrderSchedule'
 
 interface WorkOrderRowProps {
   workOrder: WorkOrder
@@ -88,6 +72,8 @@ export function WorkOrderRow({ workOrder, responsibleName }: WorkOrderRowProps) 
   const deleteJobMutation = useDeleteJobMutation()
   const deleteBookingMutation = useDeleteServiceBayBookingMutation()
   const [open, setOpen] = useState(false)
+  const [scheduleBox, setScheduleBox] = useState<HTMLElement | null>(null)
+  const visibleWidth = useScrollParentWidth(scheduleBox)
   const [calendarTarget, setCalendarTarget] = useState<JobsCalendarDialogTarget | null>(null)
 
   const order = { id: workOrder.id, orderNumber: workOrder.orderNumber }
@@ -233,66 +219,35 @@ export function WorkOrderRow({ workOrder, responsibleName }: WorkOrderRowProps) 
       <TableRow>
         <TableCell sx={{ py: 0, borderBottom: open ? undefined : 'none' }} colSpan={9}>
           <Collapse in={open} timeout="auto" unmountOnExit>
-            <Box sx={{ my: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {/* A closed order takes no new jobs or bookings, and the existing ones can't be changed either. */}
-              {!workOrder.isClosed && (
-                <>
-                  <Button
-                    variant="text"
-                    disableRipple
-                    onClick={() => setCalendarTarget({ kind: 'addJob', order })}
-                    sx={linkButtonSx}
-                  >
-                    {t('workOrders.jobsTable.addJob')}
-                  </Button>
-                  <Button
-                    variant="text"
-                    disableRipple
-                    onClick={() => setCalendarTarget({ kind: 'addBooking', order })}
-                    sx={linkButtonSx}
-                  >
-                    {t('workOrders.jobsTable.bookServiceBay')}
-                  </Button>
-                </>
-              )}
+            <Box
+              ref={setScheduleBox}
+              sx={(theme) => {
+                const room = `(${visibleWidth}px - ${theme.spacing(4)})`
 
-              {workOrder.isClosed && workOrder.jobs.length === 0 && workOrder.serviceBayBookings.length === 0 && (
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {t('workOrders.jobsTable.nothingScheduled')}
-                </Typography>
-              )}
-
-              {workOrder.jobs.length > 0 && (
-                <Box sx={tileGridSx}>
-                  {workOrder.jobs.map((job) => (
-                    <WorkOrderJobTile
-                      key={job.id}
-                      job={job}
-                      readOnly={workOrder.isClosed}
-                      onEdit={(item) =>
-                        setCalendarTarget({ kind: 'editJob', jobId: item.id, scheduledTime: item.scheduledTime })
-                      }
-                      onDelete={handleDeleteJob}
-                    />
-                  ))}
-                </Box>
-              )}
-
-              {workOrder.serviceBayBookings.length > 0 && (
-                <Box sx={tileGridSx}>
-                  {workOrder.serviceBayBookings.map((booking) => (
-                    <WorkOrderBookingTile
-                      key={booking.id}
-                      booking={booking}
-                      readOnly={workOrder.isClosed}
-                      onEdit={(item) =>
-                        setCalendarTarget({ kind: 'editBooking', bookingId: item.id, scheduledTime: item.scheduledTime })
-                      }
-                      onDelete={handleDeleteBooking}
-                    />
-                  ))}
-                </Box>
-              )}
+                return {
+                  my: 1.5,
+                  position: 'sticky',
+                  left: theme.spacing(2),
+                  // 70% of what is visible, but never narrower than the columns need (or than the window leaves).
+                  width: visibleWidth === null ? undefined : `calc(${room} * 0.7)`,
+                  minWidth: visibleWidth === null ? undefined : `min(640px, ${room})`,
+                }
+              }}
+            >
+              <WorkOrderSchedule
+                title={t('workOrders.schedule.title')}
+                jobs={workOrder.jobs}
+                bookings={workOrder.serviceBayBookings}
+                readOnly={workOrder.isClosed}
+                onAddJob={() => setCalendarTarget({ kind: 'addJob', order })}
+                onAddBooking={() => setCalendarTarget({ kind: 'addBooking', order })}
+                onEditJob={(job) => setCalendarTarget({ kind: 'editJob', jobId: job.id, scheduledTime: job.scheduledTime })}
+                onEditBooking={(booking) =>
+                  setCalendarTarget({ kind: 'editBooking', bookingId: booking.id, scheduledTime: booking.scheduledTime })
+                }
+                onDeleteJob={handleDeleteJob}
+                onDeleteBooking={handleDeleteBooking}
+              />
             </Box>
           </Collapse>
 

@@ -44,7 +44,7 @@ export function entrySecondaryColor(theme: Theme): string {
   return alpha(theme.palette.text.primary, 0.72)
 }
 
-/** The shading of the time the shop is closed, shared by the occupancy calendar and the appointments grid: a faint slate tint that stays quiet next to the white working hours. */
+/** The shading of the time the shop is closed, shared by the occupancy calendar and the appointments grid: a slate tint deep enough to read against both the white working hours and the page behind the grid (a fainter one merged into the page), still too light to compete with the entries on it. */
 export function closedTimeColor(theme: Theme): string {
-  return alpha(theme.palette.text.secondary, 0.06)
+  return alpha(theme.palette.text.secondary, 0.07)
 }

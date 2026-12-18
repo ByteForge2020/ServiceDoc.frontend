@@ -9,6 +9,7 @@
     "back": "Back",
     "signOut": "Sign out",
     "openMenu": "Open menu",
+    "clearSelection": "Clear selection",
     "createOption": "Create \"{{name}}\"",
     "noOptions": "Nothing found",
     "areYouSure": "Are you sure?",
@@ -120,6 +121,17 @@
       "closed": "Closed",
       "expandAria": "Show jobs",
       "collapseAria": "Hide jobs"
+    },
+    "schedule": {
+      "title": "Occupancy calendar",
+      "empty": "Nothing scheduled yet",
+      "job": "Job",
+      "booking": "Bay",
+      "yesterday": "Yesterday",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "past": "Past",
+      "now": "In progress"
     },
     "jobsTable": {
       "addJob": "Add job for an employee",
@@ -548,13 +560,12 @@
     "linked": {
       "bayLabel": "Service bay",
       "bayPlaceholder": "Don't book a bay",
-      "none": "Don't book a bay",
       "bayOvertimeHint": "The job is overtime, so the bay will be held straight through too, without stopping when the shop closes.",
       "bayRemoved": "The bay booking will be deleted.",
       "techniciansLabel": "Employees",
       "techniciansPlaceholder": "Don't assign employees",
-      "techniciansHint": "Each employee gets a job for the same time.",
-      "techniciansRemoved": "The jobs of the removed employees will be deleted."
+      "techniciansHint": "Each employee gets the same job.",
+      "techniciansRemoved": "Removed employees’ jobs will be deleted."
     }
   },
   "slotErrors": {
@@ -719,7 +730,7 @@
       "serviceBayPlaceholder": "Select a service bay"
     },
     "tabs": {
-      "technicians": "Jobs",
+      "technicians": "Employees",
       "serviceBays": "Service bays"
     },
     "noTechnicians": "No employees found.",
@@ -849,9 +860,7 @@
       "createOrderError": "Failed to create the work order.",
       "createOrderConflict": "A work order with this number already exists.",
       "plannedWork": {
-        "title": "Planned work",
-        "addJob": "Add job",
-        "bookServiceBay": "Book service bay",
+        "title": "Occupancy calendar",
         "empty": "Nothing planned yet. Jobs and bays booked here become the work order’s jobs and bookings when the work order is created from the appointment."
       }
     }

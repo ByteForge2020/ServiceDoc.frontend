@@ -112,12 +112,11 @@ export function ServiceRuleFormModal({ title, rule, isSaving, onClose, onSave }:
               />
               <FormSelect<string>
                 label={t('serviceRules.year')}
-                value={year}
+                placeholder={t('serviceRules.anyYear')}
+                value={year === ANY ? '' : year}
                 onChange={(value) => setYear(value === '' ? ANY : String(value))}
-                options={[
-                  { value: ANY, label: t('serviceRules.anyYear') },
-                  ...YEARS.map((option) => ({ value: String(option), label: String(option) })),
-                ]}
+                options={YEARS.map((option) => ({ value: String(option), label: String(option) }))}
+                clearable
               />
             </Box>
 

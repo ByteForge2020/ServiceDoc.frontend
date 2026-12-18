@@ -267,6 +267,11 @@ export function SlotFormModal({
       : t('jobs.addJobModal.addDescriptionPlaceholder')
 
   const linkedKind = linked.multiple ? 'technicians' : 'bay'
+  const linkedNote = hasRemovedLinked
+    ? { text: t(`slotForm.linked.${linkedKind}Removed`), color: 'warning.dark' }
+    : linked.multiple && linkedIds.length > 0
+      ? { text: t('slotForm.linked.techniciansHint'), color: 'text.secondary' }
+      : null
 
   return (
     <Dialog
@@ -301,47 +306,51 @@ export function SlotFormModal({
             )}
           </Stack>
 
-          <FormSelect
-            label={resource.label}
-            placeholder={resource.placeholder}
-            // The options may still be loading; the chosen id is kept meanwhile.
-            value={resource.options.some((option) => option.value === resourceId) ? resourceId : ''}
-            onChange={setResourceId}
-            options={resource.options}
-            required
-          />
-
-          <Stack spacing={1}>
-            {linked.multiple ? (
-              <FormMultiSelect
-                label={linked.label}
-                placeholder={linked.placeholder}
-                values={linkedIds}
-                onChange={setLinkedIds}
-                options={linked.options}
-              />
-            ) : (
-              <FormSelect
-                label={linked.label}
-                placeholder={linked.placeholder}
-                // The options may still be loading; the chosen id is kept meanwhile.
-                value={linked.options.some((option) => option.value === linkedIds[0]) ? linkedIds[0] : ''}
-                onChange={(value) => setLinkedIds(value === '' ? [] : [value])}
-                // The empty choice takes the bay off again.
-                options={[{ value: '', label: t('slotForm.linked.none') }, ...linked.options]}
-              />
-            )}
-            {linked.multiple && linkedIds.length > 0 && (
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                {t('slotForm.linked.techniciansHint')}
-              </Typography>
-            )}
-            {hasRemovedLinked && (
-              <Typography variant="caption" sx={{ color: 'warning.dark' }}>
-                {t(`slotForm.linked.${linkedKind}Removed`)}
-              </Typography>
-            )}
-          </Stack>
+          {/* The resource and what is linked to it share a row, as the date and the time below do. */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
+            <FormSelect
+              label={resource.label}
+              placeholder={resource.placeholder}
+              // The options may still be loading; the chosen id is kept meanwhile.
+              value={resource.options.some((option) => option.value === resourceId) ? resourceId : ''}
+              onChange={setResourceId}
+              options={resource.options}
+              required
+            />
+            <Box sx={{ position: 'relative', minWidth: 0 }}>
+              {linked.multiple ? (
+                <FormMultiSelect
+                  label={linked.label}
+                  placeholder={linked.placeholder}
+                  values={linkedIds}
+                  onChange={setLinkedIds}
+                  options={linked.options}
+                />
+              ) : (
+                <FormSelect
+                  label={linked.label}
+                  placeholder={linked.placeholder}
+                  // The options may still be loading; the chosen id is kept meanwhile.
+                  value={linked.options.some((option) => option.value === linkedIds[0]) ? linkedIds[0] : ''}
+                  onChange={(value) => setLinkedIds(value === '' ? [] : [value])}
+                  options={linked.options}
+                  // The cross takes the bay off again.
+                  clearable
+                />
+              )}
+              {/* Under its field, drawn in the gap before the next row (one short line), so that it appearing does not push the
+                  fields below it down. The warning wins over the hint. */}
+              {linkedNote && (
+                <Typography
+                  variant="caption"
+                  noWrap
+                  sx={{ position: 'absolute', top: '100%', left: 0, right: 0, mt: 0.5, color: linkedNote.color }}
+                >
+                  {linkedNote.text}
+                </Typography>
+              )}
+            </Box>
+          </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <SlotScheduleFields

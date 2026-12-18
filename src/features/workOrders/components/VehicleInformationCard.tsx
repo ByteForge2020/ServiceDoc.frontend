@@ -193,6 +193,7 @@ export function VehicleInformationCard({ value, onChange, customerId, compact, v
           value={value.year ?? ''}
           onChange={(year) => onChange({ ...value, year: year === '' ? null : Number(year) })}
           options={YEARS.map((year) => ({ value: year, label: String(year) }))}
+          clearable
         />
 
         <PlateField

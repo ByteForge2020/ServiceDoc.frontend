@@ -252,7 +252,7 @@ export function TechniciansTab({
 
   return (
     <>
-      {/* The filter belongs to the calendar's top bar, beside the period; this tab owns what it holds and does. */}
+      {/* The filter is drawn in the calendar's slot (the app bar); this tab owns what it holds and does. */}
       {filterSlot &&
         createPortal(
           <MultiSelectFilter

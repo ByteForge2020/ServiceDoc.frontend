@@ -1,7 +1,6 @@
 import { useId } from 'react'
 import Box from '@mui/material/Box'
 import Checkbox from '@mui/material/Checkbox'
-import Chip from '@mui/material/Chip'
 import ListItemText from '@mui/material/ListItemText'
 import MenuItem from '@mui/material/MenuItem'
 import Select, { type SelectChangeEvent } from '@mui/material/Select'
@@ -19,7 +18,10 @@ export interface FormMultiSelectProps<T extends string | number> {
   id?: string
 }
 
-/** `FormSelect` that takes several options: the picked ones are shown as chips that can be taken off one by one. */
+/**
+ * `FormSelect` that takes several options (ticked in the list). The field keeps one line whatever is picked, as the filters
+ * do: the first pick and how many more ("Артем Админ +1").
+ */
 export function FormMultiSelect<T extends string | number>({
   label,
   placeholder,
@@ -59,17 +61,15 @@ export function FormMultiSelect<T extends string | number>({
             )
           }
           return (
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-              {selected.map((value) => (
-                <Chip
-                  key={value}
-                  size="small"
-                  label={options.find((option) => option.value === value)?.label ?? ''}
-                  // The press must not open the list: the chip's cross takes it off instead.
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onDelete={() => onChange(values.filter((item) => item !== value))}
-                />
-              ))}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+              <Typography variant="inherit" noWrap>
+                {options.find((option) => option.value === selected[0])?.label ?? ''}
+              </Typography>
+              {selected.length > 1 && (
+                <Typography variant="inherit" sx={{ color: 'text.secondary', flexShrink: 0 }}>
+                  {`+${selected.length - 1}`}
+                </Typography>
+              )}
             </Box>
           )
         }}

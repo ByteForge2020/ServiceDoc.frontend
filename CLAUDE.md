@@ -69,6 +69,7 @@ The app bar (`src/components/layout/AppLayout.tsx`) must **not** show the produc
 - A section's **own page** (list, calendar, settings) has no `h1` in its body: the app bar is its title (it renders as the `h1`). Don't add a "Заказ-наряды" / "Записи" heading above the content again; the page's actions (e.g. "New work order") sit alone at the right.
 - A page **below** a section (new / edit / details: "Детали заказ-наряда", "Новая запись", "Редактировать запись") keeps its own title with the back arrow in the page header (`FormPageHeader`); the app bar then shows the section name.
   - Exception, the work order page (`WorkOrderFormLayout`): it names itself in the app bar with `useAppBarTitle` ("Детали заказ-наряда" replaces the section name, still the `h1`), has no back arrow, and its header row holds the tabs on the left and Close order / Cancel / Save on the right. The order's own actions (print PDF, ...) sit at the left of the summary strip inside the card.
+- The occupancy calendar's filter (employees on the Employees tab, service bays on the other) sits in the app bar at the left of the Day / Week switch, drawn there by the tab that owns it (`JobsCalendar` hands it a slot). Below 1366px there is no room (the switch and sign-out would leave the window), so it moves under the tabs.
 - A new top-level page means a new entry in `NAV_ITEMS` (and a `nav.*` string in both locales), not a new title string in the app bar.
 
 ## Estimate rules (business logic that applies in every calculation)
@@ -144,6 +145,7 @@ Every list that floats (a `Select` menu, an `Autocomplete` list, a menu, a filte
 - **Scrollbar**: `thinScrollbar` (no arrows, no track, a 6px rounded `slate-300` thumb, darker on hover); the theme gives it to menus, popovers and `Autocomplete` lists. A scroll area of your own spreads `...thinScrollbar` into its `sx`.
 - **Heights are set on the list, not the option**: MUI drops the option's minimum height at the `sm` breakpoint, so `MuiAutocomplete.listbox` sets it (`& .MuiAutocomplete-option`, with the media query repeated) and `MuiMenuItem` uses `&&&`. `VirtualizedListbox` has its own `ROW_HEIGHT` (40): keep it equal to the plain row height.
 - A filter popover has no "Reset" button: the pill's cross switches the filter off.
+- **An optional choice has no "None" row.** No "Not assigned", "No bay", "Any year" among the options: the field takes a **cross** beside the arrow that empties it (the Autocomplete's own clear button; for a `FormSelect` it is `clearable`, which hands `''` to `onChange`), and the placeholder says what empty means ("Not assigned"). The cross shows on hover or focus, always on a touch screen. A required field is not `clearable`. The one exception is a choice that is a mode, not an emptiness (the plate's country "None" switches the plate to free text).
 
 ## Dialogs
 - A dialog is `Dialog` + `DialogTitle` (h4, 24px around) + content + `DialogActions`; the theme sets the radius (12px), the shadow, the 24px padding and the 8px gap. **Do not set `px`, `py` or `gap` on `DialogActions`.**

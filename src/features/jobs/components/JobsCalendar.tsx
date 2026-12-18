@@ -12,6 +12,7 @@ import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { DateNavButton } from '../../../components/DateNavButton'
@@ -25,6 +26,10 @@ import { ServiceBaysCalendarTab } from './ServiceBaysCalendarTab'
 import { TechniciansTab } from './TechniciansTab'
 
 const CALENDAR_VIEWS: CalendarView[] = ['day', 'week']
+
+// The app bar already holds the title, the date bar, the view switch and the sign-out button (about 1010px); the 280px filter
+// fits beside them from this width on. Below it the bar would push the switch and sign-out out of the window.
+const APP_BAR_FILTER_MIN_WIDTH = 1366
 
 /** Tells the two kinds of entries apart: work orders' (solid) and appointments' (dashed, tentative). */
 function CalendarLegend() {
@@ -73,7 +78,7 @@ export function JobsCalendar({
 }: JobsCalendarProps) {
   const { t } = useTranslation()
   const now = useShopNow()
-  // The tabs draw their filter into this row under the tab headers (they own the filter's data and choice).
+  // The tabs draw their filter into this slot (they own the filter's data and choice): in the app bar, or under the tab headers.
   const [filterSlot, setFilterSlot] = useState<HTMLElement | null>(null)
   const [localTab, setLocalTab] = useState<CalendarTabKey>(lockedTab ?? 'technicians')
   const tab = lockedTab ?? controlledTab ?? localTab
@@ -82,6 +87,8 @@ export function JobsCalendar({
   // The filter is the Jobs screen's own (free mode): in the dialogs opened from an order or an appointment it stays out,
   // so a choice remembered from the screen can't hide the row that work is being booked on.
   const hasFilter = (tabProps.mode ?? FREE_MODE).kind === 'free'
+  const roomForFilterInAppBar = useMediaQuery(`(min-width:${APP_BAR_FILTER_MIN_WIDTH}px)`)
+  const filterInAppBar = hasFilter && inAppBar && roomForFilterInAppBar
 
   const todayIso = now.toISODate()!
 
@@ -142,7 +149,13 @@ export function JobsCalendar({
       {inAppBar ? (
         <>
           <AppBarActions placement="start">{navigation}</AppBarActions>
-          <AppBarActions>{viewSwitch}</AppBarActions>
+          {/* The tabs own the filter's data and choice, and draw it into this slot: at the left of the view switch. */}
+          <AppBarActions>
+            <Stack direction="row" sx={{ alignItems: 'center', columnGap: filterInAppBar ? 4 : 0 }}>
+              {filterInAppBar && <Box ref={setFilterSlot} sx={{ display: 'flex' }} />}
+              {viewSwitch}
+            </Stack>
+          </AppBarActions>
         </>
       ) : (
         // The same bar as the appointments week: steps, "Today" and the period; the view choice sits apart, at the right.
@@ -177,8 +190,8 @@ export function JobsCalendar({
         <CalendarLegend />
       </Stack>
 
-      {/* The filter of technicians / bays sits under the tabs it belongs to, above the grid; the tab draws it here. */}
-      {hasFilter && <Box ref={setFilterSlot} sx={{ display: 'flex', mb: -1 }} />}
+      {/* With no room in the app bar (a dialog, or a narrow window) the filter sits under the tabs, above the grid. */}
+      {hasFilter && !filterInAppBar && <Box ref={setFilterSlot} sx={{ display: 'flex', mb: -1 }} />}
 
       {/* The arrow of an overtime card that goes on past the edge jumps to the day the work ends (or started). */}
       <EntryNavigationContext.Provider value={onSelectedDateChange}>
