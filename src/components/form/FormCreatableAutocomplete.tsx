@@ -25,6 +25,8 @@ const filter = createFilterOptions<Option>()
 interface FormCreatableAutocompleteProps {
   label: string
   placeholder?: string
+  /** Replaces `placeholder` while the list is open: the field is then a search box, not a pick. */
+  openPlaceholder?: string
   value: CreatableOption | null
   options: CreatableOption[]
   loading?: boolean
@@ -42,6 +44,7 @@ interface FormCreatableAutocompleteProps {
 export function FormCreatableAutocomplete({
   label,
   placeholder,
+  openPlaceholder,
   value,
   options,
   loading,
@@ -54,6 +57,7 @@ export function FormCreatableAutocomplete({
 }: FormCreatableAutocompleteProps) {
   const { t } = useTranslation()
   const [inputValue, setInputValue] = useState('')
+  const [open, setOpen] = useState(false)
 
   return (
     <Autocomplete<Option, false, false, false>
@@ -69,6 +73,9 @@ export function FormCreatableAutocomplete({
         }
         onChange(newValue)
       }}
+      open={open}
+      onOpen={() => setOpen(true)}
+      onClose={() => setOpen(false)}
       inputValue={inputValue}
       onInputChange={(_event, newInputValue) => setInputValue(newInputValue)}
       options={options}
@@ -115,7 +122,7 @@ export function FormCreatableAutocomplete({
         <FormTextField
           {...params}
           label={label}
-          placeholder={placeholder}
+          placeholder={open && openPlaceholder ? openPlaceholder : placeholder}
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, maxLength },

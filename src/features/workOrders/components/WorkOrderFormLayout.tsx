@@ -33,7 +33,7 @@ import { WorkOrderActivityDialog } from './activity/WorkOrderActivityDialog'
 import { WorkOrderShareLinkDialog } from './shareLink/WorkOrderShareLinkDialog'
 import { OrderInformationCard } from './OrderInformationCard'
 import { ProductsTab } from './products/ProductsTab'
-import { useAutoSelectVehicle } from './useAutoSelectVehicle'
+import { useCustomerVehicleSelection } from './useCustomerVehicleSelection'
 import { VehicleInformationCard, type VehicleFormState } from './VehicleInformationCard'
 import { WorkOrderSummaryBar } from './WorkOrderSummaryBar'
 
@@ -122,7 +122,11 @@ export function WorkOrderFormLayout({
   const [tab, setTab] = useState(0)
   const [activityOpen, setActivityOpen] = useState(false)
   const [shareLinkOpen, setShareLinkOpen] = useState(false)
-  const selectLatestVehicle = useAutoSelectVehicle(onVehicleChange)
+  const { selectLatestVehicle, selectVehicleOwner, replaceCustomer, replaceVehicle } = useCustomerVehicleSelection(
+    customer,
+    onCustomerChange,
+    onVehicleChange,
+  )
   useAppBarTitle(title)
 
   return (
@@ -249,6 +253,7 @@ export function WorkOrderFormLayout({
                     value={customer}
                     onChange={onCustomerChange}
                     onCustomerSelected={selectLatestVehicle}
+                    onReplace={replaceCustomer}
                     compact
                   />
                 </FormSection>
@@ -257,8 +262,10 @@ export function WorkOrderFormLayout({
                   <VehicleInformationCard
                     value={vehicle}
                     onChange={onVehicleChange}
-                    visitMileage
                     customerId={customer.customerId}
+                    onOwnerSelected={selectVehicleOwner}
+                    onReplace={replaceVehicle}
+                    visitMileage
                     compact
                   />
                 </FormSection>

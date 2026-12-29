@@ -91,9 +91,6 @@ export const phaseTone = {
   closed: { fg: '#15803d', bg: alpha(status.success, 0.14), dot: status.success },
 }
 
-// A field in a toolbar is 40px, not the form fields' 38px: it stands in one row with the filter pills and the primary button, which are
-// 40px high. Spread into the `sx` of its `TextField`.
-export const toolbarFieldSx = { '& .MuiOutlinedInput-input': { paddingTop: '10px', paddingBottom: '10px' } } as const
 
 // A technician's initials: a solid tint (not a translucent one), so avatars that overlap in a group hide each other cleanly.
 export const technicianAvatar = { bg: '#e0e9fc', fg: blue[700] }
@@ -350,10 +347,10 @@ export const theme = createTheme({
         },
       },
       variants: [
-        // Sizes: medium 40px, small 32px, large 48px. On touch screens the target grows to 44px (Apple HIG / WCAG 2.2): the
+        // Sizes: medium 38px (as high as a form field), small 32px, large 48px. On touch screens the target grows to 44px (Apple HIG / WCAG 2.2): the
         // medium button gets taller, the small one gets an invisible hit area around it. Text buttons (links) stay compact.
         ...(['contained', 'outlined'] as const).flatMap((variant) => [
-          { props: { variant }, style: { height: 40, padding: '0 18px', '@media (pointer: coarse)': { height: 44 } } },
+          { props: { variant }, style: { height: 38, padding: '0 18px', '@media (pointer: coarse)': { height: 44 } } },
           {
             props: { variant, size: 'small' as const },
             style: {
@@ -367,7 +364,7 @@ export const theme = createTheme({
         ]),
 
         // A small text button (an inline "Clear all" in a toolbar) is as high as the other small buttons, so it never makes
-        // the row it stands in taller than the 40px fields and buttons beside it.
+        // the row it stands in taller than the 38px fields and buttons beside it.
         {
           props: { variant: 'text', size: 'small' },
           style: { height: 32, padding: '0 12px', fontSize: 13, borderRadius: 10 },
@@ -574,7 +571,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           // As tall as the inputs and buttons it stands beside (small: the small button).
-          height: 40,
+          height: 38,
           padding: '0 12px',
           '&.MuiToggleButton-sizeSmall': { height: 32 },
           textTransform: 'none',
@@ -647,7 +644,7 @@ export const theme = createTheme({
           },
         },
         input: {
-          // 38px high (a 20px line and 9px above and below): the one height of every field in a form. Toolbars are the exception, see `toolbarFieldSx`.
+          // 38px high (a 20px line and 9px above and below): the one height of every field, and of a button.
           padding: '9px 14px',
           // A value that does not fit ends in "…" while the field is not focused (the browser shows the whole text when it is).
           textOverflow: 'ellipsis',
@@ -751,13 +748,13 @@ export const theme = createTheme({
         },
       },
       variants: [
-        // A filter pill (`FilterChip`, a medium outlined chip): as high as the search field and the buttons beside it (40px, the
+        // A filter pill (`FilterChip`, a medium outlined chip): as high as the search field and the buttons beside it (38px, the
         // medium button's corners), a white face with a soft border; once something is picked it is tinted blue. Small outlined
         // chips are plain tags and keep MUI's look.
         {
           props: { variant: 'outlined', color: 'default', size: 'medium' },
           style: {
-            height: 40,
+            height: 38,
             minWidth: FILTER_PILL_MIN_WIDTH,
             justifyContent: 'center',
             borderRadius: 12,
@@ -771,7 +768,7 @@ export const theme = createTheme({
         {
           props: { variant: 'outlined', color: 'primary', size: 'medium' },
           style: {
-            height: 40,
+            height: 38,
             minWidth: FILTER_PILL_MIN_WIDTH,
             justifyContent: 'center',
             borderRadius: 12,

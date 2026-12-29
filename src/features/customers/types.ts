@@ -12,7 +12,4 @@ export interface CustomerSearchResult {
   lastName: string
   email: string | null
   phone: string | null
-  vehicleId: string | null
-  licensePlate: string | null
-  vin: string | null
 }

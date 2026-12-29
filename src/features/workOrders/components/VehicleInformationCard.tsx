@@ -14,14 +14,23 @@ import { FormTextField } from '../../../components/form/FormTextField'
 import { PlateField } from '../../../components/form/PlateField'
 import { SelectedEntityField } from '../../../components/form/SelectedEntityField'
 import { useBrandsQuery, useCreateBrandMutation } from '../../brands/queries'
-import { useCustomerVehiclesQuery } from '../../vehicles/queries'
+import type { Customer } from '../../customers/types'
+import { useCustomerVehiclesQuery, useVehicleLookupQuery } from '../../vehicles/queries'
 import type { Vehicle } from '../../vehicles/types'
 import { useCreateVehicleModelMutation, useModelsByBrandQuery } from '../../vehicleModels/queries'
 import { FIELD_LIMITS } from '../../../utils/fieldLimits'
 import { formatShopDateParts } from '../../../utils/formatShopDateTime'
 import type { PlateCountry } from '../../../utils/plateMask'
 import { fieldsLayout, FULL_ROW } from './fieldsLayout'
+import { highlightMatch } from './highlightMatch'
+import { useDebouncedValue } from './useDebouncedValue'
 import { vehicleToFormState } from './vehicleFormState'
+
+/** `customer` is absent for a vehicle of the form's own customer: picking it changes nothing about the customer. */
+interface VehicleOption {
+  vehicle: Vehicle
+  customer?: Customer | null
+}
 
 export interface VehicleFormState {
   vehicleId: string | null
@@ -44,7 +53,15 @@ export interface VehicleFormState {
 interface VehicleInformationCardProps {
   value: VehicleFormState
   onChange: (value: VehicleFormState) => void
-  customerId: string | null
+  /** Their vehicles are what the picker lists while nothing is typed in it. */
+  customerId?: string | null
+  /**
+   * Called with the picked vehicle's owner (null for a vehicle with none): the customer of the form becomes that one, because
+   * the vehicle is found among all the shop's vehicles, not among the customer's.
+   */
+  onOwnerSelected?: (owner: Customer | null) => void
+  /** "Replace" on the picked vehicle: the parent empties the vehicle fields and its id, the customer stays. */
+  onReplace?: () => void
   /** The surrounding section carries the heading, and the short fields sit two to a row (the appointment form). */
   compact?: boolean
   /** Shows the mileage field: the visit's own reading, which only a work order has (picking a vehicle does not fill it in). */
@@ -56,10 +73,16 @@ interface VehicleInformationCardProps {
 const CURRENT_YEAR = new Date().getFullYear()
 const YEARS = Array.from({ length: CURRENT_YEAR + 1 - 1950 + 1 }, (_, i) => CURRENT_YEAR + 1 - i)
 
+function vehicleLabel(vehicle: { brandName: string | null; modelName: string | null; licensePlate: string | null }) {
+  return [vehicle.brandName, vehicle.modelName, vehicle.licensePlate].filter(Boolean).join(' ')
+}
+
 export function VehicleInformationCard({
   value,
   onChange,
   customerId,
+  onOwnerSelected,
+  onReplace,
   compact,
   visitMileage,
   hideSearch,
@@ -67,13 +90,17 @@ export function VehicleInformationCard({
   const { t, i18n } = useTranslation()
   const zone = useShopTimeZone()
   const toasters = useToasters()
-  const [isSearching, setIsSearching] = useState(false)
-  const { data: vehicles } = useCustomerVehiclesQuery(customerId)
+  const [searchInput, setSearchInput] = useState('')
+  const debouncedSearch = useDebouncedValue(searchInput, 300)
+  const { data: found, isFetching } = useVehicleLookupQuery(debouncedSearch)
+  const { data: customerVehicles } = useCustomerVehiclesQuery(customerId ?? null)
+  const isTyping = searchInput.trim().length > 0
+  const options: VehicleOption[] = isTyping ? (found ?? []) : (customerVehicles ?? []).map((vehicle) => ({ vehicle }))
   const { data: brands, isLoading: brandsLoading } = useBrandsQuery()
   const { data: models, isLoading: modelsLoading } = useModelsByBrandQuery(value.brandId)
   const createBrandMutation = useCreateBrandMutation()
   const createModelMutation = useCreateVehicleModelMutation()
-  const showSearch = isSearching || !value.vehicleId
+  const showSearch = !value.vehicleId
   const fullRow = compact ? FULL_ROW : undefined
   const knownDate = formatShopDateParts(value.knownMileageAt ?? null, zone)?.date
   const knownMileageHint =
@@ -84,13 +111,18 @@ export function VehicleInformationCard({
         })
       : undefined
 
-  function handleSelectVehicle(vehicle: Vehicle | null) {
-    if (!vehicle) {
+  function handleSelectVehicle(option: VehicleOption | null) {
+    if (!option) {
       return
     }
 
-    onChange(vehicleToFormState(vehicle))
-    setIsSearching(false)
+    // The reading typed before the vehicle was picked is the visit's own, so it stays; the vehicle's last one is only the hint.
+    onChange({ ...vehicleToFormState(option.vehicle), mileage: value.mileage })
+    setSearchInput('')
+
+    if (option.customer !== undefined) {
+      onOwnerSelected?.(option.customer)
+    }
   }
 
   function handleBrandChange(option: CreatableOption | null) {
@@ -148,29 +180,48 @@ export function VehicleInformationCard({
         {!hideSearch && (
           <Box sx={fullRow}>
             {showSearch ? (
-              <Autocomplete<Vehicle, false, false, false>
-                options={vehicles ?? []}
-                disabled={!customerId}
+              <Autocomplete<VehicleOption, false, false, false>
+                options={options}
+                filterOptions={(all) => all}
+                loading={isTyping && isFetching}
+                inputValue={searchInput}
+                onInputChange={(_event, newValue) => setSearchInput(newValue)}
                 onChange={(_event, newValue) => handleSelectVehicle(newValue)}
-                getOptionLabel={(option) =>
-                  [option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')
+                getOptionLabel={(option) => vehicleLabel(option.vehicle)}
+                isOptionEqualToValue={(option, val) => option.vehicle.id === val.vehicle.id}
+                noOptionsText={
+                  searchInput.trim().length < 2
+                    ? t('vehicleInformation.keepTyping')
+                    : t('vehicleInformation.noVehiclesFound')
                 }
-                isOptionEqualToValue={(option, val) => option.id === val.id}
                 fullWidth
                 sx={{ flex: 1, minWidth: 0 }}
-                renderOption={(props, option) => (
-                  <li {...props} key={option.id}>
-                    <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-                      <BrandLogo name={option.brandName} size="small" />
-                      <span>{[option.brandName, option.modelName, option.licensePlate].filter(Boolean).join(' ')}</span>
-                    </Stack>
-                  </li>
-                )}
+                renderOption={(props, option) => {
+                  const owner = option.customer ? `${option.customer.firstName} ${option.customer.lastName}`.trim() : ''
+                  const showOwner = option.customer !== undefined
+
+                  return (
+                    <li {...props} key={option.vehicle.id}>
+                      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 0 }}>
+                        <BrandLogo name={option.vehicle.brandName} size="small" />
+                        <Typography variant="body1">
+                          {[option.vehicle.brandName, option.vehicle.modelName].filter(Boolean).join(' ')}
+                          {' / '}
+                          {highlightMatch(option.vehicle.licensePlate ?? '—', debouncedSearch)}
+                          {' / '}
+                          {highlightMatch(option.vehicle.vin ?? '—', debouncedSearch)}
+                          {showOwner && ` / ${owner || t('vehicleInformation.noOwner')}`}
+                        </Typography>
+                      </Stack>
+                    </li>
+                  )
+                }}
                 renderInput={(params) => (
                   <FormTextField
                     {...params}
                     label={t('vehicleInformation.searchVehicle')}
-                    placeholder={customerId ? t('vehicleInformation.startTyping') : t('vehicleInformation.selectCustomerFirst')}
+                    placeholder={t('vehicleInformation.startTyping')}
+                    slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, maxLength: FIELD_LIMITS.search } }}
                   />
                 )}
               />
@@ -179,7 +230,7 @@ export function VehicleInformationCard({
                 label={t('vehicleInformation.searchVehicle')}
                 displayText={[value.brandName, value.modelName, value.licensePlate].filter(Boolean).join(' ')}
                 leading={<BrandLogo name={value.brandName} size="small" />}
-                onChange={() => setIsSearching(true)}
+                onChange={() => onReplace?.()}
               />
             )}
           </Box>
@@ -188,6 +239,7 @@ export function VehicleInformationCard({
         <FormCreatableAutocomplete
           label={t('vehicleInformation.brand')}
           placeholder={t('vehicleInformation.selectBrand')}
+          openPlaceholder={t('vehicleInformation.searchBrand')}
           value={value.brandId ? { id: value.brandId, label: value.brandName } : null}
           options={(brands ?? []).map((brand) => ({ id: brand.id, label: brand.name }))}
           loading={brandsLoading}
@@ -201,6 +253,7 @@ export function VehicleInformationCard({
         <FormCreatableAutocomplete
           label={t('vehicleInformation.model')}
           placeholder={t('vehicleInformation.selectModel')}
+          openPlaceholder={t('vehicleInformation.searchModel')}
           value={value.modelId ? { id: value.modelId, label: value.modelName } : null}
           options={(models ?? []).map((model) => ({ id: model.id, label: model.name }))}
           loading={modelsLoading}

@@ -16,6 +16,10 @@ export const vehiclesApi = {
     return apiClient.get<Vehicle[]>(BASE_PATH, { params: { customerId } }).then((res) => res.data)
   },
 
+  lookup(query: string) {
+    return apiClient.get<VehicleDetails[]>(`${BASE_PATH}/lookup`, { params: { query } }).then((res) => res.data)
+  },
+
   search(params: VehicleSearchParams) {
     return apiClient
       .get<VehiclePage>(`${BASE_PATH}/search`, {

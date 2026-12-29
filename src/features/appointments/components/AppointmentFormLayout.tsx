@@ -11,7 +11,7 @@ import type { AppointmentSettings } from '../../../api/appointmentSettingsApi'
 import { FormCancelButton, FormPageActions, FormPageHeader, FormPageTitle, FormSaveButton } from '../../../components/form/FormPageHeader'
 import { FormSection } from '../../../components/form/FormSection'
 import { CustomerInformationCard, type CustomerFormState } from '../../workOrders/components/CustomerInformationCard'
-import { useAutoSelectVehicle } from '../../workOrders/components/useAutoSelectVehicle'
+import { useCustomerVehicleSelection } from '../../workOrders/components/useCustomerVehicleSelection'
 import { VehicleInformationCard, type VehicleFormState } from '../../workOrders/components/VehicleInformationCard'
 import type { AppointmentReason } from '../types'
 import { AppointmentReasonsField } from './AppointmentReasonsField'
@@ -67,7 +67,11 @@ export function AppointmentFormLayout({
   isDirty = true,
 }: AppointmentFormLayoutProps) {
   const { t } = useTranslation()
-  const selectLatestVehicle = useAutoSelectVehicle(onVehicleChange)
+  const { selectLatestVehicle, selectVehicleOwner, replaceCustomer, replaceVehicle } = useCustomerVehicleSelection(
+    customer,
+    onCustomerChange,
+    onVehicleChange,
+  )
 
   return (
     // The form wraps the header too, so the Save button up there submits it.
@@ -109,6 +113,7 @@ export function AppointmentFormLayout({
                   value={customer}
                   onChange={onCustomerChange}
                   onCustomerSelected={selectLatestVehicle}
+                  onReplace={replaceCustomer}
                   compact
                 />
               </FormSection>
@@ -118,6 +123,8 @@ export function AppointmentFormLayout({
                   value={vehicle}
                   onChange={onVehicleChange}
                   customerId={customer.customerId}
+                  onOwnerSelected={selectVehicleOwner}
+                  onReplace={replaceVehicle}
                   compact
                 />
               </FormSection>

@@ -46,7 +46,7 @@ export function VehicleFilterBar({ filters, summary, options, onChange, onClearA
   return (
     <Stack
       direction="row"
-      sx={{ flex: 1, minWidth: 240, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 1, minHeight: (theme) => theme.spacing(5) }}
+      sx={{ flex: 1, minWidth: 240, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 1, minHeight: (theme) => theme.spacing(4.75) }}
     >
       <FilterChip label={t('vehicles.table.priority')} value={priorityValue} onClear={() => onChange({ priority: undefined })}>
         <SingleSelectFilterContent
@@ -82,7 +82,7 @@ export function VehicleFilterBar({ filters, summary, options, onChange, onClearA
 
       {hasActiveVehicleFilters(filters) && (
         // As high as the pills beside it, so its hover face lines up with them (a small text button is 32px).
-        <Button variant="text" onClick={onClearAll} sx={{ height: 40 }}>
+        <Button variant="text" onClick={onClearAll} sx={{ height: 38 }}>
           {t('filters.clearAll')}
         </Button>
       )}

@@ -363,7 +363,7 @@ export function AppTimeField({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              height: '42px',
+              height: '38px',
               boxSizing: 'border-box',
               borderRadius: '8px',
               border: '1px solid',

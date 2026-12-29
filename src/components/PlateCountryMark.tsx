@@ -22,7 +22,8 @@ export function PlateCountryMark({ country, name }: PlateCountryMarkProps) {
       <Box
         component={Flag}
         aria-hidden
-        sx={{ display: 'block', width: (theme) => theme.spacing(3), height: 'auto', borderRadius: '2px', boxShadow: (theme) => `0 0 0 1px ${theme.palette.divider}` }}
+        // The flag is an icon-sized glyph: 20px, the middle step of the icon sizes (16 / 20 / 24), not a gap on the spacing scale.
+        sx={{ display: 'block', width: (theme) => theme.spacing(2.5), height: 'auto', borderRadius: '2px', boxShadow: (theme) => `0 0 0 1px ${theme.palette.divider}` }}
       />
       <Typography variant="overline" component="span" aria-hidden sx={{ color: 'text.primary' }}>
         {plateCountryInfo(country).code}

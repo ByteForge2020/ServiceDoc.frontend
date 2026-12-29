@@ -28,7 +28,7 @@ export function SelectedEntityField({ label, displayText, leading, onChange }: S
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
-          minHeight: '42px',
+          minHeight: '38px',
           borderRadius: '8px',
           border: '1px solid',
           borderColor: 'divider',

@@ -145,7 +145,7 @@ export function ParentPicker({ selectedParent, locked = false, onlyKind, onSelec
             display: 'flex',
             alignItems: 'center',
             gap: 1,
-            minHeight: '42px',
+            minHeight: '38px',
             borderRadius: '8px',
             border: '1px solid',
             borderColor: 'divider',
@@ -180,12 +180,13 @@ export function ParentPicker({ selectedParent, locked = false, onlyKind, onSelec
             {(recentOrders ?? []).slice(0, CHIPS_PER_KIND).map((order) => (
               <Tooltip key={order.id} title={chipTooltip(`#${order.orderNumber}`, orderDetails(order) ?? t('slotForm.noDetails'))} placement="top" arrow>
                 <Chip
+                  size="small"
                   icon={<AssignmentOutlinedIcon />}
                   label={`#${order.orderNumber}`}
                   variant="outlined"
                   clickable
                   onClick={() => onSelect(orderParent(order))}
-                  sx={{ ...kindSx('order'), maxWidth: 160, minWidth: 0 }}
+                  sx={{ ...kindSx('order'), maxWidth: 200, minWidth: 0 }}
                 />
               </Tooltip>
             ))}
@@ -205,6 +206,7 @@ export function ParentPicker({ selectedParent, locked = false, onlyKind, onSelec
                 arrow
               >
                 <Chip
+                  size="small"
                   icon={<CalendarMonthIcon />}
                   label={`№${appointment.number}`}
                   variant="outlined"

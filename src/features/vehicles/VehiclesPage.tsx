@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { fillViewport } from '../../components/layout/fillViewport'
 import { Pagination } from '../../components/Pagination'
-import { thinScrollbar, toolbarFieldSx } from '../../theme'
+import { thinScrollbar } from '../../theme'
 import { useDebouncedValue } from '../workOrders/components/useDebouncedValue'
 import { CustomerCell } from './components/CustomerCell'
 import { LastVisitCell } from './components/LastVisitCell'
@@ -105,7 +105,6 @@ export function VehiclesPage() {
           sx={{
             flex: '0 1 420px',
             minWidth: 240,
-            ...toolbarFieldSx,
             // The same corners as the filter pills it stands beside (12px), not the 8px of a form input.
             '& .MuiOutlinedInput-root': { borderRadius: '12px' },
           }}

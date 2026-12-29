@@ -28,6 +28,8 @@ interface CustomerInformationCardProps {
   onChange: (value: CustomerFormState) => void
   /** Called when a customer is picked from the search (not when the fields are typed into). */
   onCustomerSelected?: (customerId: string) => void
+  /** "Replace" on the picked customer: the parent empties the customer (and whatever hangs on it) and the search comes back. */
+  onReplace?: () => void
   /** The surrounding section carries the heading, and the short fields sit two to a row (the appointment form). */
   compact?: boolean
   /** The customer is fixed (the vehicle's page): no search of other customers above the fields. */
@@ -38,15 +40,15 @@ export function CustomerInformationCard({
   value,
   onChange,
   onCustomerSelected,
+  onReplace,
   compact,
   hideSearch,
 }: CustomerInformationCardProps) {
   const { t } = useTranslation()
   const [searchInput, setSearchInput] = useState('')
-  const [isSearching, setIsSearching] = useState(false)
   const debouncedSearch = useDebouncedValue(searchInput, 300)
   const { data: results, isFetching } = useSearchCustomersQuery(debouncedSearch)
-  const showSearch = isSearching || !value.customerId
+  const showSearch = !value.customerId
   const fullRow = compact ? FULL_ROW : undefined
 
   function handleSelect(result: CustomerSearchResult | null) {
@@ -62,7 +64,6 @@ export function CustomerInformationCard({
       phone: result.phone ?? '',
     })
     setSearchInput('')
-    setIsSearching(false)
     onCustomerSelected?.(result.customerId)
   }
 
@@ -86,9 +87,7 @@ export function CustomerInformationCard({
                 onInputChange={(_event, newValue) => setSearchInput(newValue)}
                 onChange={(_event, newValue) => handleSelect(newValue)}
                 getOptionLabel={(option) => `${option.firstName} ${option.lastName}`}
-                isOptionEqualToValue={(option, val) =>
-                  option.customerId === val.customerId && option.vehicleId === val.vehicleId
-                }
+                isOptionEqualToValue={(option, val) => option.customerId === val.customerId}
                 noOptionsText={
                   debouncedSearch.trim().length < 2
                     ? t('customerInformation.keepTyping')
@@ -97,15 +96,11 @@ export function CustomerInformationCard({
                 fullWidth
                 sx={{ flex: 1, minWidth: 0 }}
                 renderOption={(props, option) => (
-                  <li {...props} key={`${option.customerId}-${option.vehicleId ?? 'none'}`}>
+                  <li {...props} key={option.customerId}>
                     <Typography variant="body1">
                       {highlightMatch(`${option.firstName} ${option.lastName}`, debouncedSearch)}
                       {' / '}
                       {highlightMatch(option.phone ?? '—', debouncedSearch)}
-                      {' / '}
-                      {highlightMatch(option.licensePlate ?? '—', debouncedSearch)}
-                      {' / '}
-                      {highlightMatch(option.vin ?? '—', debouncedSearch)}
                     </Typography>
                   </li>
                 )}
@@ -122,7 +117,7 @@ export function CustomerInformationCard({
               <SelectedEntityField
                 label={t('customerInformation.searchLabel')}
                 displayText={`${value.firstName} ${value.lastName}`.trim()}
-                onChange={() => setIsSearching(true)}
+                onChange={() => onReplace?.()}
               />
             )}
           </Box>

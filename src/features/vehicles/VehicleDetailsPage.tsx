@@ -199,7 +199,6 @@ export function VehicleDetailsPage() {
             <VehicleInformationCard
               value={vehicle}
               onChange={setVehicle}
-              customerId={null}
               compact
               hideSearch
             />

@@ -7,9 +7,6 @@ import Typography from '@mui/material/Typography'
 
 const DEFAULT_WIDTH = 280
 const MIN_WIDTH = 160
-// What the field's own paddings and the dropdown arrow / clear button take, so the value text fits beside them.
-const FIELD_CHROME = 96
-const MORE_WIDTH = 32
 // The dot of an option that has a colour is this wide, with the gap after it.
 const DOT_SIZE = 8
 
@@ -70,11 +67,14 @@ export function MultiSelectFilter({
       getOptionKey={(option) => option.id}
       isOptionEqualToValue={(option, value) => option.id === value.id}
       onChange={(_event, value) => onChange(value.map((option) => option.id))}
+      // The list is as wide as its longest row (never narrower than the field) and grows to the left, where the room is: a
+      // field at the right edge of the app bar is narrower than a row with a checkbox and a dot, and the name would wrap.
+      slotProps={{ popper: { placement: 'bottom-end', style: { width: 'fit-content', minWidth: width } } }}
       renderOption={(props, option, { selected: isSelected }) => {
         const { key, ...optionProps } = props
 
         return (
-          <li key={key} {...optionProps}>
+          <li key={key} {...optionProps} style={{ ...optionProps.style, whiteSpace: 'nowrap' }}>
             <Checkbox size="small" checked={isSelected} tabIndex={-1} disableRipple sx={{ mr: 1 }} />
             {option.color && (
               <Box sx={{ mr: 1, display: 'flex' }}>
@@ -89,11 +89,7 @@ export function MultiSelectFilter({
       renderValue={(value) => (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, pl: 0.5 }}>
           {value[0].color && <ColorDot color={value[0].color} />}
-          <Typography
-            variant="body2"
-            noWrap
-            sx={{ maxWidth: width - FIELD_CHROME - (value.length > 1 ? MORE_WIDTH : 0) - (value[0].color ? DOT_SIZE + 8 : 0) }}
-          >
+          <Typography variant="body2" noWrap sx={{ minWidth: 0 }}>
             {value[0].name}
           </Typography>
           {value.length > 1 && (
@@ -116,12 +112,17 @@ export function MultiSelectFilter({
           sx={{ '& input::placeholder': { color: 'text.primary', opacity: 1 } }}
         />
       )}
-      // 40px: as high as the buttons it stands beside.
+      // 38px: as high as the buttons it stands beside.
       sx={{
         width,
         flexShrink: 1,
         minWidth: MIN_WIDTH,
-        '& .MuiAutocomplete-inputRoot': { flexWrap: 'nowrap', minHeight: 40 },
+        '& .MuiAutocomplete-inputRoot': { flexWrap: 'nowrap', minHeight: 38 },
+        // MUI keeps a 30px box (and its paddings) for typing beside the value; with a pick shown that room is the value's, and
+        // the name would be cut while there is space left in the field.
+        ...(selected.length > 0 && {
+          '&& .MuiAutocomplete-inputRoot .MuiAutocomplete-input': { minWidth: 8, paddingLeft: 0, paddingRight: 0 },
+        }),
       }}
     />
   )

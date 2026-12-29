@@ -88,7 +88,7 @@ export function AppointmentTimeSection({
                 selected={minutes === start}
                 onClick={() => onMinutesChange(start)}
                 sx={{
-                  height: 40,
+                  height: 38,
                   borderRadius: '10px',
                   border: '1px solid',
                   borderColor: 'divider',
