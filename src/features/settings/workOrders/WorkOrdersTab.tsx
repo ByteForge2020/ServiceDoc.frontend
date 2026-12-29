@@ -18,6 +18,7 @@ import {
   useUpdateWorkOrderSettingsMutation,
 } from '../../../app/shop/queries'
 import type { DiscountType, ShopSettings } from '../../../app/shop/shopApi'
+import { useShopCountry } from '../../../app/shop/useShopCountry'
 import { useToasters } from '../../../app/toasters/useToasters'
 import { NumberingSettingsCard } from '../numbering/NumberingSettingsCard'
 import {
@@ -64,6 +65,7 @@ function WorkOrderSettings({ settings }: { settings: ShopSettings }) {
   const mutation = useUpdateWorkOrderSettingsMutation()
   const taxMutation = useUpdateTaxSettingsMutation()
   const numbering = settings.orderNumbering
+  const country = useShopCountry()
 
   // null means "not touched": the field then follows the saved value, so the form never reports changes nobody made
   // (e.g. when the settings are reloaded while the tab is open).
@@ -78,7 +80,7 @@ function WorkOrderSettings({ settings }: { settings: ShopSettings }) {
   const taxDirty = isTaxDirty(taxForm, settings)
   const generalDirty = discountType !== settings.discountType || isNumberingDirty(numberingForm, numbering)
   const dirty = taxDirty || generalDirty
-  const invalid = isStartMissing(numberingForm) || isTaxInvalid(taxForm)
+  const invalid = isStartMissing(numberingForm) || isTaxInvalid(taxForm, country)
   const saving = mutation.isPending || taxMutation.isPending
 
   useUnsavedChanges(dirty)
@@ -153,7 +155,7 @@ function WorkOrderSettings({ settings }: { settings: ShopSettings }) {
 
       <Box component="form" id={FORM_ID} onSubmit={handleSubmit} noValidate>
         <Stack spacing={3}>
-          <TaxSettings form={taxForm} onChange={setTaxEdit} />
+          <TaxSettings form={taxForm} country={country} onChange={setTaxEdit} />
 
           <Paper variant="outlined" sx={{ p: 4, borderRadius: '12px' }}>
             <Stack spacing={2}>

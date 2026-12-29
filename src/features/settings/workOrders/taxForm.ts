@@ -1,7 +1,10 @@
 import type { ShopSettings } from '../../../app/shop/shopApi'
+import type { ShopCountry } from '../../../app/shop/shopCountry'
 
 export const MIN_TAX_PERCENT = 1
 export const MAX_TAX_PERCENT = 99
+/** The only rates a shop of Russia can pick; the server holds the same list. */
+export const RUSSIAN_VAT_RATES = [5, 7, 10, 22]
 
 export interface TaxFormState {
   enabled: boolean
@@ -21,8 +24,11 @@ export function parseTaxPercent(value: string): number | null {
 }
 
 // The rate is only required while the setting is on; it is kept (when valid) while off so it can be re-enabled.
-export function isTaxInvalid(form: TaxFormState): boolean {
-  return form.enabled && parseTaxPercent(form.percent) === null
+export function isTaxInvalid(form: TaxFormState, country: ShopCountry): boolean {
+  if (!form.enabled) return false
+  const percent = parseTaxPercent(form.percent)
+
+  return percent === null || (country === 'Russia' && !RUSSIAN_VAT_RATES.includes(percent))
 }
 
 export function isTaxDirty(form: TaxFormState, saved: ShopSettings): boolean {

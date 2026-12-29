@@ -327,13 +327,14 @@ export function isCountedItem(item: Pick<EstimateItemRow, 'status'>): boolean {
 }
 
 /**
- * Tax for a total at the order's rate: total x rate / 100, rounded to cents (a total of 100 at 10% gives 10). Empty
+ * Tax contained in a total that includes it: total x rate / (100 + rate), rounded to cents (a total of 110 at 10%
+ * holds 10). Empty
  * without a total or without a rate. The server works it out the same way; nothing about tax is saved.
  */
 export function calculateTax(total: string, taxPercent: number | null): string {
   const value = toNullableNumber(total)
 
-  return value === null || taxPercent === null ? '' : String(Math.round(((value * taxPercent) / 100) * 100) / 100)
+  return value === null || taxPercent === null ? '' : String(Math.round((value * taxPercent * 100) / (100 + taxPercent)) / 100)
 }
 
 type EstimateLineFields = Pick<EstimateItemRow, 'price' | 'quantity' | 'discount'>
